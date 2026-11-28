@@ -1396,7 +1396,11 @@ class _SendButtonState extends State<_SendButton> {
       // 按压：和侧栏「新对话」、⛶ 同一套 —— 本体伸到 AppMotion.pressLift。
       // 不再自己拿 AnimatedScale，省得三处三个手感（He 2026-11-24 定的标准）。
       child: Pressable(
-        onTap: enabled ? widget.onTap : null,
+        // onTap 一直挂着：`Pressable` 在 onTap/onLongPress 都为 null 时会换成另一套
+        // tree（Listener 那条），这颗键的底色 `AnimatedContainer` 就会被重建——
+        // 灰↔实心于是成了一帧硬切（He 2026-11-29 复测出来的）。
+        // 能不能点由下面的 `enabled` 管：它会把手势和 Semantics 一起去掉。
+        onTap: widget.onTap,
         onLongPress: widget.onLongPress == null
             ? null
             : () {

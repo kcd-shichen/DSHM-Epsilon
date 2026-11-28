@@ -18,6 +18,7 @@ import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import 'selection_toolbar_sheet.dart';
 import 'settings_screen.dart' show SettingsHues;
+import 'terminal_settings_page.dart';
 import 'settings_widgets.dart';
 
 /// 索引页：按外侧的分组摆，每一条点进去只列我们加的那些项。
@@ -32,24 +33,40 @@ class EpsilonFeaturesPage extends StatelessWidget {
     return AppPage.list(
       title: 'Epsilon 特性', // l10n:keep developer-only
       children: [
+        // 图标和色相照外侧那一条来（He 2026-11-29）：界面是 `swap`、
+        // 性能是 `configure`，都在"通用"这一类里，色相都是 general。
         SettingsSection(
           title: context.l10n.hubGroupGeneral,
           children: [
             SettingsTile(
               key: const ValueKey('epsilon-interface'),
-              icon: AppIcons.theme,
-              tint: SettingsHues.appearance,
+              icon: AppIcons.swap,
+              tint: SettingsHues.general,
               title: context.l10n.hubSettingsInterface,
               subtitle: '文本选择工具栏、输入条', // l10n:keep developer-only
               onTap: () => _push(context, const EpsilonInterfacePage()),
             ),
             SettingsTile(
               key: const ValueKey('epsilon-performance'),
-              icon: AppIcons.diagnostics,
+              icon: AppIcons.configure,
               tint: SettingsHues.general,
               title: '性能', // l10n:keep developer-only
               subtitle: '排查用的几个开关', // l10n:keep developer-only
               onTap: () => _push(context, const EpsilonPerformancePage()),
+            ),
+          ],
+        ),
+        // 主机那一类：终端是我们整块加的（Termux 引擎那一套），照外侧的图标与色相。
+        SettingsSection(
+          title: context.l10n.hubGroupHosts,
+          children: [
+            SettingsTile(
+              key: const ValueKey('epsilon-terminal'),
+              icon: AppIcons.terminal,
+              tint: SettingsHues.hosts,
+              title: context.l10n.terminalSettingsTitle,
+              subtitle: '终端引擎、键栏与手势', // l10n:keep developer-only
+              onTap: () => _push(context, const TerminalSettingsPage()),
             ),
           ],
         ),
@@ -76,7 +93,7 @@ class EpsilonInterfacePage extends ConsumerWidget {
             SettingsTile(
               key: const ValueKey('epsilon-selection-toolbar-items'),
               icon: AppIcons.selectText,
-              tint: SettingsHues.appearance,
+              tint: SettingsHues.general,
               title: l10n.hubSelectionToolbarItems,
               subtitle: selectionToolbar.items.isEmpty
                   ? l10n.hubSelectionToolbarNone
@@ -91,7 +108,7 @@ class EpsilonInterfacePage extends ConsumerWidget {
             SettingsSwitchTile(
               key: const ValueKey('epsilon-composer-voice-off'),
               icon: AppIcons.enterKey,
-              tint: SettingsHues.appearance,
+              tint: SettingsHues.general,
               title: '关闭语音输入，只用 ↑', // l10n:keep developer-only
               subtitle: '开启后输入条上不再有语音键；没字时那颗 ↑ 是灰的，连语音控制器都不构造', // l10n:keep developer-only
               value: voiceOff,

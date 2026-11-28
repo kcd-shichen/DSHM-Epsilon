@@ -17,6 +17,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('epsilon-interface')), findsOneWidget);
     expect(find.byKey(const ValueKey('epsilon-performance')), findsOneWidget);
+    expect(find.byKey(const ValueKey('epsilon-terminal')), findsOneWidget);
   });
 
   testWidgets('界面那一页只列我们加的两项，开关能翻', (tester) async {
