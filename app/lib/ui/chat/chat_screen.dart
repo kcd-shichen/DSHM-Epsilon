@@ -212,7 +212,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// Dictation into [_input]. Made in [initState], not on first use: a
   /// read-only conversation never builds the composer, and [dispose] must not
   /// create it from an unmounted ref.
-  late final VoiceInputController _voice;
+  /// 语音控制器。设置里关掉语音时**根本不构造**（He 2026-11-29：连加载都不要）。
+  VoiceInputController? _voice;
 
   /// Where [_voice] says it is on, for what waits for a quiet moment.
   late final VoiceInputActiveController _voiceFlag;
@@ -349,7 +350,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     );
   }
 
-  void _reportVoice() => _voiceFlag.set(_voice.active);
+  void _reportVoice() => _voiceFlag.set(_voice?.active ?? false);
 
   void _switchDraft(String? sessionId) {
     final key = sessionId ?? 'new';
@@ -359,7 +360,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _creating = null;
     _syncWait = null;
     _composerToastWait?.cancel();
-    if (_voice.active) unawaited(_voice.cancel());
+    if (_voice?.active ?? false) unawaited(_voice!.cancel());
     _mentions.dismiss();
     _dismissedSlashText = null;
     _saveDraft();
@@ -378,51 +379,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     WidgetsBinding.instance.addObserver(this);
     _scheduleInteraction();
     ref.listenManual(currentSessionProvider, (_, _) => _scheduleInteraction());
-    _voice = VoiceInputController(
-      input: _input,
-      bridge: ref.read(voiceBridgeProvider),
-      mode: () async {
-        final mode = await ref.read(voiceSettingsProvider.notifier).ready();
-        return mounted && ref.read(harmonyLocalVoiceProvider) ? voiceModeOnHarmonyLocal(mode) : mode;
-      },
-      harmony: () => ref.read(operatingSystemProvider) == 'ohos',
-      cloud: (mode) => ref.read(voiceCloudProvider)(mode),
-      cloudLikely: () => ref.read(voiceCloudLikelyProvider)(),
-      signedIn: () => ref.read(accountProvider).signedIn,
-      liveWords: (onWords) async {
-        final pcm = ref.read(streamingPcmCaptureProvider);
-        final asr = ref.read(streamingAsrProvider);
-        try {
-          final chosen = await liveWordsModel(ref);
-          if (chosen == null || !mounted) return null;
-          final live = LiveWords(pcm, asr, chosen.model, StreamingPcmSource.dictation, onWords, trial: chosen.trial);
-          await live.start();
-          return live;
-        } on Object {
-          // Without live words dictation works as before.
-          return null;
-        }
-      },
-      // The voice model lives in the on-device engine: it counts for that host only.
-      modelReady: () =>
-          mounted &&
-          (ref.read(activeConnectionProvider).value?.isLocal ?? false) &&
-          ref.read(voiceModelProvider).status == VoiceModelStatus.ready,
-      // The capability probe is async and can finish after this page is gone.
-      client: () => mounted ? ref.read(activeConnectionProvider).value?.client : null,
-      inputOwner: () => mounted ? ref.read(activeHostProvider) : null,
-      onRecognized: () {
-        if (mounted) ref.read(usageStatsProvider.notifier).count(UsageCount.voice);
-      },
-    );
-    // A download or deletion changes capabilities without replacing the host.
+    _voiceFlag = ref.read(voiceInputActiveProvider.notifier);
+    // 设置里关掉语音时，控制器**根本不构造**（He 2026-11-29：连加载都不要）。
+    if (!ref.read(composerVoiceOffProvider)) _attachVoice();
+    ref.listenManual(composerVoiceOffProvider, (_, off) => off ? _detachVoice() : _attachVoice());
+    // 模型装好 / 删掉只是在同一台主机上换了能力，不换 host。
     ref.listenManual(voiceModelProvider.select((s) => s.status == VoiceModelStatus.ready), (_, _) {
-      if (mounted && (ref.read(activeConnectionProvider).value?.isLocal ?? false)) {
-        unawaited(_voice.refreshAfterModelChange());
+      final voice = _voice;
+      if (voice != null && mounted && (ref.read(activeConnectionProvider).value?.isLocal ?? false)) {
+        unawaited(voice.refreshAfterModelChange());
       }
     });
-    _voiceFlag = ref.read(voiceInputActiveProvider.notifier);
-    _voice.addListener(_reportVoice);
     _draftKey = ref.read(currentSessionProvider) ?? 'new';
     _draftStore = ref.read(draftStoreProvider.notifier);
     // Start reading what earlier sessions still owe before the first send.
@@ -542,6 +509,61 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     return size.width < WindowClass.mediumMin && size.height >= WindowClass.compactHeight;
   }
 
+  /// 造一个语音控制器并挂上监听。设置里关掉语音时不会走到这里。
+  void _attachVoice() {
+    if (_voice != null) return;
+    final voice = VoiceInputController(
+      input: _input,
+      bridge: ref.read(voiceBridgeProvider),
+      mode: () async {
+        final mode = await ref.read(voiceSettingsProvider.notifier).ready();
+        return mounted && ref.read(harmonyLocalVoiceProvider) ? voiceModeOnHarmonyLocal(mode) : mode;
+      },
+      harmony: () => ref.read(operatingSystemProvider) == 'ohos',
+      cloud: (mode) => ref.read(voiceCloudProvider)(mode),
+      cloudLikely: () => ref.read(voiceCloudLikelyProvider)(),
+      signedIn: () => ref.read(accountProvider).signedIn,
+      liveWords: (onWords) async {
+        final pcm = ref.read(streamingPcmCaptureProvider);
+        final asr = ref.read(streamingAsrProvider);
+        try {
+          final chosen = await liveWordsModel(ref);
+          if (chosen == null || !mounted) return null;
+          final live = LiveWords(pcm, asr, chosen.model, StreamingPcmSource.dictation, onWords, trial: chosen.trial);
+          await live.start();
+          return live;
+        } on Object {
+          // Without live words dictation works as before.
+          return null;
+        }
+      },
+      // The voice model lives in the on-device engine: it counts for that host only.
+      modelReady: () =>
+          mounted &&
+          (ref.read(activeConnectionProvider).value?.isLocal ?? false) &&
+          ref.read(voiceModelProvider).status == VoiceModelStatus.ready,
+      // The capability probe is async and can finish after this page is gone.
+      client: () => mounted ? ref.read(activeConnectionProvider).value?.client : null,
+      inputOwner: () => mounted ? ref.read(activeHostProvider) : null,
+      onRecognized: () {
+        if (mounted) ref.read(usageStatsProvider.notifier).count(UsageCount.voice);
+      },
+    );
+    _voice = voice;
+    voice.addListener(_reportVoice);
+  }
+
+  /// 收起语音：先放掉正在进行的听写，再销毁。关掉开关那一刻调用。
+  void _detachVoice() {
+    final voice = _voice;
+    if (voice == null) return;
+    voice.removeListener(_reportVoice);
+    if (voice.active) unawaited(voice.cancel());
+    voice.dispose();
+    _voice = null;
+    _voiceFlag.set(false);
+  }
+
   @override
   void dispose() {
     _toTop?.dispose();
@@ -557,8 +579,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _slashDraft.dispose();
     _input.removeListener(_saveDraft);
     _mentions.dispose();
-    _voice.removeListener(_reportVoice);
-    _voice.dispose();
+    _voice?.removeListener(_reportVoice);
+    _voice?.dispose();
     // The page is gone, and its dictation with it.
     final flag = _voiceFlag;
     scheduleMicrotask(() => flag.set(false));
@@ -922,7 +944,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         _saveDraft();
         if (request.voice) {
           _focus.unfocus();
-          unawaited(_voice.start());
+          unawaited(_voice?.start());
         }
         if (merged.problem ?? request.note case final line?) {
           showComposerToast(context, line, composerHeight: _veilHeight.value + _ChatLayout.overlap);
@@ -1507,7 +1529,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   Future<void> _startCall(bool Function() ownsDraft) async {
     final host = ref.read(activeHostProvider);
     // Dictation gives the microphone back first (what it heard so far goes, as on a draft switch).
-    await _voice.cancel();
+    await _voice?.cancel();
     if (!mounted || !ownsDraft() || ref.read(activeHostProvider) != host) return;
     final sessionId = ref.read(currentSessionProvider);
     final listed = sessionId == null ? null : ref.read(chatProvider(sessionId)).title;
@@ -2319,7 +2341,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                     onSend: _send,
                                     onSendOptions: chat?.controlReady ?? true ? _sendOptions : null,
                                     // 设置里关掉语音时，这颗键就不接了：输入条上永远只有 ↑。
-                                    voice: ref.watch(composerVoiceOffProvider) ? null : _voice,
+                                    voice: _voice,
                                     onKeyEvent: _composerKey,
                                     onContentInserted: connected ? _pasteContent : null,
                                     onStop: _stop,

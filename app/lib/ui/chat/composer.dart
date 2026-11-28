@@ -1369,8 +1369,11 @@ class _SendButtonState extends State<_SendButton> {
     // 形状：宽永远是 [_keySize]，四角恒为胶囊的一半；只有高度在变。
     // 高度不给：交给外面的布局（`_KeyRail` 每帧给一个新的紧约束），
     // 所以形状每帧变而这颗键的 widget 一次都不重建。
-    Widget shape() => Container(
+    // 底色要**过渡**，不能一帧换：上游是 `AnimatedContainer`，我们换成裸 Container
+    // 之后，从"灰（没字）"到"实心（可发）"是硬切——和 1.3 比少的就是这一段叠加。
+    Widget shape() => AnimatedContainer(
       key: const ValueKey('composer-send-shape'),
+      duration: AppMotion.of(context, AppMotion.quick),
       width: _keySize,
       // 符号落在形状正中：圆的时候就是那颗圆的中心，撑开之后自然上下居中。
       alignment: Alignment.center,

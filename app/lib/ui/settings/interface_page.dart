@@ -166,11 +166,17 @@ class InterfacePage extends ConsumerWidget {
                   : selectionToolbar.items.map((i) => i.label(l10n)).join(l10n.shellListSeparator),
               onTap: () => unawaited(showSelectionToolbarItems(context)),
             ),
-            // 我们自己做的第二个设置项（He 2026-11-28）：语音键 / ↑ 二选一。
+          ],
+        ),
+        // 我们自己的一栏（He 2026-11-29）：输入条那颗键是语音还是 ↑。
+        // 独立一栏，不塞进上面「文本选择工具栏」——那是另一件事。
+        SettingsSection(
+          title: '输入条', // l10n:keep developer-only
+          children: [
             SettingsSwitchTile(
               key: const ValueKey('composer-voice-off'),
               title: '关闭语音输入，只用 ↑', // l10n:keep developer-only
-              subtitle: '开启后输入条不再有语音键；没字时那颗 ↑ 是灰的，也不去加载语音', // l10n:keep developer-only
+              subtitle: '开启后输入条上不再有语音键；没字时那颗 ↑ 是灰的，连语音控制器都不构造', // l10n:keep developer-only
               value: voiceOff,
               onChanged: (value) => unawaited(ref.read(composerVoiceOffProvider.notifier).setOff(value)),
             ),
