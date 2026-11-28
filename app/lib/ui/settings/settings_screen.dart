@@ -37,6 +37,7 @@ import '../features/feature_catalog.dart' show communityPage;
 import '../features/feature_format.dart' show permissionName;
 import '../features/permission_page.dart';
 import '../onboarding/api_key_page.dart' show maskApiKey;
+import 'epsilon_features_page.dart';
 import '../pets/pet_settings_page.dart';
 import '../phone/phone_control_screen.dart';
 import '../phone/system_actions_page.dart';
@@ -145,6 +146,21 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ),
         const SettingsOverview(),
+        // 我们自己的一类（He 2026-11-29）：位置在 API Key 那张卡下面、AI 上面。
+        // 里面只有一条「Epsilon 特性」，点进去按外侧的归属列我们改过的项。
+        SettingsSection(
+          title: 'Epsilon', // l10n:keep developer-only
+          children: [
+            SettingsTile(
+              key: const ValueKey('epsilon-features'),
+              icon: AppIcons.allFeatures,
+              tint: SettingsHues.general,
+              title: 'Epsilon 特性', // l10n:keep developer-only
+              subtitle: '我们改过的设置项都在这里', // l10n:keep developer-only
+              onTap: () => _push(context, const EpsilonFeaturesPage()),
+            ),
+          ],
+        ),
         SettingsSection(
           title: l10n.hubGroupAi,
           children: [

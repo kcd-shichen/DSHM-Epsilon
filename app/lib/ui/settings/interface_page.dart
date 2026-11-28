@@ -28,6 +28,7 @@ import '../theme/theme.dart';
 import '../web/dsh_web_launcher.dart';
 import 'quick_panel_items_sheet.dart';
 import 'selection_toolbar_sheet.dart';
+import 'settings_screen.dart' show SettingsHues;
 import 'settings_widgets.dart';
 
 SchemaFieldSpec _field(String ns, String key) => SchemaFieldSpec(ns, [key], copy: copyOf(ns, [key]));
@@ -160,6 +161,9 @@ class InterfacePage extends ConsumerWidget {
           children: [
             SettingsTile(
               key: const ValueKey('selection-toolbar-items'),
+              // 自建的项一律带图标（He 2026-11-29）：和官方的区分开。
+              icon: AppIcons.selectText,
+              tint: SettingsHues.appearance,
               title: l10n.hubSelectionToolbarItems,
               subtitle: selectionToolbar.items.isEmpty
                   ? l10n.hubSelectionToolbarNone
@@ -175,6 +179,8 @@ class InterfacePage extends ConsumerWidget {
           children: [
             SettingsSwitchTile(
               key: const ValueKey('composer-voice-off'),
+              icon: AppIcons.enterKey,
+              tint: SettingsHues.appearance,
               title: '关闭语音输入，只用 ↑', // l10n:keep developer-only
               subtitle: '开启后输入条上不再有语音键；没字时那颗 ↑ 是灰的，连语音控制器都不构造', // l10n:keep developer-only
               value: voiceOff,

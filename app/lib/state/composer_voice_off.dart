@@ -6,6 +6,8 @@
 //
 // He 2026-11-28 定：默认开（＝关闭语音）。设置位置在 设置 → 界面 → 文本选择工具栏下方。
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -15,18 +17,19 @@ final composerVoiceOffDefaultProvider = Provider<bool>((ref) => true);
 class ComposerVoiceOff extends Notifier<bool> {
   static const key = 'composer_voice_off';
 
-  late Future<void> _loaded;
+  /// 用户已经动过这只开关：迟到的读取不许把它盖回去。
+  bool _touched = false;
 
   @override
   bool build() {
-    _loaded = _load();
+    unawaited(_load());
     return ref.read(composerVoiceOffDefaultProvider);
   }
 
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (!ref.mounted) return;
+      if (!ref.mounted || _touched) return;
       state = prefs.getBool(key) ?? ref.read(composerVoiceOffDefaultProvider);
     } catch (_) {
       // 没有偏好设置的底层：这一次运行用默认值。
@@ -34,9 +37,9 @@ class ComposerVoiceOff extends Notifier<bool> {
   }
 
   Future<void> setOff(bool value) async {
-    await _loaded;
-    if (!ref.mounted) return;
-    state = value;
+    _touched = true;
+    // 先翻界面，再落盘：读偏好是异步的，等它回来再翻就成了"点了没反应"。
+    if (ref.mounted) state = value;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(key, value);
