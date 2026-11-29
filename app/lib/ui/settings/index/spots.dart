@@ -1003,7 +1003,12 @@ abstract final class Spots {
     'selection-toolbar-items',
     page: SettingsPageId.interface,
     title: (l) => l.hubSelectionToolbarItems,
-    keywords: (l) => '${l.hubSelectionToolbar},${l.hubSelectionToolbarItems}',
+    // 光把标题抄进来是不够的：这一行的标题是「显示的按钮」，挂在「文本选择工具栏」
+    // 那一栏下面，用户会打的词是"选字 / 工具条 / 复制 / 引用"这些。中英都列上——
+    // 索引对每种语言各建一份词表，两边都能命中。
+    keywords: (_) =>
+        '选字,工具条,工具栏,选字工具条,文本选择,按钮,显示,复制,引用,分享,播音,朗读,全选,顺序,'
+        'selection,toolbar,text selection,buttons,shown,copy,quote,share,read aloud,select all,order',
   );
   // 自建：设置 → 界面 → 文本选择工具栏（外接键盘选字）。
   static final keyboardSelection = SettingSpot(
