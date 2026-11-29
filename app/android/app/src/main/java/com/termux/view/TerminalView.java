@@ -539,6 +539,8 @@ public final class TerminalView extends View {
             private double travelled = 0.0;   // 已走到的 x（逻辑像素，带符号）
             private int stuckTicks = 0;
             private int tick = 0;
+            private long lastTickNs = 0;
+            private final boolean trace = TermCap.enabled(TerminalView.this.getContext());
 
             @Override
             public void run() {
@@ -555,6 +557,11 @@ public final class TerminalView extends View {
                 travelled = x;
 
                 tick++;
+                if (trace && tick <= 25) {
+                    final long ns = System.nanoTime();
+                    TermCap.log("  t" + tick + " dt=" + (lastTickNs == 0 ? -1 : (ns - lastTickNs) / 1000) + "us");
+                    lastTickNs = ns;
+                }
                 if (tick == 3 || tick == 9 || tick == 20) TerminalView.this.cap(tick);
 
                 final int topBefore = mTopRow;
@@ -1877,8 +1884,13 @@ public final class TerminalView extends View {
             // 缺的只有底部那一条，多画一行必够。
             final float pixelShift = mScrollPixels;
             if (pixelShift != 0f) canvas.translate(0, -pixelShift);
+            // 补几行：只要往回滚过（mTopRow<0），窗口下面那一行是**存在的**，
+            // 而视口比 rows×行高还高出一条零头（这里 1844 - 32×56 ≈ 38px）。
+            // 不补的话这条零头在 shift≈0 的那一帧会跳成纯底色，而 shift 稍大时又露出下一行的
+            // 上半截——每过一次行边界就闪一下，看起来正是"底部有一条残影"（He 2026-11-30）。
+            // 到底（mTopRow==0）时不补：下面确实没有内容，就该是底色。
             mRenderer.render(mEmulator, canvas, mTopRow, sel[0], sel[1], sel[2], sel[3],
-                pixelShift != 0f ? 1 : 0);
+                mTopRow < 0 ? 1 : 0);
             // 复原后再画选择手柄和顶部羽化：羽化要钉在屏幕顶上，不能跟着内容走。
             if (pixelShift != 0f) canvas.translate(0, pixelShift);
 

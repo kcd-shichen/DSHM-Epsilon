@@ -53,45 +53,83 @@ final class TermCap {
     /**
      * 抓「合成之后」的那一帧（屏幕上的样子）。走 `PixelCopy.request(Window)`——
      * `view.draw(Bitmap)` 只能证明"我们画了什么"，抓不到合成层；这一条能。
-     * Window 从 `ViewRootImpl.mWindow` 反射拿（targetSdk 28，灰名单接口还能用）。
+     *
+     * <p>Window 优先从 View 的 Context 里捞（平台视图的 context 是 FlutterActivity，
+     * 沿 ContextWrapper 往上找就行，不碰隐藏 API）；捞不到再用 `ViewRootImpl.mWindow` 反射兜底。
+     * 两条都失败会把原因写进日志——上一版它是静默失败的，白跑一轮。
      */
     static void compositeBottom(final View v, final Context c, final String tag) {
         if (sComposite >= 2) return;
         sComposite++;
+        android.view.Window w = null;
+        String how = "";
         try {
-            final View root = v.getRootView();
-            final android.view.ViewParent p = root.getParent();
-            final java.lang.reflect.Field f = p.getClass().getDeclaredField("mWindow");
-            f.setAccessible(true);
-            final android.view.Window w = (android.view.Window) f.get(p);
-            if (w == null) return;
+            Context ctx = v.getContext();
+            while (ctx instanceof android.content.ContextWrapper) {
+                if (ctx instanceof android.app.Activity) {
+                    w = ((android.app.Activity) ctx).getWindow();
+                    how = "activity";
+                    break;
+                }
+                ctx = ((android.content.ContextWrapper) ctx).getBaseContext();
+            }
+        } catch (Throwable e) {
+            log("comp ctx fail: " + e);
+        }
+        if (w == null) {
+            try {
+                final android.view.View root = v.getRootView();
+                final android.view.ViewParent p = root.getParent();
+                final java.lang.reflect.Field f = p.getClass().getDeclaredField("mWindow");
+                f.setAccessible(true);
+                w = (android.view.Window) f.get(p);
+                how = "reflect";
+            } catch (Throwable e) {
+                log("comp reflect fail: " + e);
+            }
+        }
+        if (w == null) {
+            log("comp no window");
+            return;
+        }
+        try {
             final View decor = w.getDecorView();
             final int ww = decor.getWidth(), wh = decor.getHeight();
             final int[] loc = new int[2];
             v.getLocationInWindow(loc);
             final int vx = loc[0], vy = loc[1], vw = v.getWidth(), vh = v.getHeight();
-            if (ww <= 0 || wh <= 0 || vw <= 0 || vh <= 0) return;
+            if (ww <= 0 || wh <= 0 || vw <= 0 || vh <= 0) {
+                log("comp bad size " + ww + "x" + wh + " v=" + vw + "x" + vh);
+                return;
+            }
             final int band = Math.min(560, vh);
             final int y0 = Math.max(0, vy + vh - band);
             final Bitmap full = Bitmap.createBitmap(ww, wh, Bitmap.Config.ARGB_8888);
+            final String src = how;
             android.view.PixelCopy.request(w, full,
                 new android.view.PixelCopy.OnPixelCopyFinishedListener() {
                     @Override
                     public void onPixelCopyFinished(int result) {
                         try {
-                            if (result != android.view.PixelCopy.SUCCESS) return;
+                            if (result != android.view.PixelCopy.SUCCESS) {
+                                log("comp copy result=" + result + " src=" + src);
+                                return;
+                            }
                             final int h = Math.min(band, wh - y0);
                             if (h <= 0) return;
                             Bitmap cut = Bitmap.createBitmap(full, Math.max(0, vx), y0, Math.min(vw, ww), h);
                             save(c, "comp_" + tag, cut);
                             cut.recycle();
-                        } catch (Throwable ignored) {
+                            log("comp ok " + tag + " src=" + src + " rect=" + vx + "," + y0 + " " + vw + "x" + h);
+                        } catch (Throwable e) {
+                            log("comp save fail: " + e);
                         } finally {
                             full.recycle();
                         }
                     }
                 }, new android.os.Handler(android.os.Looper.getMainLooper()));
-        } catch (Throwable ignored) {
+        } catch (Throwable e) {
+            log("comp request fail: " + e);
         }
     }
 
