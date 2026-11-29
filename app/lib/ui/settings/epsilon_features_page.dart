@@ -82,19 +82,13 @@ class EpsilonInterfacePage extends StatelessWidget {
         SettingsSection(
           title: l10n.hubSelectionToolbar,
           children: [
-            OurRows.selectionToolbarItems(
-              key: const ValueKey('epsilon-selection-toolbar-items'),
-              tint: SettingsHues.general,
-            ),
+            OurRows.selectionToolbarItems(key: const ValueKey('epsilon-selection-toolbar-items')),
           ],
         ),
         SettingsSection(
           title: '输入条', // l10n:keep developer-only
           children: [
-            OurRows.composerVoiceOff(
-              key: const ValueKey('epsilon-composer-voice-off'),
-              tint: SettingsHues.general,
-            ),
+            OurRows.composerVoiceOff(key: const ValueKey('epsilon-composer-voice-off')),
           ],
         ),
       ],
@@ -114,14 +108,8 @@ class EpsilonPerformancePage extends StatelessWidget {
         SettingsSection(
           title: '排查开关', // l10n:keep developer-only
           children: [
-            OurRows.devNoHeaderBlur(
-              key: const ValueKey('epsilon-dev-header-blur'),
-              tint: SettingsHues.general,
-            ),
-            OurRows.devNoVeil(
-              key: const ValueKey('epsilon-dev-veil'),
-              tint: SettingsHues.general,
-            ),
+            OurRows.devNoHeaderBlur(key: const ValueKey('epsilon-dev-header-blur')),
+            OurRows.devNoVeil(key: const ValueKey('epsilon-dev-veil')),
           ],
         ),
       ],

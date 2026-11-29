@@ -155,10 +155,7 @@ class InterfacePage extends ConsumerWidget {
         SettingsSection(
           title: l10n.hubSelectionToolbar,
           children: [
-            OurRows.selectionToolbarItems(
-              key: const ValueKey('selection-toolbar-items'),
-              tint: SettingsHues.appearance,
-            ),
+            OurRows.selectionToolbarItems(key: const ValueKey('selection-toolbar-items')),
           ],
         ),
         // 我们自己的一栏（He 2026-11-29）：输入条那颗键是语音还是 ↑。
@@ -166,10 +163,7 @@ class InterfacePage extends ConsumerWidget {
         SettingsSection(
           title: '输入条', // l10n:keep developer-only
           children: [
-            OurRows.composerVoiceOff(
-              key: const ValueKey('composer-voice-off'),
-              tint: SettingsHues.appearance,
-            ),
+            OurRows.composerVoiceOff(key: const ValueKey('composer-voice-off')),
           ],
         ),
         SettingsSection(

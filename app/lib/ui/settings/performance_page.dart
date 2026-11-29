@@ -130,14 +130,8 @@ class PerformancePage extends ConsumerWidget {
                 onChanged: (value) => unawaited(notifier.setFluid(value)),
               ),
             // 排查光栅层用的两个开关（默认全开，和正常一样）。
-            OurRows.devNoHeaderBlur(
-              key: const ValueKey('performance-dev-header-blur'),
-              tint: SettingsHues.general,
-            ),
-            OurRows.devNoVeil(
-              key: const ValueKey('performance-dev-veil'),
-              tint: SettingsHues.general,
-            ),
+            OurRows.devNoHeaderBlur(key: const ValueKey('performance-dev-header-blur')),
+            OurRows.devNoVeil(key: const ValueKey('performance-dev-veil')),
             if (prefs.blur != null || prefs.animations != null || prefs.fluid != null)
               SettingsTile(
                 key: const ValueKey('performance-reset-effects'),
