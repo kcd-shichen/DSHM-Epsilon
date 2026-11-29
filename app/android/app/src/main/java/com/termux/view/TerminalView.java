@@ -40,7 +40,6 @@ import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.Scroller;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
@@ -190,13 +189,16 @@ public final class TerminalView extends View {
     /** Keep track of the time when a touch event leading to sending mouse scroll events started. */
     private long mMouseStartDownTime = -1;
 
-    final Scroller mScroller;
-
     private int mTouchSampleCount;
     private final float[] mTouchSampleY = new float[24];
     private final long[] mTouchSampleT = new long[24];
-    /** 本次手势里原生 `onFling` 有没有真的跑过。跑过就绝不补，免得一次滑动走两步。 */
-    private boolean mNativeFlingRan;
+    /**
+     * 本次手势里第一次 onScroll 有没有到（2026-11-30）。
+     *
+     * <p>用途只有一个：扣掉 touch slop。GestureDetector 要攒够 slop 才回调第一次 onScroll，
+     * 而那一笔 delta 里含着整段 slop——不扣就是"手指还没带动内容、内容先跳 22px"。
+     */
+    private boolean mDragStarted;
 
     /**
      * 自己的一份速度计（2026-11-19，第二轮）。
@@ -457,7 +459,9 @@ public final class TerminalView extends View {
         final int last = mTouchSampleCount - 1;
         final long lastT = mTouchSampleT[last];
         int first = last;
-        while (first > 0 && lastT - mTouchSampleT[first - 1] <= 100) first--;
+        // 窗口 60ms（原来 100ms）。抬手前那一点点停顿会被 100ms 的均值摊平——
+        // 甩之前按住一会儿是常见动作，那一按就把算出来的速度砍掉一截。
+        while (first > 0 && lastT - mTouchSampleT[first - 1] <= 60) first--;
         final long dt = lastT - mTouchSampleT[first];
         if (dt <= 0) return 0f;
         return (mTouchSampleY[last] - mTouchSampleY[first]) / (float) dt;
@@ -473,7 +477,6 @@ public final class TerminalView extends View {
         if (mEmulator == null) return;
         final float velocityY = releaseVelocityY(); // px/s
         final float minFling = ViewConfiguration.get(getContext()).getScaledMinimumFlingVelocity();
-        final int transcript = mEmulator.getScreen().getActiveTranscriptRows();
         if (Math.abs(velocityY) < Math.max(minFling, 150f)) return;
         // 鼠标跟踪时 onFling 已经自己点过一次火了，这里不重复。
         if (mEmulator.isMouseTrackingActive()) return;
@@ -523,10 +526,19 @@ public final class TerminalView extends View {
         final boolean mouseTrackingAtStartOfFling = mEmulator.isMouseTrackingActive();
         final int generation = ++mFlingGeneration;
         final long startNs = System.nanoTime();
+        if (TermCap.enabled(getContext())) {
+            TermCap.log("fling vPx=" + (int) velocityY + " gain=" + FLING_VELOCITY_GAIN
+                + " dur=" + Math.round(duration * 1000) + "ms dist=" + Math.round(distance)
+                + "lp top=" + mTopRow + " shift=" + mScrollPixels
+                + " rows=" + mEmulator.mRows
+                + " sp=" + (mRenderer == null ? -1 : mRenderer.mFontLineSpacing)
+                + " H=" + getHeight());
+        }
 
         post(new Runnable() {
             private double travelled = 0.0;   // 已走到的 x（逻辑像素，带符号）
             private int stuckTicks = 0;
+            private int tick = 0;
 
             @Override
             public void run() {
@@ -542,6 +554,9 @@ public final class TerminalView extends View {
                 final float step = (float) ((x - travelled) * density);   // 回到物理像素
                 travelled = x;
 
+                tick++;
+                if (tick == 3 || tick == 9 || tick == 20) TerminalView.this.cap(tick);
+
                 final int topBefore = mTopRow;
                 final float shiftBefore = mScrollPixels;
                 scrollWithPixels(e2, step);
@@ -550,6 +565,7 @@ public final class TerminalView extends View {
                     if (++stuckTicks > 6) {
                         mFlinging = false;
                         settleScrollPixels();   // 收尾仍要归整行
+                        if (tick > 0) TermCap.dumpLog(TerminalView.this.getContext());
                         return;
                     }
                 } else {
@@ -563,9 +579,21 @@ public final class TerminalView extends View {
                 } else {
                     mFlinging = false;
                     settleScrollPixels();
+                    if (tick > 0) TermCap.dumpLog(TerminalView.this.getContext());
                 }
             }
         });
+    }
+
+    /** 取一帧现场（顶部/底部各一条带子）＋一行几何数字。旗标文件不在时零成本。 */
+    private void cap(int tick) {
+        if (!TermCap.enabled(getContext())) return;
+        TermCap.log("  tick=" + tick + " top=" + mTopRow + " shift=" + Math.round(mScrollPixels)
+            + " rows=" + (mEmulator == null ? -1 : mEmulator.mRows)
+            + " sp=" + (mRenderer == null ? -1 : mRenderer.mFontLineSpacing)
+            + " v=" + getWidth() + "x" + getHeight());
+        TermCap.strip(this, getContext(), "bot" + tick, true);
+        TermCap.strip(this, getContext(), "top" + tick, false);
     }
 
 
@@ -675,7 +703,16 @@ public final class TerminalView extends View {
                     // `scrollWithPixels` 的 pixelsUp 正号也指向"更新的一行"，两者同向，
                     // 所以这里**不能取负**——上一版多写了一个减号，整个拖拽就反了。
                     // 位置本身是 float：直接加，不再自己攒余量、也不再截断成整像素。
-                    scrollWithPixels(e, distanceY);
+                    float dy = distanceY;
+                    if (!mDragStarted) {
+                        // 第一次回调的 delta 里含着整段 touch slop。不扣掉，内容会在手指
+                        // 还没带动它的时候先跳 slop 那么多（22px ≈ 半行）；"甩完再接一甩"
+                        // 时这一跳最刺眼，看起来像没接上惯性。扣掉 = Flutter 的 DragStartBehavior.start。
+                        mDragStarted = true;
+                        final float slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+                        if (Math.abs(dy) > slop) dy -= Math.signum(dy) * slop;
+                    }
+                    scrollWithPixels(e, dy);
                 }
                 return true;
             }
@@ -694,13 +731,9 @@ public final class TerminalView extends View {
                 // 抬手那一下统一由 dispatchTouchEvent 收尾点火（速度只认一个来源）。
                 // 只有鼠标跟踪还走上游这条老路：那不是手指拖动，没有抬手事件可用。
                 if (!mEmulator.isMouseTrackingActive()) {
-                    mNativeFlingRan = true;
+                    // 手指这条路的点火统一在 dispatchTouchEvent 收尾（速度只认一个来源）。
                     return true;
                 }
-                if (!mScroller.isFinished()) {
-                    return true;
-                }
-                mNativeFlingRan = true;
                 startFling(e2, velocityY);
                 return true;
             }
@@ -734,7 +767,6 @@ public final class TerminalView extends View {
                 }
             }
         });
-        mScroller = new Scroller(context);
         AccessibilityManager am = (AccessibilityManager) context.getSystemService(Context.ACCESSIBILITY_SERVICE);
         mAccessibilityEnabled = am.isEnabled();
     }
@@ -1288,8 +1320,7 @@ public final class TerminalView extends View {
         final int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             mTouchSampleCount = 0;
-            mNativeFlingRan = false;
-            mScroller.forceFinished(true);
+            mDragStarted = false;
             mFlinging = false;
             // 代次 +1：已经 post 出去的惯性循环看到号码不对就退场。
             // 只把 mFlinging 置假是不够的——那条 runnable 每帧还在改位置。
