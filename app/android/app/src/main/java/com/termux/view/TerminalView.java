@@ -592,15 +592,16 @@ public final class TerminalView extends View {
         });
     }
 
-    /** 取一帧现场（顶部/底部各一条带子）＋一行几何数字。旗标文件不在时零成本。 */
+    /**
+     * 记一行几何。**不再抓帧**（2026-11-30 定）：抓一帧 + PNG 压缩在主线程上要 40–90ms，
+     * 把要测的帧率本身搅了；而抓下来的帧已经证明"我们这层是干净的"，再抓没有增量信息。
+     */
     private void cap(int tick) {
         if (!TermCap.enabled(getContext())) return;
         TermCap.log("  tick=" + tick + " top=" + mTopRow + " shift=" + Math.round(mScrollPixels)
             + " rows=" + (mEmulator == null ? -1 : mEmulator.mRows)
             + " sp=" + (mRenderer == null ? -1 : mRenderer.mFontLineSpacing)
             + " v=" + getWidth() + "x" + getHeight());
-        TermCap.strip(this, getContext(), "bot" + tick, true);
-        TermCap.compositeBottom(this, getContext(), "bot" + tick);
     }
 
 
@@ -1884,13 +1885,11 @@ public final class TerminalView extends View {
             // 缺的只有底部那一条，多画一行必够。
             final float pixelShift = mScrollPixels;
             if (pixelShift != 0f) canvas.translate(0, -pixelShift);
-            // 补几行：只要往回滚过（mTopRow<0），窗口下面那一行是**存在的**，
-            // 而视口比 rows×行高还高出一条零头（这里 1844 - 32×56 ≈ 38px）。
-            // 不补的话这条零头在 shift≈0 的那一帧会跳成纯底色，而 shift 稍大时又露出下一行的
-            // 上半截——每过一次行边界就闪一下，看起来正是"底部有一条残影"（He 2026-11-30）。
-            // 到底（mTopRow==0）时不补：下面确实没有内容，就该是底色。
+            // 补一行的口径（He 2026-11-30 亲自定）：**只在运动中补**（零头≠0）。
+            // 静止时哪怕往后滚过好几屏也不补——静止必须只有整行，最底下那一行半截的字
+            // 不该出现在视野里（我上一版改成"topRow<0 就补"，于是静止时底部永远吊着半行字）。
             mRenderer.render(mEmulator, canvas, mTopRow, sel[0], sel[1], sel[2], sel[3],
-                mTopRow < 0 ? 1 : 0);
+                pixelShift != 0f ? 1 : 0);
             // 复原后再画选择手柄和顶部羽化：羽化要钉在屏幕顶上，不能跟着内容走。
             if (pixelShift != 0f) canvas.translate(0, pixelShift);
 
