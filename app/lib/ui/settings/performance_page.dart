@@ -12,6 +12,7 @@ import '../../state/android_features.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import 'settings_screen.dart' show SettingsHues;
+import 'our_rows.dart';
 import 'settings_widgets.dart';
 
 String performanceModeLabel(L10n l10n, PerformanceMode mode) => switch (mode) {
@@ -129,29 +130,13 @@ class PerformancePage extends ConsumerWidget {
                 onChanged: (value) => unawaited(notifier.setFluid(value)),
               ),
             // 排查光栅层用的两个开关（默认全开，和正常一样）。
-            ValueListenableBuilder<bool>(
-              valueListenable: devNoHeaderBlur,
-              builder: (context, off, _) => SettingsSwitchTile(
-                key: const ValueKey('performance-dev-header-blur'),
-                icon: AppIcons.theme,
-                tint: SettingsHues.general,
-                title: '关闭顶栏玻璃采样', // l10n:keep developer-only
-                subtitle: '排查用：顶栏四颗钮不做背景模糊', // l10n:keep developer-only
-                value: off,
-                onChanged: (value) => devNoHeaderBlur.value = value,
-              ),
+            OurRows.devNoHeaderBlur(
+              key: const ValueKey('performance-dev-header-blur'),
+              tint: SettingsHues.general,
             ),
-            ValueListenableBuilder<bool>(
-              valueListenable: devNoVeil,
-              builder: (context, off, _) => SettingsSwitchTile(
-                key: const ValueKey('performance-dev-veil'),
-                icon: AppIcons.overlayOpacity,
-                tint: SettingsHues.general,
-                title: '关闭输入条上方的渐隐带', // l10n:keep developer-only
-                subtitle: '排查用：那条跟着输入条重画的渐变不画', // l10n:keep developer-only
-                value: off,
-                onChanged: (value) => devNoVeil.value = value,
-              ),
+            OurRows.devNoVeil(
+              key: const ValueKey('performance-dev-veil'),
+              tint: SettingsHues.general,
             ),
             if (prefs.blur != null || prefs.animations != null || prefs.fluid != null)
               SettingsTile(

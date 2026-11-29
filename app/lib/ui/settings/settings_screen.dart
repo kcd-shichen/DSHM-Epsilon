@@ -153,6 +153,7 @@ class SettingsScreen extends ConsumerWidget {
           children: [
             SettingsTile(
               key: const ValueKey('epsilon-features'),
+              spot: Spots.epsilonFeatures,
               icon: AppIcons.allFeatures,
               tint: SettingsHues.general,
               title: 'Epsilon 特性', // l10n:keep developer-only

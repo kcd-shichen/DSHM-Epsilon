@@ -13,8 +13,6 @@ import '../../l10n/l10n.dart';
 import '../../state/app_mode_state.dart';
 import '../../state/engine_settings_state.dart';
 import '../../state/quick_panel_state.dart';
-import '../../state/selection_toolbar_state.dart';
-import '../../state/composer_voice_off.dart';
 import '../../state/settings_state.dart';
 import '../../state/table_tint_state.dart';
 import '../../state/ui_mode_state.dart';
@@ -27,7 +25,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../web/dsh_web_launcher.dart';
 import 'quick_panel_items_sheet.dart';
-import 'selection_toolbar_sheet.dart';
+import 'our_rows.dart';
 import 'settings_screen.dart' show SettingsHues;
 import 'settings_widgets.dart';
 
@@ -55,8 +53,6 @@ class InterfacePage extends ConsumerWidget {
     final tableTint = ref.watch(tableTintProvider);
     final engine = ref.watch(engineSettingsProvider).value;
     final quickPanel = ref.watch(quickPanelProvider);
-    final selectionToolbar = ref.watch(selectionToolbarProvider);
-    final voiceOff = ref.watch(composerVoiceOffProvider);
     final startup = ref.watch(appModeProvider.select((s) => s.startup));
     return AppPage.list(
       title: l10n.hubSettingsInterface,
@@ -159,16 +155,9 @@ class InterfacePage extends ConsumerWidget {
         SettingsSection(
           title: l10n.hubSelectionToolbar,
           children: [
-            SettingsTile(
+            OurRows.selectionToolbarItems(
               key: const ValueKey('selection-toolbar-items'),
-              // 自建的项一律带图标（He 2026-11-29）：和官方的区分开。
-              icon: AppIcons.selectText,
               tint: SettingsHues.appearance,
-              title: l10n.hubSelectionToolbarItems,
-              subtitle: selectionToolbar.items.isEmpty
-                  ? l10n.hubSelectionToolbarNone
-                  : selectionToolbar.items.map((i) => i.label(l10n)).join(l10n.shellListSeparator),
-              onTap: () => unawaited(showSelectionToolbarItems(context)),
             ),
           ],
         ),
@@ -177,14 +166,9 @@ class InterfacePage extends ConsumerWidget {
         SettingsSection(
           title: '输入条', // l10n:keep developer-only
           children: [
-            SettingsSwitchTile(
+            OurRows.composerVoiceOff(
               key: const ValueKey('composer-voice-off'),
-              icon: AppIcons.enterKey,
               tint: SettingsHues.appearance,
-              title: '关闭语音输入，只用 ↑', // l10n:keep developer-only
-              subtitle: '开启后输入条上不再有语音键；没字时那颗 ↑ 是灰的，连语音控制器都不构造', // l10n:keep developer-only
-              value: voiceOff,
-              onChanged: (value) => unawaited(ref.read(composerVoiceOffProvider.notifier).setOff(value)),
             ),
           ],
         ),

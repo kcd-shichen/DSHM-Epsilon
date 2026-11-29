@@ -567,6 +567,10 @@ final _pages = <SettingsPageMeta>[
     // 归「主机」而不是「外观」：这一页的重心是容器本身（备份 / 恢复 / 卸载），
     // 字号和光标只是顺带放在这里的外观项。外观组是纯偏好，装不下数据面。
     group: _hosts,
+    // 关键词只取这一页自己的词条（字号 / 光标形状 / 闪烁）——上游没有这一页，
+    // 这些 key 也是我们加的。**不能借 searchKwShell**：里面带 bash / shell /
+    // 命令，会让「bash」的首位从 shell 页抢到终端页（`settings_search_test` 守着）。
+    keywords: (l) => '${l.terminalSettingsTitle},${l.terminalSettingsFontSize},${l.terminalSettingsCursorShape},${l.terminalSettingsCursorBlink}',
     freq: Freq.medium,
     links: const ['terminal'],
   ),
@@ -994,6 +998,27 @@ abstract final class Spots {
     title: (l) => l.hubTableTint,
     keywords: (l) => l.searchKwTableTint,
   );
+  // 自建（He 2026-11-29）：设置 → 界面 → 文本选择工具栏。
+  static final selectionToolbarItems = SettingSpot(
+    'selection-toolbar-items',
+    page: SettingsPageId.interface,
+    title: (l) => l.hubSelectionToolbarItems,
+    keywords: (l) => '${l.hubSelectionToolbar},${l.hubSelectionToolbarItems}',
+  );
+  // 自建：设置 → 界面 → 输入条（语音键 / ↑ 二选一）。
+  static final composerVoiceOff = SettingSpot(
+    'composer-voice-off',
+    page: SettingsPageId.interface,
+    title: (_) => '关闭语音输入，只用 ↑',
+    keywords: (_) => '语音,输入,麦克风,发送键,输入条,voice,mic,enter',
+  );
+  // 自建：设置首页那一条目录（我们改过的项都在里面）。
+  static final epsilonFeatures = SettingSpot(
+    'epsilon-features',
+    page: SettingsPageId.hub,
+    title: (_) => 'Epsilon 特性',
+    keywords: (_) => 'Epsilon,特性,我们改过的,界面,性能,终端,features',
+  );
   static final webApp = SettingSpot(
     'web-app',
     page: SettingsPageId.interface,
@@ -1305,6 +1330,11 @@ final _rows = <SettingSpot>[
   Spots.uiMode,
   Spots.hardwareEnterSends,
   Spots.chatSuggestions,
+  // 自建的（He 2026-11-29）：登记进索引表。以后新加的行照这个来，
+  // 别去 index_sync_test 的白名单里塞——塞了就搜不到也没人发现。
+  Spots.selectionToolbarItems,
+  Spots.composerVoiceOff,
+  Spots.epsilonFeatures,
   Spots.quickPanel,
   Spots.tableTint,
   Spots.webApp,

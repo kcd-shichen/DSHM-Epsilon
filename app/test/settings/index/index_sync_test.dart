@@ -51,14 +51,18 @@ import '../../shell/golden_harness.dart';
 
 /// Rows that carry no spot on purpose, by page: a choice in a list (the
 /// list's spot covers it) or a row that only shows for a moment.
+/// 规矩（He 2026-11-29 定）：**我们自建的设置行一律登记进索引**（`spots.dart`
+/// 建 spot ＋ 登记进 `_rows` ＋ tile 上挂 `spot:`）。不许往这张白名单里塞——
+/// 塞进去就等于"做完就忘"：搜不到，也没人发现。白名单只留三种：
+///   ① 上游本来就有的"列表里的选项"（列表本身那条 spot 已经覆盖）；
+///   ② 只在某一瞬间出现的行；
+///   ③ **故意的调试开关**（下面注明，用户不该搜到）。
 final Map<SettingsPageId, List<String Function(L10n)>> _unlisted = {
-  // 我们自己加的一类（设置 → Epsilon → Epsilon 特性）：故意不进官方索引——
-  // 它不是官方设置项，也还没做搜索落地（挂 B7）。
-  SettingsPageId.hub: [(_) => 'Epsilon 特性'],
   // The author's profiles are links, not settings to look up.
   SettingsPageId.about: [(_) => AppInfo.author, (l) => l.hubAboutBilibili, (l) => l.hubAboutX, (l) => l.hubAboutGithub],
   SettingsPageId.performance: [
-    // 我们加的两个排查开关（设置 → 性能）：自建、故意不进官方索引。
+    // ③ 我们加的两个排查开关（设置 → 性能）：**故意的**——调试用，不该被搜到。
+    // 除了它俩，自建行一条都不许出现在本表里。
     (_) => '关闭顶栏玻璃采样',
     (_) => '关闭输入条上方的渐隐带',
     (l) => l.performanceAuto,
