@@ -83,6 +83,7 @@ class EpsilonInterfacePage extends StatelessWidget {
           title: l10n.hubSelectionToolbar,
           children: [
             OurRows.selectionToolbarItems(key: const ValueKey('epsilon-selection-toolbar-items')),
+            OurRows.keyboardSelection(key: const ValueKey('epsilon-keyboard-selection')),
           ],
         ),
         SettingsSection(
