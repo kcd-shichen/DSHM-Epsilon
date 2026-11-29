@@ -593,7 +593,7 @@ public final class TerminalView extends View {
             + " sp=" + (mRenderer == null ? -1 : mRenderer.mFontLineSpacing)
             + " v=" + getWidth() + "x" + getHeight());
         TermCap.strip(this, getContext(), "bot" + tick, true);
-        TermCap.strip(this, getContext(), "top" + tick, false);
+        TermCap.compositeBottom(this, getContext(), "bot" + tick);
     }
 
 
@@ -809,8 +809,13 @@ public final class TerminalView extends View {
 
         updateSize();
 
-        // Wait with enabling the scrollbar until we have a terminal to get scroll position from.
-        setVerticalScrollBarEnabled(true);
+        // 滚动条关掉（2026-11-30）。理由两条：
+        // 1) 它是这条路径上**唯一**由 framework 每帧额外画、额外 invalidate 的东西
+        //    （`awakenScrollBars()` 在滚进历史时每帧都被调，SmoothScrollbarPainter 自己
+        //    还会再排一帧），而残影恰恰"只在滚动时"出现；
+        // 2) 终端上它只是右边缘一条 4dp 的灰线，信息量为零。
+        // 关掉之后如果残影还在，就把它从嫌疑名单里划掉，不再回来猜。
+        setVerticalScrollBarEnabled(false);
 
         return true;
     }
