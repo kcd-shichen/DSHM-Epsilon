@@ -143,6 +143,19 @@ public final class TerminalRenderer {
             TerminalRow lineObject = screen.allocateFullLineIfNecessary(screen.externalToInternalRow(row));
             final char[] line = lineObject.mText;
             final int charsUsedInLine = lineObject.getSpaceUsed();
+            // 空行快路（2026-11-30）：没有字、全是默认色、既没有光标也不在选区里——
+            // 这一行画出来和底色逐像素一致（空格不画、默认底色也不画），整行跳过。
+            // 为的是"任何字号的每帧代价一样"：一个小字号屏能有八九十行、大半是空的，
+            // 每行省下的一次 shaping + drawTextRun 就是滚动时"跟手"的那几毫秒。
+            // isBlank() 遇到第一个非空格就返回，文字行几乎零成本。
+            // 逐格扫，遇到第一个真字就退出——文字行只花一次比较。
+            if (cursorX < 0 && selx1 < 0) {
+                boolean emptyRow = true;
+                for (int c = 0; c < columns; c++) {
+                    if (line[c] != ' ' || lineObject.getStyle(c) != 0) { emptyRow = false; break; }
+                }
+                if (emptyRow) continue;
+            }
 
             long lastRunStyle = 0;
             boolean lastRunInsideCursor = false;
