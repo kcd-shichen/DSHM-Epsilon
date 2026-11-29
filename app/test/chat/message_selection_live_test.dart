@@ -3,6 +3,7 @@
 // finger comes down on it or the writing stops: each delta would otherwise
 // make the region sort the whole reply's pieces again.
 
+import 'package:dsh_app/state/keyboard_selection.dart';
 import 'package:dsh_app/ui/chat/widgets/message_selection.dart';
 import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/material.dart';
@@ -13,7 +14,9 @@ import 'support/harness.dart';
 
 const _words = 'alpha beta gamma';
 
-Widget _message(String text, {required bool live}) => testApp(
+/// [keyboard] 打开「键盘选字」（外接键盘那条路）：区域可获焦，Tab 进得来，
+/// Ctrl+A / Ctrl+C 交给框架。关着的时候走我们自己的模型，区域永不获焦。
+Widget _message(String text, {required bool live, bool keyboard = false}) => testApp(
   Scaffold(
     body: Padding(
       padding: const EdgeInsets.all(24),
@@ -25,6 +28,7 @@ Widget _message(String text, {required bool live}) => testApp(
       ),
     ),
   ),
+  overrides: keyboard ? [keyboardSelectionDefaultProvider.overrideWithValue(true)] : const [],
 );
 
 List<String> _clipboard(WidgetTester tester) {
@@ -37,9 +41,9 @@ List<String> _clipboard(WidgetTester tester) {
 }
 
 /// A reply being written: it grows over a few deltas, nobody touching it.
-Future<void> _stream(WidgetTester tester) async {
+Future<void> _stream(WidgetTester tester, {bool keyboard = false}) async {
   for (final text in ['alpha', 'alpha beta', _words]) {
-    await tester.pumpWidget(_message(text, live: true));
+    await tester.pumpWidget(_message(text, live: true, keyboard: keyboard));
     await tester.pump(const Duration(milliseconds: 32));
   }
 }
@@ -94,7 +98,8 @@ void main() {
 
   testWidgets('or once the keyboard reaches it: its select-all and copy shortcuts', (tester) async {
     final copied = _clipboard(tester);
-    await _stream(tester);
+    // 键盘选字打开时，SelectableRegion 用的是框架自己造的焦点节点（＝上游写法）。
+    await _stream(tester, keyboard: true);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
@@ -104,6 +109,20 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pump();
     expect(copied, [_words]);
+  });
+
+  testWidgets('with 键盘选字 off the keyboard cannot reach it at all', (tester) async {
+    final copied = _clipboard(tester);
+    await _stream(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+    expect(copied, isEmpty, reason: '关着的时候区域不获焦，快捷键照旧无效——这就是开关在起作用');
   });
 
   testWidgets('what streams in reaches the selection once a finger comes down', (tester) async {

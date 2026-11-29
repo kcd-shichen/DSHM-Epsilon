@@ -25,6 +25,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../dev/perf_toggles.dart' as perf;
 import '../../l10n/l10n.dart';
 import '../../state/composer_voice_off.dart';
+import '../../state/keyboard_selection.dart';
 import '../../state/selection_toolbar_state.dart';
 import '../theme/app_icons.dart';
 import 'selection_toolbar_sheet.dart';
@@ -50,6 +51,22 @@ abstract final class OurRows {
           );
         },
       );
+
+  /// 通用 → 界面 → 文本选择工具栏：键盘选字（外接键盘那条路）。
+  static Widget keyboardSelection({required Key key}) => Consumer(
+    builder: (context, ref, _) {
+      final on = ref.watch(keyboardSelectionProvider);
+      return SettingsSwitchTile(
+        key: key,
+        spot: Spots.keyboardSelection,
+        icon: AppIcons.command,  // ⌘ 那一颗：快捷键语义，不用为它再生成一遍图标字体
+        title: '键盘选字（Tab / Ctrl+A / Ctrl+C）', // l10n:keep developer-only
+        subtitle: '外接键盘时打开：选区可以拿焦点，全选和复制交给系统；关着时区域永不获焦，手指选字和现在一样', // l10n:keep developer-only
+        value: on,
+        onChanged: (value) => unawaited(ref.read(keyboardSelectionProvider.notifier).setOn(value)),
+      );
+    },
+  );
 
   /// 通用 → 界面 → 输入条：那颗键是语音还是 ↑。
   static Widget composerVoiceOff({required Key key}) =>

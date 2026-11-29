@@ -1005,6 +1005,13 @@ abstract final class Spots {
     title: (l) => l.hubSelectionToolbarItems,
     keywords: (l) => '${l.hubSelectionToolbar},${l.hubSelectionToolbarItems}',
   );
+  // 自建：设置 → 界面 → 文本选择工具栏（外接键盘选字）。
+  static final keyboardSelection = SettingSpot(
+    'keyboard-selection',
+    page: SettingsPageId.interface,
+    title: (_) => '键盘选字（Tab / Ctrl+A / Ctrl+C）',
+    keywords: (_) => '键盘,选字,全选,复制,Tab,Ctrl,键盘模式,外接,keyboard,select,copy',
+  );
   // 自建：设置 → 界面 → 输入条（语音键 / ↑ 二选一）。
   static final composerVoiceOff = SettingSpot(
     'composer-voice-off',
@@ -1333,6 +1340,7 @@ final _rows = <SettingSpot>[
   // 自建的（He 2026-11-29）：登记进索引表。以后新加的行照这个来，
   // 别去 index_sync_test 的白名单里塞——塞了就搜不到也没人发现。
   Spots.selectionToolbarItems,
+  Spots.keyboardSelection,
   Spots.composerVoiceOff,
   Spots.epsilonFeatures,
   Spots.quickPanel,

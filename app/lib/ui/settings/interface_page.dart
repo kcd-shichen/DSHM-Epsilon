@@ -156,6 +156,7 @@ class InterfacePage extends ConsumerWidget {
           title: l10n.hubSelectionToolbar,
           children: [
             OurRows.selectionToolbarItems(key: const ValueKey('selection-toolbar-items')),
+            OurRows.keyboardSelection(key: const ValueKey('keyboard-selection')),
           ],
         ),
         // 我们自己的一栏（He 2026-11-29）：输入条那颗键是语音还是 ↑。

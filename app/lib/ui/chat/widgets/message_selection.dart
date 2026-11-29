@@ -10,6 +10,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n.dart';
+import '../../../state/keyboard_selection.dart';
 import '../../../state/selection_toolbar_state.dart';
 import '../../../state/swipe_guard.dart';
 import '../../speech/speech_ui.dart';
@@ -77,9 +78,13 @@ class _MessageSelectionState extends ConsumerState<MessageSelection> with Automa
   final GlobalKey<SelectionAreaState> _areaKey = GlobalKey<SelectionAreaState>();
   late final VoidCallback _clearCallback = _clear;
 
-  /// 选区不需要焦点：框架在区域丢焦点时就地清掉选区
-  /// （`SelectableRegion._handleFocusChanged`）。`canRequestFocus: false` 让它
-  /// 永远不会"从有到无"，这条路就不成立了（手机端选区不需要焦点）。
+  /// **只有关掉键盘选字时才用得上这颗节点。**
+  ///
+  /// 框架在区域丢焦点时会就地清掉选区（`SelectableRegion._handleFocusChanged`），
+  /// 我们让它永远"没有焦点可丢"，选区生命周期归 `MessageSelectionArea` 那本登记簿管。
+  ///
+  /// 打开键盘选字时**根本不传节点**（见 `build`），由框架自己造一颗——
+  /// 和上游 v1.4.1 的 `SelectionArea(...)` 一字不差，不是"我们自己造一颗能获焦的"。
   final FocusNode _focus = FocusNode(canRequestFocus: false, skipTraversal: true, debugLabel: 'message-selection');
 
   SwipeHold? _hold;
@@ -214,9 +219,14 @@ class _MessageSelectionState extends ConsumerState<MessageSelection> with Automa
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    // 键盘选字（外接键盘）：**不传 focusNode**，让框架自己造一颗。
+    // 上游 v1.4.1 就是这么写的——Tab 能走进来、Ctrl+A/C 归框架、`_HeldSelectables`
+    // 里那行"获焦就放行"才有机会触发。我们不在这里加任何自己的东西。
+    // 关掉时传我们这颗拒绝焦点的节点，等于把框架那条"失焦清选区"的路堵死。
+    final keyboard = ref.watch(keyboardSelectionProvider);
     return SelectionArea(
       key: _areaKey,
-      focusNode: _focus,
+      focusNode: keyboard ? null : _focus,
       onSelectionChanged: _onSelectionChanged,
       contextMenuBuilder: _toolbar,
       child: _HeldSelectables(live: widget.live, child: widget.child),
