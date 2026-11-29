@@ -209,17 +209,30 @@ public final class TerminalView extends View {
     private final VelocityTracker mReleaseTracker = VelocityTracker.obtain();
 
     /**
-     * 惯性：初速 = 手指 px/秒 × gain，距离 = 初速 × 1/(60×(1−friction)) ≈ 初速 × 0.238 秒。
-     * 三个数（gain / friction / 收手线）全部在**像素空间**，与行高无关——这是"任何字号手感一样"的保证。
-     * 0.52 与 0.93 是 2026-11-19 定稿、He 认可的一档（18 号）。
+     * 惯性：**照抄本 App 聊天列表那一套**（Flutter `ClampingScrollPhysics` →
+     * `ClampingScrollSimulation`，落点等价于 Android `SplineOverScroller`）。
+     *
+     * <p>为什么换掉自写的指数衰减（2026-11-30，He 的原话："不和滑动的速度挂钩"）：
+     * 指数衰减的位移只与初速**成正比**——`v × 0.52 × 0.238s`；列表的位移 ∝ 速度^1.736。
+     * 按物理像素实测（density 2.75、行高 48px）：手指 4000px/s 时前者走 495px、后者走 1024px；
+     * 8000px/s 时前者 990px、后者 3412px——**力越大差得越多**，这就是"小范围快滑没用、
+     * 只有大范围才动"的来处。列表那个超线性才是所有人对"甩"的肌肉记忆。
+     *
+     * <p>下面五个数就是那个公式的全部（Flutter SDK `widgets/scroll_simulation.dart` 里逐行抄的），
+     * 所以"手感和消息列表一样"不是调出来的，是同一个函数。速度、位移一律用**逻辑像素**，
+     * 与外层 density 换算（见 {@link #startFling}）。
      */
-    private static final float DEFAULT_FLING_GAIN = 0.52f;
-    /** 每帧（按 60fps 归一）速度乘这个数：0.93 ≈ 时间常数 0.22 秒。 */
-    private static final double FLING_FRICTION = 0.93;
-    /** 低于这个速度（**像素/秒**）就收手，避免无限追下去。取值＝18 号字体下原来的 0.8 行/秒。 */
-    private static final float FLING_STOP_PX_PER_SEC = 50f;
-    /** 一次惯性最长多久（纳秒）。防止速度阈值不达标时一直追下去。 */
-    private static final long FLING_MAX_NS = 1_500_000_000L;
+    private static final double FLING_FRICTION = 0.015;                       // mFlingFriction
+    /** DECELERATION_RATE = ln(0.78)/ln(0.9) ≈ 2.3582。 */
+    private static final double DECEL_RATE = Math.log(0.78) / Math.log(0.9);
+    /** INFLEXION，OverScroller 里那个 0.35。 */
+    private static final double INFLEXION = 0.35;
+    /** 0.84g 换成"逻辑像素/秒²"：9.80665 × 39.37 × 160 × 0.84。 */
+    private static final double PHYSICAL_COEFF = 9.80665 * 39.37 * 160.0 * 0.84;
+    /** OverScroller 的参考速度：friction × physicalCoeff ÷ INFLEXION ≈ 2224 逻辑像素/秒。 */
+    private static final double REFERENCE_VELOCITY = FLING_FRICTION * PHYSICAL_COEFF / INFLEXION;
+    /** 手指速度的缩放。1.0 = 原样喂给公式（与列表一致）；觉得太远就调小。 */
+    private static final double FLING_VELOCITY_GAIN = 1.0;
 
     /**
      * 惯性循环的代次。DOWN 或下一次 {@link #startFling} 会 +1，旧循环看到号码不对就退场。
@@ -482,35 +495,38 @@ public final class TerminalView extends View {
 
 
     /**
-     * 松手后的惯性。入参速度是**手指的 px/秒**。
+     * 松手后的惯性。入参速度是**手指的物理像素/秒**。
      *
-     * <p>2026-11-19 第四版把 Scroller 换成了自写的衰减模型；2026-11-30（这一版）只动了两件事：
-     * **物理整体搬进像素空间**、**位置改成 float**。
-     *
-     * <p>为什么必须搬：上一版速度读作"行/秒"（px/秒 ÷ 行高），摩擦与收手线也都在行空间。
-     * 位移换算回去正好抵消，"走多远"本来就和字号无关；但**收手线 0.8 行/秒 带着行高**——
-     * 同样甩一下，行高越小尾巴越长（模拟 4000px/s、走同一条 478px：行高 27px 要 1.06 秒、
-     * 48px 要 0.92 秒、62px 只要 0.87 秒），而尾巴正是"每帧不足 1px"的那一段。
-     * 两条叠起来，就是 He 报的"字号越大越好划、长距离尤其明显"。
-     *
-     * <p>现在：初速 = 手指 px/秒 × gain，位移 = 初速 × 时间常数，收手线是固定 px/秒，
-     * 每帧位移直接加在 float 位置上。**四个量全部与行高无关**，任何字号走同一条曲线，
-     * 参数取的正是他认可的 18 号那一档。
+     * <p>位移与时长是解析式，不是逐帧积分：
+     * <pre>
+     *   duration = RATE × INFLEXION × (|v_logical| / REFERENCE_VELOCITY)^(1/(RATE-1))
+     *   distance = v_logical × duration / RATE
+     *   x(t)     = distance × (1 − (1 − t)^RATE),  t = 已经过 / duration
+     * </pre>
+     * 所以**掉帧不影响落点**：某一帧画得慢，下一帧会把这一段该走的距离一次补齐。
+     * 老实现按 dt 累加速度，掉一帧就少走一截（还得给 dt 加夹紧），那是"设备越卡滑得越短"的来处。
      */
     void startFling(final MotionEvent e2, float velocityY) {
         if (mEmulator == null || e2 == null) return;
+        final float density = getResources().getDisplayMetrics().density;
+        if (!(density > 0f)) return;
+        // 负号：手指向下（velocityY 为正）对应内容往历史走（top 减小）。
+        final double vLogical = -velocityY / density * FLING_VELOCITY_GAIN;
+        if (!(Math.abs(vLogical) > 1.0)) return;
+        // 时长（秒）与位移（逻辑像素，带符号）：ClampingScrollSimulation 的两个量。
+        final double duration = DECEL_RATE * INFLEXION
+                * Math.pow(Math.abs(vLogical) / REFERENCE_VELOCITY, 1.0 / (DECEL_RATE - 1.0));
+        final double distance = vLogical * duration / DECEL_RATE;
+        if (!(duration > 0.0) || !(distance != 0.0)) return;
+
         mFlinging = true;
         final boolean mouseTrackingAtStartOfFling = mEmulator.isMouseTrackingActive();
-        // 负号不能丢：Termux 原版是 `-(int)(velocityY * SCALE)`。
-        // 拖动时向下（y 增大、velocityY 为正）对应 top 减小（往旧内容走），
-        // 所以速度要取负才是同一个方向。丢了负号就会松手往反方向收回（弹簧感）。
-        final double v0 = -(velocityY * (double) DEFAULT_FLING_GAIN);   // 像素/秒
         final int generation = ++mFlingGeneration;
-        final long flingStartNs = System.nanoTime();
+        final long startNs = System.nanoTime();
 
         post(new Runnable() {
-            private double v = v0;          // 像素/秒
-            private long lastNs = 0;
+            private double travelled = 0.0;   // 已走到的 x（逻辑像素，带符号）
+            private int stuckTicks = 0;
 
             @Override
             public void run() {
@@ -520,35 +536,31 @@ public final class TerminalView extends View {
                     mFlinging = false;
                     return;
                 }
-                final long now = System.nanoTime();
-                // 第一帧 lastNs 还是 0：这时 dt 按一个标称帧算，**绝对不能 return**——
-                // 第一版就是 `if (dt <= 0) return;`，第一帧 dt 恰为 0，循环当场中止，
-                // 表现是"离手即停、零惯性"（2026-11-19 He 报的）。
-                final double rawDt = lastNs == 0 ? 1.0 / 60.0 : (now - lastNs) / 1_000_000_000.0;
-                lastNs = now;
-                // 衰减按真实时长走（挂起超过 1/4 秒就按 1/4 算，等于自然停住）；
-                // 位移单帧封顶 50ms，免得掉一帧就整屏跳过去。两者分开：
-                // 都用同一个夹紧值的话，掉帧越多的机器惯性走得越短——那又是一条"与设备有关"的暗耦合。
-                final double decayDt = rawDt <= 0 ? 1.0 / 60.0 : Math.min(rawDt, 0.25);
-                final double stepDt = Math.min(decayDt, 0.05);
+                final double elapsed = (System.nanoTime() - startNs) / 1_000_000_000.0;
+                final double t = Math.min(1.0, elapsed / duration);
+                final double x = distance * (1.0 - Math.pow(1.0 - t, DECEL_RATE));
+                final float step = (float) ((x - travelled) * density);   // 回到物理像素
+                travelled = x;
 
-                // 位移直接是像素：不满 1px 的那一截由 float 位置带着，不用再攒够整行或整像素。
-                final float step = (float) (v * stepDt);
-                if (step != 0f) scrollWithPixels(e2, step);
+                final int topBefore = mTopRow;
+                final float shiftBefore = mScrollPixels;
+                scrollWithPixels(e2, step);
+                if (mTopRow == topBefore && mScrollPixels == shiftBefore) {
+                    // 撞到头了（历史到底或已是最新）：再推也是原地，别空转几百帧。
+                    if (++stuckTicks > 6) {
+                        mFlinging = false;
+                        settleScrollPixels();   // 收尾仍要归整行
+                        return;
+                    }
+                } else {
+                    stuckTicks = 0;
+                }
 
-                // 每帧衰减（按 60fps 归一）
-                v *= Math.pow(FLING_FRICTION, decayDt * 60.0);
-
-                // 收手线是像素/秒，与行高无关：所有字号的尾巴一样长。
-                final boolean timeUp = (now - flingStartNs) > FLING_MAX_NS;
-                if (Math.abs(v) > FLING_STOP_PX_PER_SEC && !timeUp) {
-                    // postOnAnimation：挂在 Choreographer 上，60/90/120Hz 就按多少帧走。
-                    // 物理用 `pow(friction, dt*60)` 归一，所以衰减曲线与刷新率无关——
-                    // 120Hz 只是把同一段运动画得更细，不会滑得更远。
-                    // （不能用 post：它在消息队列里空转，150 次只要 5 毫秒。）
+                if (t < 1.0) {
+                    // postOnAnimation 挂在 Choreographer 上：60/90/120Hz 都按自己的帧走，
+                    // 落点由上面的 x(t) 决定，所以与刷新率无关。
                     postOnAnimation(this);
                 } else {
-                    // 惯性停下来了，这时才允许把不足一行的零头归零（静止必须整行对齐）。
                     mFlinging = false;
                     settleScrollPixels();
                 }
@@ -1802,6 +1814,9 @@ public final class TerminalView extends View {
 
     @Override
     protected void onDraw(Canvas canvas) {
+        // 自己裁自己的界：下面会整块平移内容，最上面那一行会画到 y<0（最多一行），
+        // 最下面一行会画到 h 之外。平台视图是独立 Surface，别指望父容器替我们裁。
+        canvas.clipRect(0, 0, getWidth(), getHeight());
         if (mEmulator == null) {
             canvas.drawColor(0XFF000000);
         } else {
