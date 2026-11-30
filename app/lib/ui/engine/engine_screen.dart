@@ -38,6 +38,10 @@ import 'reset_outcome.dart';
 import 'log_view.dart';
 import 'workspace_recovery_settings.dart';
 
+/// One geometry for the action capsules on both engines' pages: the same row, the
+/// same distance to whatever follows it (He 2026-12-01).
+const EdgeInsets _engineActionsPadding = EdgeInsets.fromLTRB(16, 0, 16, 24);
+
 /// `rN-dsh…-HASH` → `rN · HASH8`; anything else is shown as is.
 String shortRuntimeVersion(String? v) {
   if (v == null || v.isEmpty) return '—';
@@ -148,10 +152,7 @@ class EngineScreen extends ConsumerWidget {
             if (codebuddy) _CodeBuddyBody(logHeight: logHeight),
             if (!codebuddy) ...[
             if (!failureCard)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                child: EngineActions(phase: status.phase),
-              ),
+              Padding(padding: _engineActionsPadding, child: EngineActions(phase: status.phase)),
             // iOS gives each run a new Environment, so only HarmonyOS has this limit.
             if (ref.watch(operatingSystemProvider) == 'ohos' && !missing)
               Padding(
@@ -199,6 +200,7 @@ class EngineScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            if (codebuddy) const _CodeBuddyRuntime(),
             if (!codebuddy) ...[
             // iOS runs what the virtual shell can't in Linux, installed here on demand.
             if (Theme.of(context).platform == TargetPlatform.iOS) const LinuxSection(),
@@ -616,13 +618,6 @@ class _CodeBuddyBody extends ConsumerWidget {
     final logs = ref.watch(codeBuddyLogsProvider).value ?? const <String>[];
     final running = status.running;
     final down = status.phase == CodeBuddyPhase.stopped || status.phase == CodeBuddyPhase.error;
-    final phaseLine = switch (status.phase) {
-      CodeBuddyPhase.running => l10n.commonRunning,
-      CodeBuddyPhase.starting => l10n.phoneEngineStartingEllipsis,
-      CodeBuddyPhase.stopping => l10n.commonStopping,
-      CodeBuddyPhase.error => codeBuddyErrorText(l10n, status.error),
-      CodeBuddyPhase.stopped => l10n.commonStopped,
-    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -632,7 +627,7 @@ class _CodeBuddyBody extends ConsumerWidget {
             child: Text(l10n.codeBuddyNotInstalled, style: Theme.of(context).textTheme.bodySmall),
           ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          padding: _engineActionsPadding,
           child: Row(
             children: [
               Expanded(
@@ -665,13 +660,6 @@ class _CodeBuddyBody extends ConsumerWidget {
           ),
         ),
         const EngineStartupSection(codebuddy: true),
-        SettingsSection(
-          children: [
-            InfoRow(label: l10n.commonStatus, value: phaseLine),
-            InfoRow(label: l10n.commonVersion, value: status.shownVersion == null ? '—' : 'v${status.shownVersion}', mono: true),
-            InfoRow(label: l10n.engineFieldAddress, value: '127.0.0.1:${status.port}', mono: true),
-          ],
-        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           child: TerminalCard(title: l10n.phoneEngineLogs, lines: logs, height: logHeight),
@@ -726,6 +714,39 @@ class EngineStartupSection extends ConsumerWidget {
         // iOS has no rescue profile of its own (SafeModeSettingsTiles is Android's and HarmonyOS's).
         if (!codebuddy && (guest || ref.watch(operatingSystemProvider) == 'ohos'))
           const SafeModeSettingsTiles(showAutoSwitch: false, icon: false),
+      ],
+    );
+  }
+}
+
+/// 运行环境 for CodeBuddy — the same section DSH has in the same place (after 日志
+/// and 更多), holding the three facts this engine can state: what it is doing, which
+/// version is installed, and the address it will serve from.
+class _CodeBuddyRuntime extends ConsumerWidget {
+  const _CodeBuddyRuntime();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final status = ref.watch(codeBuddyEngineProvider);
+    final local = ref.watch(localEngineProvider);
+    return SettingsSection(
+      title: l10n.phoneEngineRuntime,
+      children: [
+        InfoRow(
+          label: l10n.commonStatus,
+          value: codeBuddyLine(l10n, status, authority: local.codeBuddyUri?.authority),
+        ),
+        InfoRow(
+          label: l10n.commonVersion,
+          value: status.shownVersion == null ? '—' : 'v${status.shownVersion}',
+          mono: true,
+        ),
+        InfoRow(
+          label: l10n.engineFieldAddress,
+          value: local.codeBuddyUri?.authority ?? local.codeBuddyUrl,
+          mono: true,
+        ),
       ],
     );
   }

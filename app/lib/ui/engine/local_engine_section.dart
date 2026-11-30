@@ -69,9 +69,13 @@ class LocalEngineSection extends ConsumerWidget {
           key: const ValueKey('local-engine-codebuddy'),
           spot: Spots.localEngineCodeBuddy,
           title: LocalEngine.codebuddy.label,
-          // The same line DSH's row carries: `v… · host:port`, and no version
-          // before it has answered once.
-          subtitle: dshEngineSubtitle(codebuddy.shownVersion, state.codeBuddyUri?.authority),
+          // The same line DSH's row carries: the installed version always, the
+          // address only while something serves it (`status.baseUrl` is null for
+          // DSH when stopped; the stored address is not evidence of a running one).
+          subtitle: dshEngineSubtitle(
+            codebuddy.shownVersion,
+            codebuddy.running ? state.codeBuddyUri?.authority : null,
+          ),
           trailing: Icon(mark(LocalEngine.codebuddy), size: 24),
           chevron: state.codebuddy,
           onTap: () => unawaited(
