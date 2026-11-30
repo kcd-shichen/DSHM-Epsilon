@@ -35,6 +35,9 @@ class RuntimePlugin :
     private lateinit var methods: MethodChannel
     private lateinit var events: EventChannel
     private lateinit var controller: RuntimeController
+    private lateinit var codebuddy: CodeBuddyController
+    /** Method results must land on the platform thread; the engine works on its own. */
+    private val main = Handler(Looper.getMainLooper())
     private lateinit var appContext: android.content.Context
     private var sink: RuntimeController.EventSink? = null
     private var activity: ActivityPluginBinding? = null
@@ -49,6 +52,7 @@ class RuntimePlugin :
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         appContext = binding.applicationContext
         controller = RuntimeController.get(binding.applicationContext)
+        codebuddy = CodeBuddyController.get(binding.applicationContext)
         managedSkillOwner = controller.attachManagedSkillOwner()
         methods = MethodChannel(binding.binaryMessenger, "dsh/runtime").also { it.setMethodCallHandler(this) }
         events = EventChannel(binding.binaryMessenger, "dsh/runtime/events").also { it.setStreamHandler(this) }
@@ -160,6 +164,15 @@ class RuntimePlugin :
                 controller.stop()
                 result.success(null)
             }
+            // The CodeBuddy half of the local engine: same guest, same channel, no DSH state.
+            "cbStatus" -> result.success(codebuddy.status())
+            "cbLogs" -> result.success(codebuddy.recentLogs(call.argument<Int>("lines") ?: 200))
+            "cbStart" -> codebuddy.start(call.argument<Int>("port") ?: 4599) { status, error ->
+                main.post {
+                    if (error == null) result.success(status) else result.error(error, error, null)
+                }
+            }
+            "cbStop" -> codebuddy.stop { status -> main.post { result.success(status) } }
             "getLogs" -> result.success(controller.recentLogs(call.argument<Int>("lines") ?: 500))
             "getLogSnapshot" -> result.success(controller.logSnapshot((call.argument<Int>("lines") ?: 300).coerceIn(0, 2000)))
             "reset" -> controller.reset(ResetKeep.fromWire(call.argument<List<String>>("keep").orEmpty())) { error ->

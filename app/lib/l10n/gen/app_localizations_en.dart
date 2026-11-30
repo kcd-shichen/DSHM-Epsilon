@@ -9395,6 +9395,21 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get codeBuddyStatusStopped => 'Not running';
+
+  @override
+  String get codeBuddyStatusStarting => 'Starting';
+
+  @override
+  String get codeBuddyNotInstalled => 'CodeBuddy isn\'t in the local runtime yet';
+
+  @override
+  String get codeBuddyNoAnswer => 'No answer within 40 seconds — see the logs';
+
+  @override
+  String get codeBuddyExited => 'It exited on its own — see the logs';
+
+  @override
   String get featuresCordisSubtitle => 'Dynamic plugins · Cleared when the engine restarts';
 
   @override

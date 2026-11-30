@@ -16482,6 +16482,36 @@ abstract class L10n {
   /// **'{count} 项'**
   String engineSettingsGroupCount(int count);
 
+  /// No description provided for @codeBuddyStatusStopped.
+  ///
+  /// In zh, this message translates to:
+  /// **'未启动'**
+  String get codeBuddyStatusStopped;
+
+  /// No description provided for @codeBuddyStatusStarting.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在启动'**
+  String get codeBuddyStatusStarting;
+
+  /// No description provided for @codeBuddyNotInstalled.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机运行时里还没有 CodeBuddy'**
+  String get codeBuddyNotInstalled;
+
+  /// No description provided for @codeBuddyNoAnswer.
+  ///
+  /// In zh, this message translates to:
+  /// **'40 秒内没有应答，看日志'**
+  String get codeBuddyNoAnswer;
+
+  /// No description provided for @codeBuddyExited.
+  ///
+  /// In zh, this message translates to:
+  /// **'它自己退出了，看日志'**
+  String get codeBuddyExited;
+
   /// No description provided for @featuresCordisSubtitle.
   ///
   /// In zh, this message translates to:

@@ -1,0 +1,171 @@
+// The CodeBuddy half of 本机引擎: `codebuddy --serve` in the same guest as
+// `dsh web`. Chosen in 本机引擎 (`local_engine_state.dart`), driven here.
+//
+// Native side: `CodeBuddyController` behind the `dsh/runtime` channel —
+// `cbStatus` / `cbStart` / `cbStop` / `cbLogs`. It keeps the process, picks a
+// free port when the asked one is taken, and only answers `running` once
+// `/api/v1/info` has answered with a version.
+
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+enum CodeBuddyPhase { stopped, starting, running, stopping, error }
+
+@immutable
+class CodeBuddyStatus {
+  const CodeBuddyStatus({
+    this.phase = CodeBuddyPhase.stopped,
+    this.port = CodeBuddyEngine.defaultPort,
+    this.version,
+    this.error,
+    this.installed = true,
+  });
+
+  final CodeBuddyPhase phase;
+  final int port;
+  final String? version;
+
+  /// Native failure code: `runtime_missing` / `no_answer` / `exited`, or the
+  /// exception's message. The page turns it into a sentence.
+  final String? error;
+
+  /// False when the runtime image has no CLI (nothing to start).
+  final bool installed;
+
+  bool get running => phase == CodeBuddyPhase.running;
+  bool get busy => phase == CodeBuddyPhase.starting || phase == CodeBuddyPhase.stopping;
+
+  CodeBuddyStatus copyWith({
+    CodeBuddyPhase? phase,
+    int? port,
+    String? version,
+    String? error,
+    bool? installed,
+    bool clearError = false,
+    bool clearVersion = false,
+  }) => CodeBuddyStatus(
+    phase: phase ?? this.phase,
+    port: port ?? this.port,
+    version: clearVersion ? null : (version ?? this.version),
+    error: clearError ? null : (error ?? this.error),
+    installed: installed ?? this.installed,
+  );
+
+  /// Tolerant of a missing or half-filled map: the page must render even when
+  /// the native side is older than this build.
+  factory CodeBuddyStatus.fromWire(Object? raw) {
+    if (raw is! Map) return const CodeBuddyStatus();
+    final phase = switch (raw['phase']) {
+      'starting' => CodeBuddyPhase.starting,
+      'running' => CodeBuddyPhase.running,
+      'stopping' => CodeBuddyPhase.stopping,
+      'error' => CodeBuddyPhase.error,
+      _ => CodeBuddyPhase.stopped,
+    };
+    return CodeBuddyStatus(
+      phase: phase,
+      port: raw['port'] is num ? (raw['port'] as num).toInt() : CodeBuddyEngine.defaultPort,
+      version: _text(raw['version']),
+      error: _text(raw['error']),
+      installed: raw['installed'] is bool ? raw['installed'] as bool : true,
+    );
+  }
+
+  /// Anything but a non-empty string reads as "not known".
+  static String? _text(Object? value) {
+    if (value is! String) return null;
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is CodeBuddyStatus &&
+      other.phase == phase &&
+      other.port == port &&
+      other.version == version &&
+      other.error == error &&
+      other.installed == installed;
+
+  @override
+  int get hashCode => Object.hash(phase, port, version, error, installed);
+}
+
+class CodeBuddyEngine extends Notifier<CodeBuddyStatus> {
+  static const channel = MethodChannel('dsh/runtime');
+  static const defaultPort = 4599;
+
+  @override
+  CodeBuddyStatus build() {
+    unawaited(refresh());
+    return const CodeBuddyStatus();
+  }
+
+  Future<void> refresh() async {
+    try {
+      state = CodeBuddyStatus.fromWire(await channel.invokeMethod<Object?>('cbStatus'));
+    } on PlatformException {
+      // An older build has no such method: leave the default (stopped).
+    } on MissingPluginException {
+      // Tests and unsupported platforms.
+    }
+  }
+
+  /// Starts the server and returns the port it actually listens on (the asked
+  /// one when free), or null when it did not come up.
+  Future<int?> start({int? port}) async {
+    state = state.copyWith(phase: CodeBuddyPhase.starting, clearError: true);
+    try {
+      final raw = await channel.invokeMethod<Object?>('cbStart', {'port': port ?? state.port});
+      final next = CodeBuddyStatus.fromWire(raw);
+      state = next;
+      return next.running ? next.port : null;
+    } on PlatformException catch (e) {
+      state = state.copyWith(phase: CodeBuddyPhase.error, error: e.code);
+      return null;
+    } on MissingPluginException {
+      state = state.copyWith(phase: CodeBuddyPhase.error, error: 'runtime_missing');
+      return null;
+    }
+  }
+
+  Future<void> stop() async {
+    state = state.copyWith(phase: CodeBuddyPhase.stopping);
+    try {
+      state = CodeBuddyStatus.fromWire(await channel.invokeMethod<Object?>('cbStop'));
+    } on PlatformException catch (e) {
+      state = state.copyWith(phase: CodeBuddyPhase.error, error: e.code);
+    } on MissingPluginException {
+      state = state.copyWith(phase: CodeBuddyPhase.stopped, clearVersion: true);
+    }
+  }
+
+  Future<List<String>> logs({int lines = 200}) async {
+    try {
+      return await channel.invokeListMethod<String>('cbLogs', {'lines': lines}) ?? const [];
+    } on PlatformException {
+      return const [];
+    } on MissingPluginException {
+      return const [];
+    }
+  }
+}
+
+final codeBuddyEngineProvider = NotifierProvider<CodeBuddyEngine, CodeBuddyStatus>(CodeBuddyEngine.new);
+
+/// The engine log, re-read while the page is open. A poll instead of a stream:
+/// the process writes at most a few lines a second and only the page reads them.
+final codeBuddyLogsProvider = StreamProvider.autoDispose<List<String>>((ref) async* {
+  final status = ref.watch(codeBuddyEngineProvider);
+  if (!status.busy && !status.running) {
+    yield await ref.read(codeBuddyEngineProvider.notifier).logs();
+    return;
+  }
+  while (true) {
+    yield await ref.read(codeBuddyEngineProvider.notifier).logs();
+    await Future<void>.delayed(const Duration(seconds: 2));
+  }
+});

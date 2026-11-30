@@ -5240,6 +5240,11 @@
       }
     }
   },
+  "codeBuddyStatusStopped": "未启动",
+  "codeBuddyStatusStarting": "正在启动",
+  "codeBuddyNotInstalled": "本机运行时里还没有 CodeBuddy",
+  "codeBuddyNoAnswer": "40 秒内没有应答，看日志",
+  "codeBuddyExited": "它自己退出了，看日志",
   "featuresCordisSubtitle": "动态插件 · 引擎重启后清空",
   "featuresCordisUnavailable": "这个连接看不到 Cordis",
   "featuresCordisRemoteUnavailable": "经 DSH Remote 中转时不可用",

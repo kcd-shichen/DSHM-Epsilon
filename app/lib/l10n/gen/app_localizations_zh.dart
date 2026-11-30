@@ -8872,6 +8872,21 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get codeBuddyStatusStopped => '未启动';
+
+  @override
+  String get codeBuddyStatusStarting => '正在启动';
+
+  @override
+  String get codeBuddyNotInstalled => '本机运行时里还没有 CodeBuddy';
+
+  @override
+  String get codeBuddyNoAnswer => '40 秒内没有应答，看日志';
+
+  @override
+  String get codeBuddyExited => '它自己退出了，看日志';
+
+  @override
   String get featuresCordisSubtitle => '动态插件 · 引擎重启后清空';
 
   @override

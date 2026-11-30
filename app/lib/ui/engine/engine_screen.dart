@@ -8,6 +8,7 @@ import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
 import '../../runtime/local_footprint.dart';
 import '../../state/android_features.dart';
+import '../../state/codebuddy_engine.dart';
 import '../../state/engine_control.dart';
 import '../../state/local_engine_state.dart';
 import '../../state/runtime_capabilities_state.dart';
@@ -15,6 +16,7 @@ import '../../state/safe_mode_state.dart';
 import '../../state/settings_state.dart';
 import '../common/app_dialog.dart';
 import '../common/page_hero.dart';
+import '../common/status_dot.dart';
 import '../onboarding/local_install.dart';
 import '../safe_mode/engine_failure_card.dart';
 import '../safe_mode/safe_mode_card.dart';
@@ -85,6 +87,7 @@ class EngineScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final local = ref.watch(localEngineProvider);
     final codebuddy = local.codebuddy;
+    final cb = ref.watch(codeBuddyEngineProvider);
     final state = ref.watch(localRuntimeProvider);
     final status = state.status;
     final guest = ref.watch(androidSystemFeaturesProvider);
@@ -109,15 +112,15 @@ class EngineScreen extends ConsumerWidget {
           ),
       ],
       hero: PageHero(
-        leading: EngineRing(tone: view.tone),
+        leading: EngineRing(tone: codebuddy ? _codeBuddyTone(cb.phase) : view.tone),
         title: codebuddy ? LocalEngine.codebuddy.label : l10n.phoneEngineLocal,
         subtitle: AnimatedSwitcher(
           duration: AppMotion.of(context, AppMotion.standard),
           layoutBuilder: (current, previous) =>
               Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
           child: Text(
-            codebuddy ? local.codeBuddyUrl : engineDetail(status),
-            key: ValueKey(codebuddy ? local.codeBuddyUrl : engineDetail(status)),
+            codebuddy ? _codeBuddyLine(l10n, cb) : engineDetail(status),
+            key: ValueKey(codebuddy ? 'cb-${cb.phase.name}-${cb.error ?? ''}' : engineDetail(status)),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: !codebuddy && error ? TextStyle(color: colors.danger) : null,
@@ -127,8 +130,8 @@ class EngineScreen extends ConsumerWidget {
         // as "number + unit").
         stats: codebuddy
             ? [
-                (local.codeBuddyUri?.host ?? '—', 'Host'),
-                (local.codeBuddyUri?.port.toString() ?? '—', 'Port'),
+                (cb.version == null ? '—' : 'v${cb.version}', 'CodeBuddy'),
+                ('${local.codeBuddyUri?.host ?? '—'}:${local.codeBuddyUri?.port ?? '—'}', 'Serve'),
               ]
             : [
                 (status.dshVersion == null ? '—' : 'v${status.dshVersion}', 'DSH'),
@@ -139,6 +142,7 @@ class EngineScreen extends ConsumerWidget {
         SliverList.list(
           children: [
             const LocalEngineSection(),
+            if (codebuddy) _CodeBuddyBody(logHeight: logHeight),
             if (!codebuddy) ...[
             if (!failureCard)
               Padding(
@@ -592,4 +596,130 @@ class _RelocationNote extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The one line under the engine's name while CodeBuddy is chosen.
+String _codeBuddyLine(L10n l10n, CodeBuddyStatus status) => switch (status.phase) {
+  CodeBuddyPhase.running => l10n.commonRunning,
+  CodeBuddyPhase.starting => l10n.codeBuddyStatusStarting,
+  CodeBuddyPhase.stopping => l10n.commonStopping,
+  CodeBuddyPhase.error => switch (status.error) {
+    'runtime_missing' => l10n.codeBuddyNotInstalled,
+    'no_answer' => l10n.codeBuddyNoAnswer,
+    'exited' => l10n.codeBuddyExited,
+    _ => l10n.phoneEngineErrorSeeLogs,
+  },
+  CodeBuddyPhase.stopped => l10n.codeBuddyStatusStopped,
+};
+
+StatusTone _codeBuddyTone(CodeBuddyPhase phase) => switch (phase) {
+  CodeBuddyPhase.running => StatusTone.ok,
+  CodeBuddyPhase.starting || CodeBuddyPhase.stopping => StatusTone.busy,
+  CodeBuddyPhase.error => StatusTone.error,
+  CodeBuddyPhase.stopped => StatusTone.idle,
+};
+
+/// 本机引擎 › 引擎 CodeBuddy: what it is doing, the three actions, and its log.
+///
+/// Its own block instead of DSH's (`EngineActions` speaks `RuntimePhase`): the
+/// two engines share a guest, not a state machine. Nothing here touches the
+/// DSH process — selecting CodeBuddy leaves it running, so switching back is
+/// instant.
+class _CodeBuddyBody extends ConsumerWidget {
+  const _CodeBuddyBody({required this.logHeight});
+
+  final double logHeight;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final status = ref.watch(codeBuddyEngineProvider);
+    final logs = ref.watch(codeBuddyLogsProvider).value ?? const <String>[];
+    final running = status.running;
+    final down = status.phase == CodeBuddyPhase.stopped || status.phase == CodeBuddyPhase.error;
+    final phaseLine = switch (status.phase) {
+      CodeBuddyPhase.running => l10n.commonRunning,
+      CodeBuddyPhase.starting => l10n.codeBuddyStatusStarting,
+      CodeBuddyPhase.stopping => l10n.commonStopping,
+      CodeBuddyPhase.error => _errorLine(l10n, status.error),
+      CodeBuddyPhase.stopped => l10n.codeBuddyStatusStopped,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!status.installed)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: Text(l10n.codeBuddyNotInstalled, style: Theme.of(context).textTheme.bodySmall),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Row(
+            children: [
+              Expanded(
+                child: _Capsule(
+                  icon: AppIcons.play,
+                  label: l10n.phoneEngineStart,
+                  busy: status.phase == CodeBuddyPhase.starting,
+                  primary: down,
+                  onTap: down && status.installed ? () => unawaited(_start(ref)) : null,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _Capsule(
+                  icon: AppIcons.stop,
+                  label: l10n.commonStop,
+                  busy: status.phase == CodeBuddyPhase.stopping,
+                  onTap: running ? () => unawaited(ref.read(codeBuddyEngineProvider.notifier).stop()) : null,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _Capsule(
+                  icon: AppIcons.restart,
+                  label: l10n.phoneEngineRestart,
+                  onTap: running ? () => unawaited(_restart(ref)) : null,
+                ),
+              ),
+            ],
+          ),
+        ),
+        SettingsSection(
+          children: [
+            InfoRow(label: l10n.commonStatus, value: phaseLine),
+            InfoRow(label: l10n.commonVersion, value: status.version == null ? '—' : 'v${status.version}', mono: true),
+            InfoRow(label: l10n.engineFieldAddress, value: '127.0.0.1:${status.port}', mono: true),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          child: TerminalCard(title: l10n.phoneEngineLogs, lines: logs, height: logHeight),
+        ),
+      ],
+    );
+  }
+
+  /// A port taken by something else comes back moved; the address follows, or
+  /// the page would open the old one.
+  static Future<void> _start(WidgetRef ref) async {
+    final local = ref.read(localEngineProvider);
+    final asked = local.codeBuddyUri?.port ?? CodeBuddyEngine.defaultPort;
+    final actual = await ref.read(codeBuddyEngineProvider.notifier).start(port: asked);
+    if (actual == null || actual == asked) return;
+    final host = local.codeBuddyUri?.host ?? '127.0.0.1';
+    await ref.read(localEngineProvider.notifier).setCodeBuddyUrl('http://$host:$actual/');
+  }
+
+  static Future<void> _restart(WidgetRef ref) async {
+    await ref.read(codeBuddyEngineProvider.notifier).stop();
+    await _start(ref);
+  }
+
+  static String _errorLine(L10n l10n, String? code) => switch (code) {
+    'runtime_missing' => l10n.codeBuddyNotInstalled,
+    'no_answer' => l10n.codeBuddyNoAnswer,
+    'exited' => l10n.codeBuddyExited,
+    _ => l10n.phoneEngineErrorSeeLogs,
+  };
 }
