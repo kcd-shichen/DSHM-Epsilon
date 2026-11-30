@@ -163,16 +163,9 @@ public final class TerminalView extends View {
      */
     private boolean mFlinging;
 
-    /** 这一次位置是谁改的：drag / fling / settle / update。只给 HUD 与日志用。 */
-    private String mScrollSrc = "init";
-
     /** 收尾补间的代次号：DOWN / 拖动 / 惯性点火都 +1，旧那条自己退场。 */
     private int mSettleGen;
 
-    /** 现场 HUD（旗标开着才画）：画帧号、来源、top、零头。 */
-    private final Paint mHudPaint = new Paint();
-    private boolean mHudInit;
-    private int mHudFrame;
 
     /**
      * 当前这一次手势是不是"长按把自己变成了选择"。
@@ -219,8 +212,6 @@ public final class TerminalView extends View {
     private float mDragLastPos;
     /** 光标拖动是否发生过（鼠标单击的抑制用，原来是手势监听里的局部变量）。 */
     private boolean mScrolledWithFinger;
-    /** 最近一步的位移（像素），只给日志看：符号一翻就是"反向力"。 */
-    private float mLastStep;
 
     /**
      * 自己的一份速度计（2026-11-19，第二轮）。
@@ -548,21 +539,10 @@ public final class TerminalView extends View {
         final boolean mouseTrackingAtStartOfFling = mEmulator.isMouseTrackingActive();
         final int generation = ++mFlingGeneration;
         final long startNs = System.nanoTime();
-        if (TermCap.enabled(getContext())) {
-            TermCap.log("fling vPx=" + (int) velocityY + " gain=" + FLING_VELOCITY_GAIN
-                + " dur=" + Math.round(duration * 1000) + "ms dist=" + Math.round(distance)
-                + "lp top=" + mTopRow + " shift=" + mScrollPixels
-                + " rows=" + mEmulator.mRows
-                + " sp=" + (mRenderer == null ? -1 : mRenderer.mFontLineSpacing)
-                + " H=" + getHeight());
-        }
 
         post(new Runnable() {
             private double travelled = 0.0;   // 已走到的 x（逻辑像素，带符号）
             private int stuckTicks = 0;
-            private int tick = 0;
-            private long lastTickNs = 0;
-            private final boolean trace = TermCap.enabled(TerminalView.this.getContext());
 
             @Override
             public void run() {
@@ -578,23 +558,14 @@ public final class TerminalView extends View {
                 final float step = (float) ((x - travelled) * density);   // 回到物理像素
                 travelled = x;
 
-                tick++;
-                if (trace && tick <= 25) {
-                    final long ns = System.nanoTime();
-                    TermCap.log("  t" + tick + " dt=" + (lastTickNs == 0 ? -1 : (ns - lastTickNs) / 1000) + "us");
-                    lastTickNs = ns;
-                }
                 final int topBefore = mTopRow;
                 final float shiftBefore = mScrollPixels;
-                mScrollSrc = "fling";
-                mLastStep = step;
-                scrollWithPixels(e2, step);
+                        scrollWithPixels(e2, step);
                 if (mTopRow == topBefore && mScrollPixels == shiftBefore) {
                     // 撞到头了（历史到底或已是最新）：再推也是原地，别空转几百帧。
                     if (++stuckTicks > 6) {
                         mFlinging = false;
                         settleScrollPixels();   // 收尾仍要归整行
-                        if (tick > 0) TermCap.dumpLog(TerminalView.this.getContext());
                         return;
                     }
                 } else {
@@ -608,7 +579,6 @@ public final class TerminalView extends View {
                 } else {
                     mFlinging = false;
                     settleScrollPixels();
-                    if (tick > 0) TermCap.dumpLog(TerminalView.this.getContext());
                 }
             }
         });
@@ -1077,7 +1047,6 @@ public final class TerminalView extends View {
         if (mTopRow < -rowsInHistory) {
             // 历史被裁短了：**只夹 top，零头不能一起扔掉**——扔掉就是"1 行 + 零头"的一帧瞬移
             // （He 2026-11-30 那两张图：1.56 行 / 68px）。零头留着，收尾补间自己会落平。
-            mScrollSrc = "update";
             setTopRow(-rowsInHistory);
         }
 
@@ -1270,7 +1239,6 @@ public final class TerminalView extends View {
         if (target < maxDown) target = maxDown;
         if (Math.abs(target - cur) < 0.5f) {
             if (cur != target) {
-                mScrollSrc = "settle";
                 applyScrollPos(target);
                 invalidate();
             }
@@ -1290,13 +1258,10 @@ public final class TerminalView extends View {
                 float t = (System.nanoTime() - t0) / 1_000_000f / SETTLE_MS;
                 if (t > 1f) t = 1f;
                 final float e = 1f - (1f - t) * (1f - t);   // ease-out：快起慢收
-                mScrollSrc = "settle";
                 applyScrollPos(from + (to - from) * e);
                 invalidate();
                 if (t < 1f) {
                     postOnAnimation(this);
-                } else {
-                    TermCap.dumpLog(getContext());
                 }
             }
         });
@@ -1321,32 +1286,6 @@ public final class TerminalView extends View {
             setTopRow(newTop);
             if (newTop < -3) awakenScrollBars();
         }
-        if (TermCap.enabled(getContext())) {
-            final int rowsInHistory = mEmulator == null ? 0 : mEmulator.getScreen().getActiveTranscriptRows();
-            TermCap.log("  " + mScrollSrc + " t=" + mTopRow + " f=" + Math.round(mScrollPixels)
-                + " step=" + Math.round(mLastStep)
-                + " hist=" + rowsInHistory
-                + " max=" + (-rowsInHistory * spacing)
-                + " pos=" + Math.round(pos));
-        }
-    }
-
-    /** 现场 HUD（旗标开着才画）：一帧一行，帧号 / 来源 / 位置。录屏停帧能直接读。 */
-    private void drawHud(Canvas canvas) {
-        if (!mHudInit) {
-            mHudPaint.setAntiAlias(true);
-            mHudPaint.setTypeface(Typeface.MONOSPACE);
-            mHudPaint.setTextSize(28f);
-            mHudInit = true;
-        }
-        final String text = "#" + (mHudFrame++) + " " + mScrollSrc
-            + " top=" + mTopRow + " f=" + Math.round(mScrollPixels);
-        final float w = mHudPaint.measureText(text);
-        mHudPaint.setStyle(Paint.Style.FILL);
-        mHudPaint.setColor(0xCC000000);
-        canvas.drawRect(0f, 0f, w + 16f, 40f, mHudPaint);
-        mHudPaint.setColor(0xFFFFD400);
-        canvas.drawText(text, 8f, 29f, mHudPaint);
     }
 
     /** Perform a scroll, either from dragging the screen or by scrolling a mouse wheel. */
@@ -1422,7 +1361,6 @@ public final class TerminalView extends View {
             // 上面若点了惯性，startFling 已经把零头并进整行，这里等于空转；
             // 没点惯性就是"停手了"，把不足一行的部分缓回 0，静止状态严格整行。
             settleScrollPixels();
-            TermCap.dumpLog(getContext());
             mTouchSampleCount = 0;
         }
         return handled;
@@ -1472,8 +1410,6 @@ public final class TerminalView extends View {
             mFlingGeneration++;
         }
         mScrolledWithFinger = true;
-        mScrollSrc = "drag";
-        mLastStep = delta;
         scrollWithPixels(event, delta);
     }
 
@@ -2017,7 +1953,6 @@ public final class TerminalView extends View {
             if (inset > 0) canvas.translate(-inset, 0);
 
             drawTopVeil(canvas);
-            if (TermCap.enabled(getContext())) drawHud(canvas);
         }
     }
 
