@@ -20,6 +20,17 @@ void main() {
     expect(find.byKey(const ValueKey('epsilon-interface')), findsOneWidget);
     expect(find.byKey(const ValueKey('epsilon-performance')), findsOneWidget);
     expect(find.byKey(const ValueKey('epsilon-terminal')), findsOneWidget);
+    expect(find.byKey(const ValueKey('epsilon-engine')), findsOneWidget);
+  });
+
+  testWidgets('本机引擎那一条是「转到其设置」，点进去就是引擎页本身', (tester) async {
+    usePhoneView(tester);
+    await tester.pumpWidget(testApp(const EpsilonFeaturesPage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('epsilon-engine')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('local-engine-dsh')), findsOneWidget);
+    expect(find.byKey(const ValueKey('local-engine-codebuddy')), findsOneWidget);
   });
 
   testWidgets('界面那一页只列我们加的那几项，开关能翻', (tester) async {

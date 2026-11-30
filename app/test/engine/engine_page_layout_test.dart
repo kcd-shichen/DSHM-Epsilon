@@ -152,6 +152,8 @@ void main() {
 
     await pump(tester, engine: LocalEngine.codebuddy);
     expect(find.text(appL10n.engineFieldAddress), findsOneWidget);
+    // 架构这一条两页都有（CodeBuddy 跑在同一个 guest 里，ABI 是 guest 的）。
+    expect(find.text(appL10n.phoneEngineArchitecture), findsOneWidget);
     await tester.tap(find.text(appL10n.engineFieldAddress));
     await tester.pumpAndSettle();
     expect(find.text(appL10n.engineFieldAddress), findsNWidgets(2)); // 行 + 对话框标题

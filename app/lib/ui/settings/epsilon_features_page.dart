@@ -8,6 +8,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
+import '../engine/engine_screen.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import 'our_rows.dart';
@@ -60,6 +61,16 @@ class EpsilonFeaturesPage extends StatelessWidget {
               title: context.l10n.terminalSettingsTitle,
               subtitle: '终端引擎、键栏与手势', // l10n:keep developer-only
               onTap: () => _push(context, const EpsilonTerminalPage()),
+            ),
+            // 本机引擎是整块的：引擎选择、启动、运行环境、日志、更多连在一起，
+            // 拆不开「我们加的那几栏」，所以这里只有一条，动作就是过去（He 2026-12-01）。
+            SettingsTile(
+              key: const ValueKey('epsilon-engine'),
+              icon: AppIcons.engine,
+              tint: SettingsHues.hosts,
+              title: context.l10n.phoneEngineTitle,
+              subtitle: '引擎选择、启停与运行环境', // l10n:keep developer-only
+              onTap: () => _push(context, const EngineScreen()),
             ),
           ],
         ),

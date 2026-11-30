@@ -782,6 +782,14 @@ class _CodeBuddyRuntime extends ConsumerWidget {
           mono: true,
           onTap: () => unawaited(openCodeBuddyAddressSheet(context, ref)),
         ),
+        // The same ABI row DSH has, from the same fact: `codebuddy --serve` runs in
+        // that runtime's guest (CodeBuddyProcess reuses its proot prefix), so the
+        // architecture is the guest's, not a property of the CLI.
+        InfoRow(
+          label: l10n.phoneEngineArchitecture,
+          value: ref.watch(localRuntimeProvider.select((s) => s.status.abi)) ?? '—',
+          mono: true,
+        ),
       ],
     );
   }
