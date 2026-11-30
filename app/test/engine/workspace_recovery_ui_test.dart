@@ -148,13 +148,16 @@ void main() {
   }
 
   Future<void> open(WidgetTester tester) async {
-    await toBottom(tester);
     expect(
       find.byKey(_tile),
       findsOneWidget,
       reason: 'installed local runtime must expose index rescue without DSH RPC',
     );
-    await tester.ensureVisible(find.byKey(_tile));
+    // Scroll until it is on screen instead of dragging a fixed distance: how
+    // tall the page is above this tile depends on the 引擎 picker, and a drag
+    // that lands short leaves tap() hit-testing outside the viewport.
+    await tester.scrollUntilVisible(find.byKey(_tile), 300, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(_tile));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);

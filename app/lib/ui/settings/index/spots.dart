@@ -1182,6 +1182,18 @@ abstract final class Spots {
   );
 
   // 本机引擎.
+  // The engine picker: which backend 本机 runs. Titles are the rows' own
+  // (product names, the same in every language).
+  static final localEngineDsh = SettingSpot(
+    'local-engine-dsh',
+    page: SettingsPageId.engine,
+    title: (_) => 'DSH',
+  );
+  static final localEngineCodeBuddy = SettingSpot(
+    'local-engine-codebuddy',
+    page: SettingsPageId.engine,
+    title: (_) => 'CodeBuddy',
+  );
   static final autoStart = SettingSpot(
     'auto-start',
     page: SettingsPageId.engine,
@@ -1379,6 +1391,8 @@ final _rows = <SettingSpot>[
   Spots.shareConfig,
   Spots.usageStats,
   Spots.chatLogUpload,
+  Spots.localEngineDsh,
+  Spots.localEngineCodeBuddy,
   Spots.autoStart,
   Spots.autoSafe,
   Spots.safeMode,

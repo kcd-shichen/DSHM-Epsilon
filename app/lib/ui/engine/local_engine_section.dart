@@ -4,13 +4,17 @@
 //
 // Not a 界面 choice: 界面 (ui_mode_state.dart) still says how any engine is
 // shown — the native interface or that engine's own web UI.
+//
+// Both rows are always here, each with its own spot in the settings index
+// (spots.dart): the index requires every row to exist in every state, so the
+// address is not a row of its own — the CodeBuddy row names it, and a tap on
+// the row once it is chosen edits it.
 
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../l10n/l10n.dart';
 import '../../runtime/runtime_state.dart';
 import '../../state/local_engine_state.dart';
 import '../settings/settings_widgets.dart';
@@ -31,39 +35,43 @@ class LocalEngineSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
+    // Rendered from the first frame with the default state: gating on
+    // `loaded` would grow the page under whoever is already scrolling it, and
+    // the default (DSH, the printed address) is the right first-launch answer
+    // anyway — a stored choice lands one frame later.
     final state = ref.watch(localEngineProvider);
-    if (!state.loaded) return const SizedBox.shrink();
     final status = ref.watch(localRuntimeProvider.select((s) => s.status));
+    final chooser = ref.read(localEngineProvider.notifier);
+    IconData mark(LocalEngine engine) => state.engine == engine ? AppIcons.radioOn : AppIcons.radioOff;
     return SettingsSection(
       children: [
-        for (final engine in LocalEngine.values)
-          SettingsTile(
-            key: ValueKey('local-engine-${engine.name}'),
-            title: engine.label,
-            subtitle: switch (engine) {
-              LocalEngine.dsh => dshEngineSubtitle(
-                status.dshVersion,
-                Uri.tryParse(status.baseUrl ?? '')?.authority,
-              ),
-              LocalEngine.codebuddy => state.codeBuddyUrl,
-            },
-            trailing: Icon(
-              state.engine == engine ? AppIcons.radioOn : AppIcons.radioOff,
-              size: 24,
-            ),
-            onTap: () => unawaited(ref.read(localEngineProvider.notifier).setEngine(engine)),
+        SettingsTile(
+          key: const ValueKey('local-engine-dsh'),
+          spot: Spots.localEngineDsh,
+          title: LocalEngine.dsh.label,
+          subtitle: dshEngineSubtitle(
+            status.dshVersion,
+            Uri.tryParse(status.baseUrl ?? '')?.authority,
           ),
-        // The address is the whole of the CodeBuddy half, so it sits with the
-        // choice rather than in a section of its own.
-        if (state.codebuddy)
-          SettingsTile(
-            key: const ValueKey('local-engine-codebuddy-address'),
-            title: l10n.engineFieldAddress,
-            value: Text(state.codeBuddyUrl, maxLines: 1, overflow: TextOverflow.ellipsis),
-            chevron: true,
-            onTap: () => unawaited(openCodeBuddyAddressSheet(context, ref)),
+          trailing: Icon(mark(LocalEngine.dsh), size: 24),
+          onTap: () => unawaited(chooser.setEngine(LocalEngine.dsh)),
+        ),
+        // The first tap chooses CodeBuddy; a tap once it is chosen edits the
+        // address, and the chevron says so. The subtitle always names the
+        // address that would be used.
+        SettingsTile(
+          key: const ValueKey('local-engine-codebuddy'),
+          spot: Spots.localEngineCodeBuddy,
+          title: LocalEngine.codebuddy.label,
+          subtitle: state.codeBuddyUrl,
+          trailing: Icon(mark(LocalEngine.codebuddy), size: 24),
+          chevron: state.codebuddy,
+          onTap: () => unawaited(
+            state.codebuddy
+                ? openCodeBuddyAddressSheet(context, ref)
+                : chooser.setEngine(LocalEngine.codebuddy),
           ),
+        ),
       ],
     );
   }
