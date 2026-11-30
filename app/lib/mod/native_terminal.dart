@@ -152,11 +152,15 @@ class NativeTerminalView extends StatefulWidget {
     required this.id,
     required this.onInput,
     required this.onResize,
+    this.topFade = true,
   });
 
   final String id;
   final void Function(String data) onInput;
   final void Function(int cols, int rows) onResize;
+
+  /// 顶部羽化的总开关（终端设置里改）。false = 原生那条带子整条不画。
+  final bool topFade;
 
   @override
   State<NativeTerminalView> createState() => _NativeTerminalViewState();
@@ -180,6 +184,13 @@ class _NativeTerminalViewState extends State<NativeTerminalView> {
     NativeTerminal.fontDp.addListener(_pushStyle);
     NativeTerminal.cursorStyle.addListener(_pushStyle);
     NativeTerminal.cursorBlinkMs.addListener(_pushStyle);
+  }
+
+  @override
+  void didUpdateWidget(NativeTerminalView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 总开关变了要立刻下发；其余外观项走 ValueNotifier 的监听。
+    if (oldWidget.topFade != widget.topFade) _pushStyle();
   }
 
   @override
@@ -212,6 +223,8 @@ class _NativeTerminalViewState extends State<NativeTerminalView> {
       'cursorBlinkMs': NativeTerminal.cursorBlinkMs.value,
       'veilSolid': 0.0,
       'veilFeather': NativeTerminal.veilFeather,
+      // 总开关：关掉时原生把 solid/feather 都算成 0（见 TerminalPlatformView.applyVeil）。
+      'veilOn': widget.topFade,
     });
   }
 

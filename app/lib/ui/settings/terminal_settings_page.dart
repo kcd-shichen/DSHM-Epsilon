@@ -12,6 +12,7 @@ import '../../l10n/l10n.dart';
 import '../../mod/native_terminal.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
+import 'our_rows.dart';
 import 'settings_screen.dart';
 import 'settings_widgets.dart';
 
@@ -33,6 +34,9 @@ class TerminalSettingsPage extends StatelessWidget {
         SettingsSection(
           title: l10n.terminalSectionAppearance,
           children: [
+            // 自建行（He 2026-11-30）：顶部羽化总开关。定义在 our_rows，
+            // Epsilon 那边挂的是同一份（只换 key）。
+            OurRows.terminalTopFade(key: const ValueKey('terminal-top-fade')),
             ValueListenableBuilder<double>(
               valueListenable: NativeTerminal.fontDp,
               builder: (context, fontDp, _) => SettingsSegmentTile<double>(

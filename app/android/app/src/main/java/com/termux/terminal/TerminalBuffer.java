@@ -245,6 +245,17 @@ public final class TerminalBuffer {
         return (internalRow < 0) ? (mTotalRows + internalRow) : (internalRow % mTotalRows);
     }
 
+    /**
+     * 这一行有没有字（外部行号，负数表示历史行）。**不分配新行**——{@link #allocateFullLineIfNecessary}
+     * 会建对象，这里只读。
+     *
+     * <p>用途：顶部羽化要知道"可见区里到底有几行字"。2026-11-30 He 要求只有一行时不淡出。
+     */
+    public boolean rowHasContent(int externalRow) {
+        final TerminalRow row = mLines[externalToInternalRow(externalRow)];
+        return row != null && !row.isBlank();
+    }
+
     public void setLineWrap(int row) {
         mLines[externalToInternalRow(row)].mLineWrap = true;
     }

@@ -1017,6 +1017,14 @@ abstract final class Spots {
     title: (_) => '键盘选字（Tab / Ctrl+A / Ctrl+C）',
     keywords: (_) => '键盘,选字,全选,复制,Tab,Ctrl,键盘模式,外接,keyboard,select,copy',
   );
+  // 自建（He 2026-11-30）：设置 → 终端 → 外观 → 顶部羽化总开关。
+  static final terminalTopFade = SettingSpot(
+    'terminal-top-fade',
+    page: SettingsPageId.terminal,
+    title: (_) => '顶部羽化',
+    keywords: (_) =>
+        '羽化,淡化,渐隐,渐变,顶部,顶栏,遮罩,终端,fade,gradient,veil,top,terminal',
+  );
   // 自建：设置 → 界面 → 输入条（语音键 / ↑ 二选一）。
   static final composerVoiceOff = SettingSpot(
     'composer-voice-off',
@@ -1346,6 +1354,7 @@ final _rows = <SettingSpot>[
   // 别去 index_sync_test 的白名单里塞——塞了就搜不到也没人发现。
   Spots.selectionToolbarItems,
   Spots.keyboardSelection,
+  Spots.terminalTopFade,
   Spots.composerVoiceOff,
   Spots.epsilonFeatures,
   Spots.quickPanel,

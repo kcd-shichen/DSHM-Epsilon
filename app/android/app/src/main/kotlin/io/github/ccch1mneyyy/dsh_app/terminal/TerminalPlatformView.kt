@@ -66,9 +66,11 @@ class TerminalPlatformView(
     private var lastCols = 0
     private var lastRows = 0
 
-    /** T22：遮罩参数（dp），什么时候真画由 files/veil_on 决定。 */
+    /** T22：遮罩参数（dp）。 */
     private var veilSolidDp = 0f
     private var veilFeatherDp = 0f
+    /** 顶部羽化的总开关（He 2026-11-30）：设置里关掉就整条不画。 */
+    private var veilEnabled = true
     /** 当前字号（dp），由 `style` 通道下发。 */
     private var fontDp = 14f
 
@@ -217,6 +219,7 @@ class TerminalPlatformView(
                     sideInset = (args?.get("sideInset") as? Number)?.toFloat() ?: 10f
                     veilSolidDp = (args?.get("veilSolid") as? Number)?.toFloat() ?: 0f
                     veilFeatherDp = (args?.get("veilFeather") as? Number)?.toFloat() ?: 0f
+                    veilEnabled = (args?.get("veilOn") as? Boolean) ?: true
                     fontDp = fontSize
                     val density = appContext.resources.displayMetrics.density
                     view.setTextSize((fontSize * density).toInt())
@@ -244,6 +247,7 @@ class TerminalPlatformView(
                     val args = call.arguments as? Map<*, *>
                     veilSolidDp = (args?.get("solid") as? Number)?.toFloat() ?: 0f
                     veilFeatherDp = (args?.get("feather") as? Number)?.toFloat() ?: 0f
+                    veilEnabled = (args?.get("on") as? Boolean) ?: veilEnabled
                     applyVeil()
                     result.success(null)
                 }
@@ -623,8 +627,8 @@ class TerminalPlatformView(
      * 一个包两个状态——建/删这个文件就能切换，不用为"到底是遮罩还是别的东西"
      * 再出一版。布局变化时也会重读，所以中途切换只要让页面重新布局一次。
      */
-    /** 顶部羽化：固定开启。原来可由 files/veil_off 关掉，那种文件开关已经全部废除。 */
-    private fun veilOn(): Boolean = true
+    /** 顶部羽化：由设置里的总开关决定（默认开）。文件开关那套已经废除。 */
+    private fun veilOn(): Boolean = veilEnabled
 
     /** 只在参数真的变了才 setTopVeil——它内部会 invalidate，等于一次全屏重绘。 */
     private fun applyVeil() {

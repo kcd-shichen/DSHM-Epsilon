@@ -12,7 +12,6 @@ import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import 'our_rows.dart';
 import 'settings_screen.dart' show SettingsHues;
-import 'terminal_settings_page.dart';
 import 'settings_widgets.dart';
 
 /// 索引页：按外侧的分组摆，每一条点进去只列我们加的那些项。
@@ -60,8 +59,28 @@ class EpsilonFeaturesPage extends StatelessWidget {
               tint: SettingsHues.hosts,
               title: context.l10n.terminalSettingsTitle,
               subtitle: '终端引擎、键栏与手势', // l10n:keep developer-only
-              onTap: () => _push(context, const TerminalSettingsPage()),
+              onTap: () => _push(context, const EpsilonTerminalPage()),
             ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// 主机 → 终端：只列我们加到终端设置里的项（顶部羽化总开关）。
+class EpsilonTerminalPage extends StatelessWidget {
+  const EpsilonTerminalPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return AppPage.list(
+      title: context.l10n.terminalSettingsTitle,
+      children: [
+        SettingsSection(
+          title: context.l10n.terminalSectionAppearance,
+          children: [
+            OurRows.terminalTopFade(key: const ValueKey('epsilon-terminal-top-fade')),
           ],
         ),
       ],

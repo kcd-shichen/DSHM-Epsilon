@@ -32,6 +32,7 @@ const _ours = {
   'keyboard-selection': ['键盘选字', '键盘', 'keyboard', 'select'],
   'composer-voice-off': ['语音输入', '语音', 'voice'],
   'epsilon-features': ['Epsilon 特性', 'Epsilon', 'features'],
+  'terminal-top-fade': ['顶部羽化', '羽化', '渐隐', 'fade', 'terminal'],
 };
 
 void main() {
@@ -50,6 +51,7 @@ void main() {
     expect(SettingsIndex.spot('keyboard-selection')!.page, SettingsPageId.interface);
     expect(SettingsIndex.spot('composer-voice-off')!.page, SettingsPageId.interface);
     expect(SettingsIndex.spot('epsilon-features')!.page, SettingsPageId.hub);
+    expect(SettingsIndex.spot('terminal-top-fade')!.page, SettingsPageId.terminal);
   });
 
   test('调试开关故意不登记：搜不到才是对的', () {

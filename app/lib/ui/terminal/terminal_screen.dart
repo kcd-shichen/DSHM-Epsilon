@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../mod/native_terminal.dart';
 import '../../state/terminal_state.dart';
+import '../../state/terminal_top_fade.dart';
 import '../theme/theme.dart';
 import 'terminal_keys.dart';
 import 'terminal_palette.dart';
@@ -96,6 +97,8 @@ class TerminalScreenState extends ConsumerState<TerminalScreen> {
       id: tab.id,
       onInput: (data) => _workspace.send(tab.id, data),
       onResize: (cols, rows) => _workspace.resize(tab.id, cols, rows),
+      // 顶部羽化总开关：设置里关掉就整条不画（这里的 watch 保证改完立刻重下发）。
+      topFade: ref.watch(terminalTopFadeProvider),
     );
   }
 }

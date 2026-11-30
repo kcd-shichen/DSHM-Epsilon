@@ -1956,10 +1956,30 @@ public final class TerminalView extends View {
         }
     }
 
+    /**
+     * 可见区里有几行是"有字的"，**数到 2 就停**（调用方只关心 >1）。
+     *
+     * <p>空行是 `mLines[i] == null` 或者全空格 + 默认样式；两者都不算内容，
+     * 因为羽化盖在它们上面看不出任何区别。
+     */
+    private int contentRowCount() {
+        if (mEmulator == null) return 0;
+        final int rows = mEmulator.mRows;
+        int found = 0;
+        for (int i = 0; i < rows; i++) {
+            if (!mEmulator.getScreen().rowHasContent(mTopRow + i)) continue;
+            if (++found > 1) return 2;
+        }
+        return found;
+    }
+
     /** T22: 用终端默认背景色把顶部一条带子盖住，末段羽化，效果等同页面里的 TopFade。 */
     private void drawTopVeil(Canvas canvas) {
         final int total = mVeilSolidPx + mVeilFeatherPx;
         if (total <= 0 || mEmulator == null) return;
+        // 只有一行时不淡出（He 2026-11-30）：那种画面里没有内容可"滚出去"，
+        // 遮罩只会把唯一那行字压暗。超出一行才开始生效。
+        if (contentRowCount() <= 1) return;
         // 颜色优先用宿主下发的调色板：模拟器的色表要等它建出来才写进去，
         // 而宿主给的值一定在。没下发过才退回模拟器当前背景色。
         final int bg = mHasPalette

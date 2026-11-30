@@ -27,6 +27,7 @@ import '../../l10n/l10n.dart';
 import '../../state/composer_voice_off.dart';
 import '../../state/keyboard_selection.dart';
 import '../../state/selection_toolbar_state.dart';
+import '../../state/terminal_top_fade.dart';
 import '../theme/app_icons.dart';
 import 'selection_toolbar_sheet.dart';
 import 'settings_widgets.dart';
@@ -84,6 +85,24 @@ abstract final class OurRows {
           );
         },
       );
+
+  /// 设置 → 终端 → 外观：顶部羽化（文字滚到顶上淡出去那条带子）的总开关。
+  ///
+  /// 「只有一行时不淡出」是内容条件，写死在原生里；这一条是用户意愿，关掉整条不画。
+  static Widget terminalTopFade({required Key key}) => Consumer(
+    builder: (context, ref, _) {
+      final on = ref.watch(terminalTopFadeProvider);
+      return SettingsSwitchTile(
+        key: key,
+        spot: Spots.terminalTopFade,
+        icon: AppIcons.overlayOpacity,
+        title: '顶部羽化', // l10n:keep developer-only
+        subtitle: '文字滚到顶上淡出去的那条带子。关掉＝顶栏下面是硬边；只有一行时本来就不淡出', // l10n:keep developer-only
+        value: on,
+        onChanged: (value) => unawaited(ref.read(terminalTopFadeProvider.notifier).setOn(value)),
+      );
+    },
+  );
 
   /// 性能 → 排查开关：顶栏四颗钮不做背景模糊。
   ///
