@@ -201,12 +201,26 @@ public final class TerminalView extends View {
     private final float[] mTouchSampleY = new float[24];
     private final long[] mTouchSampleT = new long[24];
     /**
-     * 本次手势里第一次 onScroll 有没有到（2026-11-30）。
+     * 手指拖动**只按原始坐标跟随**（2026-11-30 改）：位置 = 落锚点 + (锚点Y − 当前Y)，
+     * 每次 MOVE 求一次差再交给 {@link #scrollWithPixels}。
      *
-     * <p>用途只有一个：扣掉 touch slop。GestureDetector 要攒够 slop 才回调第一次 onScroll，
-     * 而那一笔 delta 里含着整段 slop——不扣就是"手指还没带动内容、内容先跳 22px"。
+     * <p>为什么不用 `GestureDetector.onScroll` 的 `distanceY`：那是识别器算出来的位移，
+     * 手势起始那一两帧的判定（slop、方向锁、仲裁）会把它算成**反方向的一小段**——
+     * He 2026-11-30 报的"手势起始带着一种往反方向的力、错位"，就是这一层。
+     * 现在识别器只管点按/长按/双击，滚动的位置一个数都不从它那里取。
      */
-    private boolean mDragStarted;
+    private boolean mDragAnchored;
+    /** 本次手势的 DOWN 坐标，用来判 slop。 */
+    private float mDragDownY;
+    /** 过 slop 那一刻重新落的锚：手指 Y 与当时的内容位置（像素）。 */
+    private float mDragAnchorY;
+    private float mDragAnchorPos;
+    /** 上一次算出来的目标位置，和锚点一起保证 delta 精确且可逆（手指退回去就跟着退）。 */
+    private float mDragLastPos;
+    /** 光标拖动是否发生过（鼠标单击的抑制用，原来是手势监听里的局部变量）。 */
+    private boolean mScrolledWithFinger;
+    /** 最近一步的位移（像素），只给日志看：符号一翻就是"反向力"。 */
+    private float mLastStep;
 
     /**
      * 自己的一份速度计（2026-11-19，第二轮）。
@@ -573,6 +587,7 @@ public final class TerminalView extends View {
                 final int topBefore = mTopRow;
                 final float shiftBefore = mScrollPixels;
                 mScrollSrc = "fling";
+                mLastStep = step;
                 scrollWithPixels(e2, step);
                 if (mTopRow == topBefore && mScrollPixels == shiftBefore) {
                     // 撞到头了（历史到底或已是最新）：再推也是原地，别空转几百帧。
@@ -650,18 +665,16 @@ public final class TerminalView extends View {
         super(context, attributes);
         mGestureRecognizer = new GestureAndScaleRecognizer(context, new GestureAndScaleRecognizer.Listener() {
 
-            boolean scrolledWithFinger;
-
             @Override
             public boolean onUp(MotionEvent event) {
-                if (mEmulator != null && mEmulator.isMouseTrackingActive() && !event.isFromSource(InputDevice.SOURCE_MOUSE) && !isSelectingText() && !scrolledWithFinger) {
+                if (mEmulator != null && mEmulator.isMouseTrackingActive() && !event.isFromSource(InputDevice.SOURCE_MOUSE) && !isSelectingText() && !mScrolledWithFinger) {
                     // Quick event processing when mouse tracking is active - do not wait for check of double tapping
                     // for zooming.
                     sendMouseEventCode(event, TerminalEmulator.MOUSE_LEFT_BUTTON, true);
                     sendMouseEventCode(event, TerminalEmulator.MOUSE_LEFT_BUTTON, false);
                     return true;
                 }
-                scrolledWithFinger = false;
+                mScrolledWithFinger = false;
                 return false;
             }
 
@@ -695,27 +708,12 @@ public final class TerminalView extends View {
                     // 但闸门只能是"这一次手势"，不能是 isSelectingText()——那等于只要有选区
                     // 就永远滚不动（He 2026-11-21 报的第 1 条：抬手后重新划应该照常翻屏，
                     // 且选区要跟着内容走）。手指一抬，DOWN 会把标记清掉，下一次划就是新手势。
-                    scrolledWithFinger = false;
+                    mScrolledWithFinger = false;
                 } else {
-                    scrolledWithFinger = true;
-                    // 量子从"整行"降到"整像素"。
-                    //
-                    // 符号：`distanceY > 0` 是手指往上走（Android onScroll 的方向），
-                    // 旧代码 `doScroll(e, +deltaRows)` 就是在这个方向上加 mTopRow；
-                    // `scrollWithPixels` 的 pixelsUp 正号也指向"更新的一行"，两者同向，
-                    // 所以这里**不能取负**——上一版多写了一个减号，整个拖拽就反了。
-                    // 位置本身是 float：直接加，不再自己攒余量、也不再截断成整像素。
-                    float dy = distanceY;
-                    if (!mDragStarted) {
-                        // 第一次回调的 delta 里含着整段 touch slop。不扣掉，内容会在手指
-                        // 还没带动它的时候先跳 slop 那么多（22px ≈ 半行）；"甩完再接一甩"
-                        // 时这一跳最刺眼，看起来像没接上惯性。扣掉 = Flutter 的 DragStartBehavior.start。
-                        mDragStarted = true;
-                        final float slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
-                        if (Math.abs(dy) > slop) dy -= Math.signum(dy) * slop;
-                    }
-                    mScrollSrc = "drag";
-                    scrollWithPixels(e, dy);
+                    // 手指拖动**不在这里滚**：位置统一由 handleRawDrag() 从原始坐标算。
+                    // 识别器给的 distanceY 在起手那一两帧会把方向判反（He 2026-11-30 的诊断），
+                    // 所以这个函数现在只剩"记下这次手势滚过"这一件事。
+                    mScrolledWithFinger = true;
                 }
                 return true;
             }
@@ -1326,6 +1324,7 @@ public final class TerminalView extends View {
         if (TermCap.enabled(getContext())) {
             final int rowsInHistory = mEmulator == null ? 0 : mEmulator.getScreen().getActiveTranscriptRows();
             TermCap.log("  " + mScrollSrc + " t=" + mTopRow + " f=" + Math.round(mScrollPixels)
+                + " step=" + Math.round(mLastStep)
                 + " hist=" + rowsInHistory
                 + " max=" + (-rowsInHistory * spacing)
                 + " pos=" + Math.round(pos));
@@ -1397,7 +1396,8 @@ public final class TerminalView extends View {
         final int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             mTouchSampleCount = 0;
-            mDragStarted = false;
+            mDragAnchored = false;
+            mDragDownY = event.getY();
             mFlinging = false;
             // 代次 +1：已经 post 出去的惯性循环看到号码不对就退场。
             // 只把 mFlinging 置假是不够的——那条 runnable 每帧还在改位置。
@@ -1413,6 +1413,8 @@ public final class TerminalView extends View {
         } catch (Throwable ignored) {
         }
         final boolean handled = super.dispatchTouchEvent(event);
+        // 放在 super 之后：长按变选择、双指缩放这些判定已经落地，闸门是当前值。
+        handleRawDrag(event);
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             // 发起选择的那一次手势抬手不点火：那一段手指移动属于选择，不是滚动。
             // 有选区但这次是**普通拖动**（标记已被 DOWN 清掉）就该照常点火。
@@ -1424,6 +1426,55 @@ public final class TerminalView extends View {
             mTouchSampleCount = 0;
         }
         return handled;
+    }
+
+    /**
+     * 手指拖动：**位置从原始坐标算**，不看 `GestureDetector.distanceY`。
+     *
+     * <p>做法是"绝对跟随"而不是"累加每帧增量"：
+     * <pre>
+     *   pos = 锚点位置 + (锚点Y − 当前Y)
+     *   本次要走的量 = pos − 上次的 pos
+     * </pre>
+     * 累加会漂（掉帧、合并事件、识别器少给一帧，都会偏），绝对跟随不会：手指回到原位，
+     * 内容必然回到原位。而且它天然只有一个方向来源——**手指**。
+     *
+     * <p>slop 用"重新落锚"吃掉：过 slop 的那一帧把锚点挪到当前位置、位置不动，
+     * 于是 slop 那一段整段被丢掉，且**不存在减符号**（减符号在位移很小时会翻成反方向，
+     * 那正是起手错位的另一种成因）。
+     */
+    private void handleRawDrag(MotionEvent event) {
+        if (event.getActionMasked() != MotionEvent.ACTION_MOVE) return;
+        if (mEmulator == null || mRenderer == null || event.getPointerCount() != 1) return;
+        if (mRenderer.mFontLineSpacing <= 0) return;
+        // 鼠标按住拖动报的是鼠标事件，不是滚屏；选择模式剩下的位移归选区。
+        if (mEmulator.isMouseTrackingActive() && event.isFromSource(InputDevice.SOURCE_MOUSE)) return;
+        if (isSelectingText() && mSelectionGestureHeld) return;
+
+        final float y = event.getY();
+        if (!mDragAnchored) {
+            final float slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+            if (Math.abs(y - mDragDownY) <= slop) return;
+            // 过 slop：锚点落到"此刻"，内容一动不动。
+            mDragAnchored = true;
+            mDragAnchorY = y;
+            mDragAnchorPos = mTopRow * (float) mRenderer.mFontLineSpacing + mScrollPixels;
+            mDragLastPos = mDragAnchorPos;
+            return;
+        }
+        final float pos = mDragAnchorPos + (mDragAnchorY - y);
+        final float delta = pos - mDragLastPos;
+        mDragLastPos = pos;
+        if (delta == 0f) return;
+        // 拖动永远压过惯性：手指在屏上，位置就归手指。这是所有权，不是补偿。
+        if (mFlinging) {
+            mFlinging = false;
+            mFlingGeneration++;
+        }
+        mScrolledWithFinger = true;
+        mScrollSrc = "drag";
+        mLastStep = delta;
+        scrollWithPixels(event, delta);
     }
 
     @SuppressLint("ClickableViewAccessibility")
