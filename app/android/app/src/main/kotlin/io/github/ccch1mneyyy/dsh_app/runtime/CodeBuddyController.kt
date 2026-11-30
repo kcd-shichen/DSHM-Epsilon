@@ -52,6 +52,10 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
 
     private val rootfs = File(File(app.filesDir, "runtime"), "rootfs")
 
+    /** The same lines the log card shows, on disk: a stop that goes wrong must be
+     *  readable after the app is gone. */
+    private val logFile = File(app.filesDir, "codebuddy.log")
+
     /** The image carries the CLI; a missing file means this build has no runtime yet. */
     fun installed(): Boolean {
         val bin = File(rootfs, "usr/local/bin/codebuddy")
@@ -156,28 +160,30 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
         }
         phase = "stopping"
         worker.execute {
-            val at = port
-            // The server's own pid is the handle: `/api/v1/health` reports it, and
-            // it survives the app forgetting a Process. The pid file is the fallback.
-            val pid = probePid(at) ?: pidFromFile()
-            if (pid == null) log("[app] no pid to stop; asking PRoot to exit instead")
-            if (pid != null) signal(pid, OsConstants.SIGTERM)
-            if (!awaitClosed(at, 6_000)) {
-                if (pid != null) {
-                    log("[app] still answering after SIGTERM; killing pid $pid")
-                    signal(pid, OsConstants.SIGKILL)
-                }
-                if (!awaitClosed(at, 3_000)) {
-                    phase = "error"
-                    error = "still_running"
-                    log("[app] the server still answers on 127.0.0.1:$at after stop")
-                    done(status())
-                    return@execute
-                }
-            }
-            // The child is gone; PRoot follows on its own. Only insist if it lingers.
+            // The same shape as RuntimeController.stop(): find the guest process,
+            // ask it to exit, wait for PRoot, then insist. No HTTP probe — a page
+            // that still renders is not evidence: its service worker can serve a
+            // cached shell with the server long gone (He 2026-12-01).
+            val pids = ownedServerPids().toMutableSet()
+            // The launcher's own pid is a second handle on the same process: `/proc`
+            // visibility differs across OEMs, and this one is written by the guest.
+            pidFromFile()?.let { pids.add(it) }
+            pids.forEach { signal(it, OsConstants.SIGTERM) }
+            if (pids.isNotEmpty()) log("[app] asked ${pids.size} server process(es) to stop")
             val running = process
-            if (running != null && !running.awaitExit(3_000)) running.force()
+            if (running != null && !running.awaitExit(5_000)) {
+                log("[app] PRoot did not exit; killing the server processes")
+                ownedServerPids().forEach { signal(it, OsConstants.SIGKILL) }
+                running.force()
+            }
+            val left = ownedServerPids()
+            if (left.isNotEmpty()) {
+                phase = "error"
+                error = "not_stopped"
+                log("[app] ${left.size} server process(es) survived the stop: $left")
+                done(status())
+                return@execute
+            }
             process = null
             CodeBuddyProcess.clearPidFile(rootfs)
             phase = "stopped"
@@ -190,13 +196,44 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
     /** Best-effort cleanup after a failed start; the UI's 停止 goes through [stop]. */
     private fun stopBlocking() {
         try {
-            val pid = probePid(port) ?: pidFromFile()
-            if (pid != null) signal(pid, OsConstants.SIGKILL)
+            ownedServerPids().forEach { signal(it, OsConstants.SIGKILL) }
             val running = process
             if (running != null && !running.awaitExit(2_000)) running.force()
         } catch (_: Throwable) {
         }
         process = null
+    }
+
+    /**
+     * Every process of ours whose command line is a `codebuddy --serve`.
+     *
+     * `/proc` is the handle that survives both a lost Process object and a pid file
+     * the launcher may never have written; `DshProcess.killStrays()` finds its own
+     * leftovers the same way. Ownership is checked, so a same-named process from
+     * another app is never touched.
+     */
+    private fun ownedServerPids(): List<Int> {
+        val mine = android.os.Process.myUid()
+        val self = android.os.Process.myPid()
+        val entries = File("/proc").listFiles() ?: return emptyList()
+        return entries.mapNotNull { dir ->
+            val pid = dir.name.toIntOrNull() ?: return@mapNotNull null
+            if (pid == self) return@mapNotNull null
+            val cmdline = try {
+                File(dir, "cmdline").readText()
+            } catch (_: Throwable) {
+                return@mapNotNull null
+            }
+            if (!cmdline.contains("codebuddy") || !cmdline.contains("--serve")) return@mapNotNull null
+            val uid = try {
+                File(dir, "status").readLines().firstOrNull { it.startsWith("Uid:") }
+                    ?.split('\t', ' ')?.filter { it.isNotBlank() }?.getOrNull(1)?.toIntOrNull()
+            } catch (_: Throwable) {
+                null
+            }
+            if (uid != null && uid != mine) return@mapNotNull null
+            pid
+        }
     }
 
     private fun pidFromFile(): Int? =
@@ -208,23 +245,6 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
         } catch (_: ErrnoException) {
             // Already gone.
         }
-    }
-
-    private fun awaitClosed(at: Int, millis: Long): Boolean {
-        val deadline = System.currentTimeMillis() + millis
-        while (System.currentTimeMillis() < deadline) {
-            if (probe(at) == null) return true
-            Thread.sleep(250)
-        }
-        return probe(at) == null
-    }
-
-    /** `/api/v1/health` carries the server's pid; only it can name the process to stop. */
-    private fun probePid(at: Int): Int? = try {
-        val body = getJson(at, "/api/v1/health") ?: return null
-        JSONObject(body).optJSONObject("data")?.optInt("pid", -1)?.takeIf { it > 0 }
-    } catch (_: Throwable) {
-        null
     }
 
     /**
@@ -278,6 +298,11 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
         synchronized(lock) {
             logs.addLast(line)
             while (logs.size > MAX_LOG_LINES) logs.removeFirst()
+            try {
+                if (logFile.length() > 256 * 1024) logFile.delete()
+                logFile.appendText(line + "\n")
+            } catch (_: Throwable) {
+            }
         }
     }
 

@@ -2,5 +2,5 @@
   "codeBuddyNotInstalled": "本机运行时里还没有 CodeBuddy",
   "codeBuddyNoAnswer": "40 秒内没有应答，看日志",
   "codeBuddyExited": "它自己退出了，看日志",
-  "codeBuddyStillRunning": "没停下来，服务还在应答"
+  "codeBuddyNotStopped": "没能停下来，服务进程还在"
 }

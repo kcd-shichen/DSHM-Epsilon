@@ -117,7 +117,7 @@ class CodeBuddyProcess(
 
     /** `exec` keeps one process; the pid file lets a later app process clean up. */
     private fun script(): String =
-        "echo \$\$ > /tmp/codebuddy.pid; exec /usr/local/bin/codebuddy --serve " +
+        "echo \"[app] guest pid \$\$\" ; echo \$\$ > /tmp/codebuddy.pid; exec /usr/local/bin/codebuddy --serve " +
             "--host 127.0.0.1 --port $port --auth none"
 
     private fun expand(value: String): String = value

@@ -74,7 +74,7 @@ void main() {
   test('a stop that leaves the server answering is reported, not swallowed', () async {
     messenger.setMockMethodCallHandler(CodeBuddyEngine.channel, (call) async {
       if (call.method == 'cbStatus') return {'phase': 'running', 'port': 4599, 'version': '2.188.0'};
-      return {'phase': 'error', 'port': 4599, 'version': '2.188.0', 'error': 'still_running'};
+      return {'phase': 'error', 'port': 4599, 'version': '2.188.0', 'error': 'not_stopped'};
     });
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -82,7 +82,7 @@ void main() {
     await container.read(codeBuddyEngineProvider.notifier).stop();
     final state = container.read(codeBuddyEngineProvider);
     expect(state.phase, CodeBuddyPhase.error);
-    expect(state.error, 'still_running');
+    expect(state.error, 'not_stopped');
   });
 
   test('a wire map from an older build reads as stopped, not as a crash', () {

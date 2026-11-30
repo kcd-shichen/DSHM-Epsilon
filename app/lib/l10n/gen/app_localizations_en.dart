@@ -9404,7 +9404,7 @@ class L10nEn extends L10n {
   String get codeBuddyExited => 'It exited on its own — see the logs';
 
   @override
-  String get codeBuddyStillRunning => 'It didn\'t stop — the server still answers';
+  String get codeBuddyNotStopped => 'It didn\'t stop — the server processes are still there';
 
   @override
   String get featuresCordisSubtitle => 'Dynamic plugins · Cleared when the engine restarts';

@@ -16500,11 +16500,11 @@ abstract class L10n {
   /// **'它自己退出了，看日志'**
   String get codeBuddyExited;
 
-  /// No description provided for @codeBuddyStillRunning.
+  /// No description provided for @codeBuddyNotStopped.
   ///
   /// In zh, this message translates to:
-  /// **'没停下来，服务还在应答'**
-  String get codeBuddyStillRunning;
+  /// **'没能停下来，服务进程还在'**
+  String get codeBuddyNotStopped;
 
   /// No description provided for @featuresCordisSubtitle.
   ///

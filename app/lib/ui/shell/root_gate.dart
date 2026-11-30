@@ -17,6 +17,9 @@ import '../../share_code/guest_fs.dart';
 import '../../state/android_features.dart';
 import '../../state/app_mode_state.dart';
 import '../../state/engine_control.dart';
+import '../../state/codebuddy_engine.dart';
+import '../../state/local_engine_state.dart';
+
 import '../../state/hosts_state.dart';
 import '../../state/notify_state.dart';
 import '../../state/ohos_linux_state.dart';
@@ -284,6 +287,17 @@ class _RootGateState extends ConsumerState<RootGate> {
     _autoStartDone = true;
     final settings = ref.read(settingsProvider);
     if (!settings.autoStartLocal) return;
+    // The switch says「打开 App 时自动启动」of 本机引擎, so it starts the engine
+    // that was chosen — not always DSH (He 2026-12-01).
+    final engine = ref.read(localEngineProvider);
+    if (engine.engine == LocalEngine.codebuddy) {
+      unawaited(
+        ref
+            .read(codeBuddyEngineProvider.notifier)
+            .start(port: engine.codeBuddyUri?.port ?? CodeBuddyEngine.defaultPort),
+      );
+      return;
+    }
     final status = ref.read(localRuntimeProvider).status;
     // After repeated crashes with automatic safe mode off, the failure card
     // waits for the user instead of starting again.

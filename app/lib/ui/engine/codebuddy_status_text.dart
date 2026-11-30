@@ -20,6 +20,6 @@ String codeBuddyErrorText(L10n l10n, String? code) => switch (code) {
   'runtime_missing' => l10n.codeBuddyNotInstalled,
   'no_answer' => l10n.codeBuddyNoAnswer,
   'exited' => l10n.codeBuddyExited,
-  'still_running' => l10n.codeBuddyStillRunning,
+  'not_stopped' => l10n.codeBuddyNotStopped,
   _ => l10n.phoneEngineErrorSeeLogs,
 };
