@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../runtime/runtime_bridge.dart';
 import '../runtime/runtime_state.dart';
 import 'android_features.dart' show operatingSystemProvider;
+import 'codebuddy_engine.dart';
+import 'local_engine_state.dart';
 
 /// Multi-step engine actions built on [localRuntimeProvider].
 ///
@@ -42,8 +44,19 @@ abstract final class EngineControl {
     }
   }
 
-  /// Starts the engine unless it is already starting or running.
+  /// Starts the chosen engine unless it is already starting or running.
+  ///
+  /// "The engine" is whichever one is selected — DSH has no primacy over
+  /// CodeBuddy (He 2026-12-01). Until the native interface speaks CodeBuddy
+  /// (S3), a chat that asked for 启动 gets the CodeBuddy server and still says
+  /// 引擎未运行; that is the honest state, not a bug to paper over.
   static Future<void> ensureStarted(ProviderContainer container) async {
+    if (container.read(localEngineProvider).engine == LocalEngine.codebuddy) {
+      final status = container.read(codeBuddyEngineProvider);
+      if (status.running || status.busy || !status.installed) return;
+      await container.read(codeBuddyEngineProvider.notifier).start();
+      return;
+    }
     final phase = container.read(localRuntimeProvider).status.phase;
     if (phase == RuntimePhase.installed || phase == RuntimePhase.error) {
       await container.read(localRuntimeProvider.notifier).start();
