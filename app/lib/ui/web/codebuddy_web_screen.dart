@@ -23,7 +23,11 @@ import '../theme/theme.dart';
 import 'web_view_page.dart';
 
 class CodeBuddyWebScreen extends ConsumerWidget {
-  const CodeBuddyWebScreen({super.key});
+  const CodeBuddyWebScreen({super.key, this.handle});
+
+  /// 网页模式: the page is the app's home; [handle] takes the back button's seat.
+  /// Same contract as [LocalWebScreen.handle].
+  final Widget Function(double size)? handle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,17 +46,20 @@ class CodeBuddyWebScreen extends ConsumerWidget {
           reloadAfterBackground: const Duration(seconds: 60),
           dshWeb: false,
           phoneLayout: false,
+          leading: handle,
+          root: handle != null,
         );
       }
     }
-    return _NotRunning(status: status);
+    return _NotRunning(status: status, handle: handle);
   }
 }
 
 class _NotRunning extends ConsumerWidget {
-  const _NotRunning({required this.status});
+  const _NotRunning({required this.status, this.handle});
 
   final CodeBuddyStatus status;
+  final Widget Function(double size)? handle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -63,13 +70,17 @@ class _NotRunning extends ConsumerWidget {
       title: l10n.commonWeb,
       showLargeTitle: false,
       actions: [
+        ?handle?.call(44),
         GlassIconButton(
           icon: AppIcons.engine,
           tooltip: l10n.webEngineStatus,
           // As the home (网页模式) it stays underneath; as a page it gives way.
-          onPressed: () => Navigator.of(context).pushReplacement(
-            MaterialPageRoute<void>(builder: (_) => const EngineScreen()),
-          ),
+          // As the home it stays underneath; as a page it gives way.
+          onPressed: () {
+            final route = MaterialPageRoute<void>(builder: (_) => const EngineScreen());
+            final navigator = Navigator.of(context);
+            unawaited(handle != null ? navigator.push(route) : navigator.pushReplacement(route));
+          },
         ),
       ],
       slivers: [

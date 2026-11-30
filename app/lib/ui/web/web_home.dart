@@ -49,6 +49,7 @@ import '../remote/remote_web/remote_web_page.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import 'dsh_web_launcher.dart';
+import 'codebuddy_web_screen.dart';
 import 'local_web_screen.dart';
 import 'web_handle.dart';
 import 'web_target.dart';
@@ -185,22 +186,10 @@ class _WebHomeState extends ConsumerState<WebHome> {
         link: _link,
         onSession: _onSession,
       ),
-      // 本机 on CodeBuddy: its server's own page, with nothing of ours
-      // injected. A new address is a new page.
-      CodeBuddyWeb(:final url) => WebViewPage(
-        key: ValueKey(url.toString()),
-        url: url,
-        title: 'CodeBuddy',
-        subtitle: url.authority,
-        allowOpenExternal: true,
-        // Android suspends the page in the background and its socket drops.
-        reloadAfterBackground: const Duration(seconds: 60),
-        // Its own document is already a phone's; ours would only get in the way.
-        dshWeb: false,
-        phoneLayout: false,
-        leading: _handle,
-        root: true,
-      ),
+      // 本机 on CodeBuddy: its server's own page, with nothing of ours injected,
+      // and the same guard DSH gets — a stopped engine shows its「未运行」face
+      // instead of a cached shell that only looks alive.
+      CodeBuddyWeb() => CodeBuddyWebScreen(handle: _handle),
       // A new Noise session (a reconnect): a new page and lease.
       RelayDshWeb(:final carrier, :final session) => RemoteWebPage(
         key: ObjectKey(session),
