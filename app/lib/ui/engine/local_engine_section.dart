@@ -71,7 +71,7 @@ class LocalEngineSection extends ConsumerWidget {
           title: LocalEngine.codebuddy.label,
           // The same line DSH's row carries: `v… · host:port`, and no version
           // before it has answered once.
-          subtitle: dshEngineSubtitle(codebuddy.version, state.codeBuddyUri?.authority),
+          subtitle: dshEngineSubtitle(codebuddy.shownVersion, state.codeBuddyUri?.authority),
           trailing: Icon(mark(LocalEngine.codebuddy), size: 24),
           chevron: state.codebuddy,
           onTap: () => unawaited(

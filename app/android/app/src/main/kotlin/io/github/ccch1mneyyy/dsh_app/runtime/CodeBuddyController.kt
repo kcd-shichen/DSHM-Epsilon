@@ -1,6 +1,9 @@
 package io.github.ccch1mneyyy.dsh_app.runtime
 
 import android.content.Context
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -63,9 +66,24 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
         "phase" to phase,
         "port" to port,
         "version" to version,
+        "installedVersion" to installedVersion(),
         "error" to error,
         "installed" to installed(),
     )
+
+    /**
+     * The version of the CLI sitting in the image — the same kind of fact DSH's
+     * row shows (`dshVersion` from the manifest): true whether or not anything
+     * runs. `/api/v1/info` can only answer while the server is up, so it is not
+     * the source for this line.
+     */
+    fun installedVersion(): String? = try {
+        val manifest = File(rootfs, "usr/local/lib/node_modules/@tencent-ai/codebuddy-code/package.json")
+        if (!manifest.isFile) null
+        else JSONObject(manifest.readText()).optString("version").ifEmpty { null }
+    } catch (_: Throwable) {
+        null
+    }
 
     fun recentLogs(lines: Int): List<String> = synchronized(lock) {
         val n = lines.coerceIn(0, MAX_LOG_LINES)
@@ -139,52 +157,99 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
         phase = "stopping"
         worker.execute {
             val at = port
-            stopBlocking()
-            // The signal is asynchronous: give the process its six seconds before
-            // calling it a failure. A stop that leaves the port answering is not a
-            // stop — say so rather than painting「已停止」over a live server.
-            val deadline = System.currentTimeMillis() + 7_000
-            while (probe(at) != null && System.currentTimeMillis() < deadline) Thread.sleep(250)
-            if (probe(at) != null) {
-                phase = "error"
-                error = "still_running"
-                log("[app] the server still answers on 127.0.0.1:$at after stop")
-            } else {
-                phase = "stopped"
-                error = null
-                version = null
+            // The server's own pid is the handle: `/api/v1/health` reports it, and
+            // it survives the app forgetting a Process. The pid file is the fallback.
+            val pid = probePid(at) ?: pidFromFile()
+            if (pid == null) log("[app] no pid to stop; asking PRoot to exit instead")
+            if (pid != null) signal(pid, OsConstants.SIGTERM)
+            if (!awaitClosed(at, 6_000)) {
+                if (pid != null) {
+                    log("[app] still answering after SIGTERM; killing pid $pid")
+                    signal(pid, OsConstants.SIGKILL)
+                }
+                if (!awaitClosed(at, 3_000)) {
+                    phase = "error"
+                    error = "still_running"
+                    log("[app] the server still answers on 127.0.0.1:$at after stop")
+                    done(status())
+                    return@execute
+                }
             }
+            // The child is gone; PRoot follows on its own. Only insist if it lingers.
+            val running = process
+            if (running != null && !running.awaitExit(3_000)) running.force()
+            process = null
+            CodeBuddyProcess.clearPidFile(rootfs)
+            phase = "stopped"
+            error = null
+            version = null
             done(status())
         }
     }
 
+    /** Best-effort cleanup after a failed start; the UI's 停止 goes through [stop]. */
     private fun stopBlocking() {
         try {
+            val pid = probePid(port) ?: pidFromFile()
+            if (pid != null) signal(pid, OsConstants.SIGKILL)
             val running = process
-            if (running != null) {
-                running.stop()
-            } else {
-                // Adopted, or a previous stop already dropped the handle: the guest's
-                // own pid is the only handle left.
-                CodeBuddyProcess.signalGuest(rootfs) { log(it) }
-            }
+            if (running != null && !running.awaitExit(2_000)) running.force()
         } catch (_: Throwable) {
         }
         process = null
     }
 
-    /** `/api/v1/info` answers only with the request header; the body carries the version. */
-    private fun probe(at: Int): String? {
+    private fun pidFromFile(): Int? =
+        File(rootfs, "tmp/codebuddy.pid").takeIf { it.isFile }?.readText()?.trim()?.toIntOrNull()
+
+    private fun signal(pid: Int, signal: Int) {
+        try {
+            Os.kill(pid, signal)
+        } catch (_: ErrnoException) {
+            // Already gone.
+        }
+    }
+
+    private fun awaitClosed(at: Int, millis: Long): Boolean {
+        val deadline = System.currentTimeMillis() + millis
+        while (System.currentTimeMillis() < deadline) {
+            if (probe(at) == null) return true
+            Thread.sleep(250)
+        }
+        return probe(at) == null
+    }
+
+    /** `/api/v1/health` carries the server's pid; only it can name the process to stop. */
+    private fun probePid(at: Int): Int? = try {
+        val body = getJson(at, "/api/v1/health") ?: return null
+        JSONObject(body).optJSONObject("data")?.optInt("pid", -1)?.takeIf { it > 0 }
+    } catch (_: Throwable) {
+        null
+    }
+
+    /**
+     * `/api/v1/info` answers only with the request header; the body carries the
+     * version of the *running* server (not the installed one — see
+     * [installedVersion]).
+     */
+    private fun probe(at: Int): String? = try {
+        getJson(at, "/api/v1/info")?.let { body ->
+            JSONObject(body).optJSONObject("data")?.optString("version")?.ifEmpty { null }
+        }
+    } catch (_: Throwable) {
+        null
+    }
+
+    private fun getJson(at: Int, path: String): String? {
         var connection: HttpURLConnection? = null
         return try {
-            connection = (URL("http://127.0.0.1:$at/api/v1/info").openConnection() as HttpURLConnection).apply {
+            connection = (URL("http://127.0.0.1:$at$path").openConnection() as HttpURLConnection).apply {
                 connectTimeout = 700
                 readTimeout = 1200
                 setRequestProperty(INFO_HEADER, "1")
             }
-            if (connection.responseCode != 200) return null
-            val body = connection.inputStream.bufferedReader().use { it.readText() }
-            JSONObject(body).optJSONObject("data")?.optString("version")?.ifEmpty { null }
+            if (connection.responseCode != 200) null
+            else connection.inputStream.bufferedReader().use { it.readText() }
         } catch (_: Throwable) {
             null
         } finally {

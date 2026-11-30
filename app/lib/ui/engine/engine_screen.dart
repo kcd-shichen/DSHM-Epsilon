@@ -93,7 +93,6 @@ class EngineScreen extends ConsumerWidget {
     final status = state.status;
     final guest = ref.watch(androidSystemFeaturesProvider);
     final view = EngineStatusView.of(state);
-    final settings = ref.watch(settingsProvider);
     final colors = DshColors.of(context);
     final logHeight = (MediaQuery.sizeOf(context).height * 0.42).clamp(260.0, 520.0);
     final failureCard = EngineFailureCard.visibleFor(status);
@@ -114,7 +113,8 @@ class EngineScreen extends ConsumerWidget {
       ],
       hero: PageHero(
         leading: EngineRing(tone: codebuddy ? _codeBuddyTone(cb.phase) : view.tone),
-        title: codebuddy ? LocalEngine.codebuddy.label : l10n.phoneEngineLocal,
+        // Both pages name the engine, not the slot: DSH is「DSH」, CodeBuddy is「CodeBuddy」.
+        title: local.engine.label,
         subtitle: AnimatedSwitcher(
           duration: AppMotion.of(context, AppMotion.standard),
           layoutBuilder: (current, previous) =>
@@ -133,7 +133,7 @@ class EngineScreen extends ConsumerWidget {
         // the runtime image's Node, not a number scraped from the server.
         stats: codebuddy
             ? [
-                (cb.version == null ? '—' : 'v${cb.version}', 'CodeBuddy'),
+                (cb.shownVersion == null ? '—' : 'v${cb.shownVersion}', 'CodeBuddy'),
                 (status.nodeVersion == null ? '—' : 'v${status.nodeVersion}', 'Node.js'),
               ]
             : [
@@ -162,21 +162,11 @@ class EngineScreen extends ConsumerWidget {
             for (final issue in state.relocation)
               Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: _RelocationNote(issue.text)),
             const SafeModeCard(padding: EdgeInsets.fromLTRB(16, 0, 16, 16)),
+            // The same switch on both engines' pages (He 2026-12-01): it is a
+            // property of 本机引擎, not of DSH. Hiding it on the CodeBuddy page read
+            // as "the choice was not kept" while the setting was still in force.
+            EngineStartupSection(codebuddy: codebuddy),
             if (status.resetPending) ...[const ResetPendingNote(), const SizedBox(height: 10)],
-            SettingsSection(
-              title: l10n.hubEngineStartup,
-              children: [
-                SettingsSwitchTile(
-                  spot: Spots.autoStart,
-                  value: settings.autoStartLocal,
-                  onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setAutoStartLocal(v)),
-                ),
-                if (guest) const SafeModeAutoSwitch(icon: null),
-                // iOS has no rescue profile of its own (SafeModeSettingsTiles is Android's and HarmonyOS's).
-                if (guest || ref.watch(operatingSystemProvider) == 'ohos')
-                  const SafeModeSettingsTiles(showAutoSwitch: false, icon: false),
-              ],
-            ),
             if (!missing)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -674,10 +664,11 @@ class _CodeBuddyBody extends ConsumerWidget {
             ],
           ),
         ),
+        const EngineStartupSection(codebuddy: true),
         SettingsSection(
           children: [
             InfoRow(label: l10n.commonStatus, value: phaseLine),
-            InfoRow(label: l10n.commonVersion, value: status.version == null ? '—' : 'v${status.version}', mono: true),
+            InfoRow(label: l10n.commonVersion, value: status.shownVersion == null ? '—' : 'v${status.shownVersion}', mono: true),
             InfoRow(label: l10n.engineFieldAddress, value: '127.0.0.1:${status.port}', mono: true),
           ],
         ),
@@ -707,3 +698,35 @@ class _CodeBuddyBody extends ConsumerWidget {
 
 }
 
+/// 「打开 app 时自动启动」— one setting for 本机引擎, shown on both engines' pages.
+///
+/// It governs DSH today because DSH is what the app starts at launch; when another
+/// engine becomes the substrate (S3) the same switch governs that one. Two switches
+/// would only create the "both on" case nobody wants.
+class EngineStartupSection extends ConsumerWidget {
+  const EngineStartupSection({super.key, required this.codebuddy});
+
+  /// Rescue profiles belong to DSH's runtime; CodeBuddy has none.
+  final bool codebuddy;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final settings = ref.watch(settingsProvider);
+    final guest = ref.watch(androidSystemFeaturesProvider);
+    return SettingsSection(
+      title: l10n.hubEngineStartup,
+      children: [
+        SettingsSwitchTile(
+          spot: Spots.autoStart,
+          value: settings.autoStartLocal,
+          onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setAutoStartLocal(v)),
+        ),
+        if (!codebuddy && guest) const SafeModeAutoSwitch(icon: null),
+        // iOS has no rescue profile of its own (SafeModeSettingsTiles is Android's and HarmonyOS's).
+        if (!codebuddy && (guest || ref.watch(operatingSystemProvider) == 'ohos'))
+          const SafeModeSettingsTiles(showAutoSwitch: false, icon: false),
+      ],
+    );
+  }
+}

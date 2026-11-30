@@ -35,23 +35,11 @@ class CodeBuddyProcess(
     }
 
     companion object {
-        /**
-         * SIGTERM to the pid the launch script wrote. Works without a [CodeBuddyProcess]
-         * too: a server we adopted (it was already answering) never had one, and a
-         * failed stop that already dropped the handle must still be able to try again.
-         */
-        fun signalGuest(rootfs: File, log: (String) -> Unit): Boolean {
-            val file = File(rootfs, "tmp/codebuddy.pid")
-            val pid: Int = file.takeIf { it.isFile }?.readText()?.trim()?.toIntOrNull() ?: return false
-            val cmdline = File("/proc/$pid/cmdline").takeIf { it.isFile }?.readText().orEmpty()
-            if (!cmdline.contains("codebuddy")) return false
-            return try {
-                Os.kill(pid, OsConstants.SIGTERM)
-                log("[app] asked the server to stop (pid $pid)")
-                true
-            } catch (_: ErrnoException) {
-                false
-            }
+        private fun pidFileIn(rootfs: File) = File(rootfs, "tmp/codebuddy.pid")
+
+        /** Only after the server is known to be down: a stale pid is worse than none. */
+        fun clearPidFile(rootfs: File) {
+            pidFileIn(rootfs).delete()
         }
     }
 
@@ -90,30 +78,16 @@ class CodeBuddyProcess(
         }
     }
 
-    /**
-     * Stops the way [DshProcess] does: the guest's own pid gets the signal first,
-     * because PRoot itself exits only once its tracees are gone. `destroy()` alone
-     * leaves the server answering — the port stays open and the next start adopts
-     * a process nobody owns.
-     */
-    @Synchronized
-    fun stop() {
-        expectedExit = true
-        val running = process
-        signalGuest()
-        if (running != null) {
-            if (!running.waitFor(6, java.util.concurrent.TimeUnit.SECONDS)) {
-                // PRoot ignored the exit and its tracee is gone (or unkillable).
-                running.destroyForcibly()
-                running.waitFor(3, java.util.concurrent.TimeUnit.SECONDS)
-            }
-        }
-        process = null
-        pidFile.delete()
+    /** PRoot exits once its child is gone; this is the "did it" question. */
+    fun awaitExit(millis: Long): Boolean = try {
+        process?.waitFor(millis, java.util.concurrent.TimeUnit.MILLISECONDS) ?: true
+    } catch (_: InterruptedException) {
+        false
     }
 
-    private fun signalGuest(): Boolean =
-        signalGuest(rootfs) { listener.onLog(it) }
+    fun force() {
+        process?.destroyForcibly()
+    }
 
     /** A pid file left by a previous app process: only kill what still is codebuddy. */
     private fun killStray() {

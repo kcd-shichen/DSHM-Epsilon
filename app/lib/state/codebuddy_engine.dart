@@ -20,13 +20,22 @@ class CodeBuddyStatus {
     this.phase = CodeBuddyPhase.stopped,
     this.port = CodeBuddyEngine.defaultPort,
     this.version,
+    this.installedVersion,
     this.error,
     this.installed = true,
   });
 
   final CodeBuddyPhase phase;
   final int port;
+  /// What the running server answered (`/api/v1/info`); null while it is down.
   final String? version;
+
+  /// What the image carries (`package.json` of the installed CLI). Present
+  /// whether or not anything runs — the same kind of fact as DSH's version.
+  final String? installedVersion;
+
+  /// The version the row shows: the installed one, like DSH.
+  String? get shownVersion => installedVersion ?? version;
 
   /// Native failure code: `runtime_missing` / `no_answer` / `exited`, or the
   /// exception's message. The page turns it into a sentence.
@@ -42,6 +51,7 @@ class CodeBuddyStatus {
     CodeBuddyPhase? phase,
     int? port,
     String? version,
+    String? installedVersion,
     String? error,
     bool? installed,
     bool clearError = false,
@@ -50,6 +60,7 @@ class CodeBuddyStatus {
     phase: phase ?? this.phase,
     port: port ?? this.port,
     version: clearVersion ? null : (version ?? this.version),
+    installedVersion: installedVersion ?? this.installedVersion,
     error: clearError ? null : (error ?? this.error),
     installed: installed ?? this.installed,
   );
@@ -69,6 +80,7 @@ class CodeBuddyStatus {
       phase: phase,
       port: raw['port'] is num ? (raw['port'] as num).toInt() : CodeBuddyEngine.defaultPort,
       version: _text(raw['version']),
+      installedVersion: _text(raw['installedVersion']),
       error: _text(raw['error']),
       installed: raw['installed'] is bool ? raw['installed'] as bool : true,
     );
@@ -87,11 +99,12 @@ class CodeBuddyStatus {
       other.phase == phase &&
       other.port == port &&
       other.version == version &&
+      other.installedVersion == installedVersion &&
       other.error == error &&
       other.installed == installed;
 
   @override
-  int get hashCode => Object.hash(phase, port, version, error, installed);
+  int get hashCode => Object.hash(phase, port, version, installedVersion, error, installed);
 }
 
 class CodeBuddyEngine extends Notifier<CodeBuddyStatus> {
