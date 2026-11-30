@@ -22,10 +22,14 @@ import '../theme/app_icons.dart';
 import 'codebuddy_address_sheet.dart';
 
 /// `v0.2.2-rc.1 · 127.0.0.1:3080`, whichever halves are known; null for neither.
+///
+/// Empty counts as unknown: `Uri.tryParse('')` yields an empty authority
+/// rather than null, and an empty subtitle string would still reserve the
+/// two-line row height while drawing nothing.
 String? dshEngineSubtitle(String? version, String? authority) {
   final parts = <String>[
-    if (version != null) 'v$version',
-    if (authority != null) authority,
+    if (version != null && version.isNotEmpty) 'v$version',
+    if (authority != null && authority.isNotEmpty) authority,
   ];
   return parts.isEmpty ? null : parts.join(' · ');
 }
