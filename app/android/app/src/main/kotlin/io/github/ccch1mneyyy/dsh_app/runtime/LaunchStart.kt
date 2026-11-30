@@ -20,7 +20,7 @@ object LaunchStart {
     private const val FLUTTER_PREFS = "FlutterSharedPreferences"
     private const val K_PHONE_STORAGE = "flutter.phone_storage"
     private const val K_VISUAL_REPLIES = "flutter.visual_replies"
-    /** Which engine 本机 runs (app/lib/state/local_engine_state.dart). */
+    /** Which engine 本机 runs (app/lib/state/local_engine_state.dart); "dsh" when never chosen. */
     private const val K_ENGINE = "flutter.engine.local"
 
     @Volatile private var tried = false
@@ -57,11 +57,10 @@ object LaunchStart {
     private fun startIfAllowed(context: Context, profile: DeviceProfile) {
         try {
             val prefs = context.getSharedPreferences(FLUTTER_PREFS, Context.MODE_PRIVATE)
-            // This early start belongs to the engine that has one. Asking the chosen
-            // engine rather than testing for "not DSH" keeps the rule positive: an
-            // engine that starts later (from Dart) simply has no entry here.
-            val engine = LocalEngine.from(prefs.getString(K_ENGINE, null))
-            if (!engine.nativeEarlyStart) {
+            // The early start boots DSH, so it only applies while DSH is the chosen engine.
+            // Choosing CodeBuddy is not "start DSH anyway": its start is the Dart side's
+            // (CodeBuddyController), a moment after this.
+            if (prefs.getString(K_ENGINE, "dsh") != "dsh") {
                 decided = false
                 return
             }
