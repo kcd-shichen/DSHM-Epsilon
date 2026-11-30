@@ -1188,11 +1188,13 @@ abstract final class Spots {
     'local-engine-dsh',
     page: SettingsPageId.engine,
     title: (_) => 'DSH',
+    keywords: (_) => 'DSH, 本机, 本机引擎, local, engine',
   );
   static final localEngineCodeBuddy = SettingSpot(
     'local-engine-codebuddy',
     page: SettingsPageId.engine,
     title: (_) => 'CodeBuddy',
+    keywords: (_) => 'CodeBuddy, CodeBuddy Code, 引擎, engine, backend',
   );
   static final autoStart = SettingSpot(
     'auto-start',

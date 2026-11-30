@@ -148,16 +148,17 @@ void main() {
   }
 
   Future<void> open(WidgetTester tester) async {
+    // Scroll first, assert after: the row sits at the foot of a lazily built
+    // list, so it does not exist until the list has scrolled near it. A fixed
+    // drag is a guess at the page's height, and this page's top now grows with
+    // the 引擎 picker.
+    await tester.scrollUntilVisible(find.byKey(_tile), 300, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     expect(
       find.byKey(_tile),
       findsOneWidget,
       reason: 'installed local runtime must expose index rescue without DSH RPC',
     );
-    // Scroll until it is on screen instead of dragging a fixed distance: how
-    // tall the page is above this tile depends on the 引擎 picker, and a drag
-    // that lands short leaves tap() hit-testing outside the viewport.
-    await tester.scrollUntilVisible(find.byKey(_tile), 300, scrollable: find.byType(Scrollable).first);
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(_tile));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
