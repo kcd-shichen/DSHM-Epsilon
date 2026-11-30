@@ -120,7 +120,7 @@ class EngineScreen extends ConsumerWidget {
           layoutBuilder: (current, previous) =>
               Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
           child: Text(
-            codebuddy ? codeBuddyLine(l10n, cb) : engineDetail(status),
+            codebuddy ? codeBuddyLine(l10n, cb, authority: local.codeBuddyUri?.authority) : engineDetail(status),
             key: ValueKey(codebuddy ? 'cb-${cb.phase.name}-${cb.error ?? ''}' : engineDetail(status)),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -628,10 +628,10 @@ class _CodeBuddyBody extends ConsumerWidget {
     final down = status.phase == CodeBuddyPhase.stopped || status.phase == CodeBuddyPhase.error;
     final phaseLine = switch (status.phase) {
       CodeBuddyPhase.running => l10n.commonRunning,
-      CodeBuddyPhase.starting => l10n.codeBuddyStatusStarting,
+      CodeBuddyPhase.starting => l10n.phoneEngineStartingEllipsis,
       CodeBuddyPhase.stopping => l10n.commonStopping,
       CodeBuddyPhase.error => codeBuddyErrorText(l10n, status.error),
-      CodeBuddyPhase.stopped => l10n.codeBuddyStatusStopped,
+      CodeBuddyPhase.stopped => l10n.commonStopped,
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

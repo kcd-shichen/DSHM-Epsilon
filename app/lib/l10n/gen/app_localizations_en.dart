@@ -9395,12 +9395,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get codeBuddyStatusStopped => 'Not running';
-
-  @override
-  String get codeBuddyStatusStarting => 'Starting';
-
-  @override
   String get codeBuddyNotInstalled => 'CodeBuddy isn\'t in the local runtime yet';
 
   @override

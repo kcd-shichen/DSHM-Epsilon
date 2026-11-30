@@ -2728,8 +2728,6 @@
   "engineSettingsHostChanged": "The host changed. Reopen these settings to edit.",
   "engineSecretTargetChanged": "This field changed. Reopen it to edit.",
   "engineSettingsGroupCount": "{count, plural, =1{1 setting} other{{count} settings}}",
-  "codeBuddyStatusStopped": "Not running",
-  "codeBuddyStatusStarting": "Starting",
   "codeBuddyNotInstalled": "CodeBuddy isn't in the local runtime yet",
   "codeBuddyNoAnswer": "No answer within 40 seconds — see the logs",
   "codeBuddyExited": "It exited on its own — see the logs",
