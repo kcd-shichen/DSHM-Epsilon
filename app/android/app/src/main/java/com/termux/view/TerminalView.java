@@ -163,8 +163,16 @@ public final class TerminalView extends View {
      */
     private boolean mFlinging;
 
-    /** 最后一次滚动的方向：+1 = 往新内容（pos 增大），-1 = 往历史。收尾取整要用它。 */
-    private int mScrollDir;
+    /** 这一次位置是谁改的：drag / fling / settle / update。只给 HUD 与日志用。 */
+    private String mScrollSrc = "init";
+
+    /** 收尾补间的代次号：DOWN / 拖动 / 惯性点火都 +1，旧那条自己退场。 */
+    private int mSettleGen;
+
+    /** 现场 HUD（旗标开着才画）：画帧号、来源、top、零头。 */
+    private final Paint mHudPaint = new Paint();
+    private boolean mHudInit;
+    private int mHudFrame;
 
     /**
      * 当前这一次手势是不是"长按把自己变成了选择"。
@@ -562,10 +570,9 @@ public final class TerminalView extends View {
                     TermCap.log("  t" + tick + " dt=" + (lastTickNs == 0 ? -1 : (ns - lastTickNs) / 1000) + "us");
                     lastTickNs = ns;
                 }
-                if (tick == 3 || tick == 9 || tick == 20) TerminalView.this.cap(tick);
-
                 final int topBefore = mTopRow;
                 final float shiftBefore = mScrollPixels;
+                mScrollSrc = "fling";
                 scrollWithPixels(e2, step);
                 if (mTopRow == topBefore && mScrollPixels == shiftBefore) {
                     // 撞到头了（历史到底或已是最新）：再推也是原地，别空转几百帧。
@@ -591,19 +598,6 @@ public final class TerminalView extends View {
             }
         });
     }
-
-    /**
-     * 记一行几何。**不再抓帧**（2026-11-30 定）：抓一帧 + PNG 压缩在主线程上要 40–90ms，
-     * 把要测的帧率本身搅了；而抓下来的帧已经证明"我们这层是干净的"，再抓没有增量信息。
-     */
-    private void cap(int tick) {
-        if (!TermCap.enabled(getContext())) return;
-        TermCap.log("  tick=" + tick + " top=" + mTopRow + " shift=" + Math.round(mScrollPixels)
-            + " rows=" + (mEmulator == null ? -1 : mEmulator.mRows)
-            + " sp=" + (mRenderer == null ? -1 : mRenderer.mFontLineSpacing)
-            + " v=" + getWidth() + "x" + getHeight());
-    }
-
 
     /**
      * The current AutoFill type returned for {@link View#getAutofillType()} by {@link #getAutofillType()}.
@@ -720,6 +714,7 @@ public final class TerminalView extends View {
                         final float slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
                         if (Math.abs(dy) > slop) dy -= Math.signum(dy) * slop;
                     }
+                    mScrollSrc = "drag";
                     scrollWithPixels(e, dy);
                 }
                 return true;
@@ -1082,9 +1077,10 @@ public final class TerminalView extends View {
 
         int rowsInHistory = mEmulator.getScreen().getActiveTranscriptRows();
         if (mTopRow < -rowsInHistory) {
-            // 历史被裁短了：位置一起夹回去，零头也别留着（留着就是半行的错位）。
+            // 历史被裁短了：**只夹 top，零头不能一起扔掉**——扔掉就是"1 行 + 零头"的一帧瞬移
+            // （He 2026-11-30 那两张图：1.56 行 / 68px）。零头留着，收尾补间自己会落平。
+            mScrollSrc = "update";
             setTopRow(-rowsInHistory);
-            mScrollPixels = 0f;
         }
 
         if (isSelectingText() || mEmulator.isAutoScrollDisabled()) {
@@ -1231,14 +1227,91 @@ public final class TerminalView extends View {
         // 位置统一用像素表示：pos > 0 = 内容向上。边界直接夹在 pos 上，
         // 于是拖到底/顶之后再怎么推都不产生偏移——不会"攒满一行再被弹回"
         // （那看起来就是整行抽一下，He 2026-11-20 报的第二条）。
-        if (pixelsUp > 0f) mScrollDir = 1;
-        else if (pixelsUp < 0f) mScrollDir = -1;
+        mSettleGen++;          // 手指/惯性在动，收尾补间退场
         final int rowsInHistory = mEmulator.getScreen().getActiveTranscriptRows();
         final float maxDown = -rowsInHistory * (float) spacing;
-        float pos = mTopRow * (float) spacing + mScrollPixels + pixelsUp;
-        if (pos > 0f) pos = 0f;
-        else if (pos < maxDown) pos = maxDown;
+        // 当前位置（像素）。先自夹一次：只有"历史被裁短"这种外部变化才会越界。
+        float prev = mTopRow * (float) spacing + mScrollPixels;
+        if (prev > 0f) prev = 0f;
+        else if (prev < maxDown) prev = maxDown;
+        float pos = prev + pixelsUp;
+        if (pos > 0f || pos < maxDown) {
+            // **到边界就原地停住，绝不把零头夹成 0**（He 2026-11-30 定）。
+            // 夹到整行 = 一帧之内整块内容跳 ≤1 行，就是"顶部/底部 10ms 的小幅瞬移"：
+            // 手机日志里顶部 27 次惯性有 21 次，就是这么把 1–54px 的零头一次性扔掉的。
+            pos = prev;
+        }
+        applyScrollPos(pos);
+        invalidate();
+    }
 
+    /** 收尾补间时长：够看出"在归位"，又短到不挡下一次手势。 */
+    private static final long SETTLE_MS = 120;
+
+    /**
+     * 停手之后把位置落到**最近的整行**，并且走 120ms 补间。
+     *
+     * <p>上一版是"朝运动方向取整"，靠 `mScrollDir` 判方向——那个字段跨手势不清零、初值 0
+     * 还落在 `+1` 那一支，抬手时可能朝**反方向**跳一行（2026-11-30 删掉该字段）。
+     * 一帧写死也不行：≤半行的位移在 8ms 内完成，看起来就是"顶/底闪一下"。
+     */
+    private void settleScrollPixels() {
+        if (mRenderer == null) return;
+        if (mFlinging) return;
+        final int spacing = mRenderer.mFontLineSpacing;
+        if (spacing <= 0) {
+            mScrollPixels = 0f;
+            invalidate();
+            return;
+        }
+        final int rowsInHistory = mEmulator == null ? 0 : mEmulator.getScreen().getActiveTranscriptRows();
+        final float maxDown = -rowsInHistory * (float) spacing;
+        final float cur = mTopRow * (float) spacing + mScrollPixels;
+        float target = Math.round(cur / spacing) * (float) spacing;
+        if (target > 0f) target = 0f;
+        if (target < maxDown) target = maxDown;
+        if (Math.abs(target - cur) < 0.5f) {
+            if (cur != target) {
+                mScrollSrc = "settle";
+                applyScrollPos(target);
+                invalidate();
+            }
+            return;
+        }
+        startSettleTween(cur, target);
+    }
+
+    /** 把像素位置线性（ease-out）补到 target。任何新的拖动/惯性都会让它退场。 */
+    private void startSettleTween(final float from, final float to) {
+        final int gen = ++mSettleGen;
+        final long t0 = System.nanoTime();
+        post(new Runnable() {
+            @Override
+            public void run() {
+                if (gen != mSettleGen || mFlinging) return;
+                float t = (System.nanoTime() - t0) / 1_000_000f / SETTLE_MS;
+                if (t > 1f) t = 1f;
+                final float e = 1f - (1f - t) * (1f - t);   // ease-out：快起慢收
+                mScrollSrc = "settle";
+                applyScrollPos(from + (to - from) * e);
+                invalidate();
+                if (t < 1f) {
+                    postOnAnimation(this);
+                } else {
+                    TermCap.dumpLog(getContext());
+                }
+            }
+        });
+    }
+
+    /**
+     * 把像素位置落到 (整行, 零头)。拖动 / 惯性 / 收尾补间三条路都从这里落地，
+     * 顺带记一行现场（旗标开着时）——`src` 是"谁改的"，这就是找位置瞬移时要的现场。
+     */
+    private void applyScrollPos(float pos) {
+        if (mRenderer == null) return;
+        final int spacing = mRenderer.mFontLineSpacing;
+        if (spacing <= 0) return;
         // floor，不是 Java 的截断：截断在负半轴给出负零头，那一档要往**上**多补一行；
         // floor 让零头恒在 [0, 行高)，缺的永远只有底部那一条。
         final int newTop = (int) Math.floor(pos / spacing);
@@ -1250,40 +1323,31 @@ public final class TerminalView extends View {
             setTopRow(newTop);
             if (newTop < -3) awakenScrollBars();
         }
-        invalidate();
+        if (TermCap.enabled(getContext())) {
+            final int rowsInHistory = mEmulator == null ? 0 : mEmulator.getScreen().getActiveTranscriptRows();
+            TermCap.log("  " + mScrollSrc + " t=" + mTopRow + " f=" + Math.round(mScrollPixels)
+                + " hist=" + rowsInHistory
+                + " max=" + (-rowsInHistory * spacing)
+                + " pos=" + Math.round(pos));
+        }
     }
 
-    /**
-     * 停手之后把零头归零：静止状态必须严格整行。
-     *
-     * <p>朝**运动方向**取整，绝不回退（He 2026-11-20 提的）：往新内容走就进到下一行，
-     * 把这一点零头走完；往历史走就退回本行——两者都是朝那个方向走。
-     * 早先"一律缓动回 0"在某个方向上就是往回退，主观上像撞了一下墙。
-     */
-    private void settleScrollPixels() {
-        if (mRenderer == null) return;
-        // 惯性期间不许掺和：两个写者抢 mScrollPixels，就是"隔一段撞墙"的来源。
-        if (mFlinging) return;
-        final int spacing = mRenderer.mFontLineSpacing;
-        if (spacing <= 0) {
-            mScrollPixels = 0f;
-            invalidate();
-            return;
+    /** 现场 HUD（旗标开着才画）：一帧一行，帧号 / 来源 / 位置。录屏停帧能直接读。 */
+    private void drawHud(Canvas canvas) {
+        if (!mHudInit) {
+            mHudPaint.setAntiAlias(true);
+            mHudPaint.setTypeface(Typeface.MONOSPACE);
+            mHudPaint.setTextSize(28f);
+            mHudInit = true;
         }
-        if (mScrollPixels <= 0f) {
-            // 已经整行。只清一下浮点毛刺，免得残下 1e-4 让画面永远差半个像素。
-            if (mScrollPixels != 0f) {
-                mScrollPixels = 0f;
-                invalidate();
-            }
-            return;
-        }
-        final int target = mScrollDir >= 0 ? mTopRow + 1 : mTopRow;
-        final int rowsInHistory = mEmulator == null ? 0 : mEmulator.getScreen().getActiveTranscriptRows();
-        final int clamped = Math.min(0, Math.max(-rowsInHistory, target));
-        mScrollPixels = 0f;
-        if (clamped != mTopRow) setTopRow(clamped);
-        invalidate();
+        final String text = "#" + (mHudFrame++) + " " + mScrollSrc
+            + " top=" + mTopRow + " f=" + Math.round(mScrollPixels);
+        final float w = mHudPaint.measureText(text);
+        mHudPaint.setStyle(Paint.Style.FILL);
+        mHudPaint.setColor(0xCC000000);
+        canvas.drawRect(0f, 0f, w + 16f, 40f, mHudPaint);
+        mHudPaint.setColor(0xFFFFD400);
+        canvas.drawText(text, 8f, 29f, mHudPaint);
     }
 
     /** Perform a scroll, either from dragging the screen or by scrolling a mouse wheel. */
@@ -1338,6 +1402,7 @@ public final class TerminalView extends View {
             // 代次 +1：已经 post 出去的惯性循环看到号码不对就退场。
             // 只把 mFlinging 置假是不够的——那条 runnable 每帧还在改位置。
             mFlingGeneration++;
+            mSettleGen++;          // 收尾补间也退场：手一按下去就归手指管
             mReleaseTracker.clear();
             // 新手势开始：上一次"长按变选择"的标记到这里作废（见 mSelectionGestureHeld）。
             mSelectionGestureHeld = false;
@@ -1355,6 +1420,7 @@ public final class TerminalView extends View {
             // 上面若点了惯性，startFling 已经把零头并进整行，这里等于空转；
             // 没点惯性就是"停手了"，把不足一行的部分缓回 0，静止状态严格整行。
             settleScrollPixels();
+            TermCap.dumpLog(getContext());
             mTouchSampleCount = 0;
         }
         return handled;
@@ -1881,15 +1947,17 @@ public final class TerminalView extends View {
 
             final int inset = mSideInsetPx;
             if (inset > 0) canvas.translate(inset, 0);
-            // sub-row：整块内容按 float 像素平移（亚像素也画）。零头恒在 [0, 行高)，
-            // 缺的只有底部那一条，多画一行必够。
+            // sub-row：整块内容按 float 像素平移（亚像素也画）。零头恒在 [0, 行高)。
             final float pixelShift = mScrollPixels;
             if (pixelShift != 0f) canvas.translate(0, -pixelShift);
-            // 补一行的口径（He 2026-11-30 亲自定）：**只在运动中补**（零头≠0）。
-            // 静止时哪怕往后滚过好几屏也不补——静止必须只有整行，最底下那一行半截的字
-            // 不该出现在视野里（我上一版改成"topRow<0 就补"，于是静止时底部永远吊着半行字）。
-            mRenderer.render(mEmulator, canvas, mTopRow, sel[0], sel[1], sel[2], sel[3],
-                pixelShift != 0f ? 1 : 0);
+            // 补几行：口径是 He 2026-11-30 定的 **只在运动中补**（零头≠0）；静止必须只有整行，
+            // 最底下那半截字不该出现在视野里。补多少由覆盖算出来：要盖满要
+            // A + (rows + extra) × 行高 ≥ H + 零头，A ≈ 22 是首行偏移。
+            // 本机 22 + 33×56 = 1870，零头 > 26 就盖不住了——裂缝 ≤30px，每过一行裂一次
+            // （12000px/s 时一行只要 4.7ms，等于每帧都在裂合）。所以运动中补两行；
+            // topRow==0 时只能补一行：外部行号最多到 +mRows。
+            final int extra = pixelShift == 0f ? 0 : (mTopRow <= -1 ? 2 : 1);
+            mRenderer.render(mEmulator, canvas, mTopRow, sel[0], sel[1], sel[2], sel[3], extra);
             // 复原后再画选择手柄和顶部羽化：羽化要钉在屏幕顶上，不能跟着内容走。
             if (pixelShift != 0f) canvas.translate(0, pixelShift);
 
@@ -1898,6 +1966,7 @@ public final class TerminalView extends View {
             if (inset > 0) canvas.translate(-inset, 0);
 
             drawTopVeil(canvas);
+            if (TermCap.enabled(getContext())) drawHud(canvas);
         }
     }
 
