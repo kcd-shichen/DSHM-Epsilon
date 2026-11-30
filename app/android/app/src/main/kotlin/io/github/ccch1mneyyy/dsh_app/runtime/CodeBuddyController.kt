@@ -138,8 +138,19 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
         }
         phase = "stopping"
         worker.execute {
+            val at = port
             stopBlocking()
-            phase = "stopped"
+            // A stop that leaves the port answering is not a stop. Say so rather
+            // than painting「已停止」over a live server (He, 2026-12-01).
+            if (probe(at) != null) {
+                phase = "error"
+                error = "still_running"
+                log("[app] the server still answers on 127.0.0.1:$at after stop")
+            } else {
+                phase = "stopped"
+                error = null
+                version = null
+            }
             done(status())
         }
     }

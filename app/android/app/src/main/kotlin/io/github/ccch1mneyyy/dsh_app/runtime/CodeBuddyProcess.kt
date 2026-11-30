@@ -69,16 +69,40 @@ class CodeBuddyProcess(
         }
     }
 
+    /**
+     * Stops the way [DshProcess] does: the guest's own pid gets the signal first,
+     * because PRoot itself exits only once its tracees are gone. `destroy()` alone
+     * leaves the server answering — the port stays open and the next start adopts
+     * a process nobody owns.
+     */
     @Synchronized
     fun stop() {
-        val running = process ?: return
         expectedExit = true
-        running.destroy()
-        // --kill-on-exit takes the guest children down with proot; give it a moment,
-        // then insist. A leftover server would keep the port and the next start fails.
-        if (!running.waitFor(6, java.util.concurrent.TimeUnit.SECONDS)) running.destroyForcibly()
+        val running = process
+        signalGuest()
+        if (running != null) {
+            if (!running.waitFor(6, java.util.concurrent.TimeUnit.SECONDS)) {
+                // PRoot ignored the exit and its tracee is gone (or unkillable).
+                running.destroyForcibly()
+                running.waitFor(3, java.util.concurrent.TimeUnit.SECONDS)
+            }
+        }
         process = null
         pidFile.delete()
+    }
+
+    /** SIGTERM to the pid the launch script wrote; a stale or foreign pid is left alone. */
+    private fun signalGuest(): Boolean {
+        val pid: Int = pidFile.takeIf { it.isFile }?.readText()?.trim()?.toIntOrNull() ?: return false
+        val cmdline = File("/proc/$pid/cmdline").takeIf { it.isFile }?.readText().orEmpty()
+        if (!cmdline.contains("codebuddy")) return false
+        return try {
+            Os.kill(pid, OsConstants.SIGTERM)
+            listener.onLog("[app] asked the server to stop (pid $pid)")
+            true
+        } catch (_: ErrnoException) {
+            false
+        }
     }
 
     /** A pid file left by a previous app process: only kill what still is codebuddy. */

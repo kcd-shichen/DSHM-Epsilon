@@ -8887,6 +8887,9 @@ class L10nZh extends L10n {
   String get codeBuddyExited => '它自己退出了，看日志';
 
   @override
+  String get codeBuddyStillRunning => '没停下来，服务还在应答';
+
+  @override
   String get featuresCordisSubtitle => '动态插件 · 引擎重启后清空';
 
   @override

@@ -3,5 +3,6 @@
   "codeBuddyStatusStarting": "Starting",
   "codeBuddyNotInstalled": "CodeBuddy isn't in the local runtime yet",
   "codeBuddyNoAnswer": "No answer within 40 seconds — see the logs",
-  "codeBuddyExited": "It exited on its own — see the logs"
+  "codeBuddyExited": "It exited on its own — see the logs",
+  "codeBuddyStillRunning": "It didn't stop — the server still answers"
 }

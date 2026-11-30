@@ -12,6 +12,7 @@ import 'launch/launch_state.dart';
 import 'mod/native_terminal.dart';
 import 'links/page_links.dart' show registerPageLink, tavernPageLink;
 import 'runtime/local_paths.dart';
+import 'state/local_engine_state.dart';
 import 'state/locale_state.dart';
 import 'ui/common/third_party_licenses.dart';
 import 'ui/fx/metal/metal_shader.dart';
@@ -34,6 +35,8 @@ Future<void> _startApp() async {
     LocalPaths.load(),
     // 终端外观（字号 / 光标形状 / 闪烁）要在第一帧之前就位，否则会先按默认值画一帧。
     NativeTerminal.loadAppearance(),
+    // 本机引擎的选择要跟语言一样，第一帧就是对的。
+    LocalEnginePreference.load(),
   ]);
   // MIT / OFL notices must ship with the APK, not just the sources.
   registerThirdPartyLicenses();

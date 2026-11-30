@@ -7,9 +7,14 @@
 // DSH answers the app's own protocol (`dsh web`, the 101 Remote endpoints).
 // CodeBuddy is a server the app does not own: it answers its own `/api/v1/*`
 // and serves its own web UI, so its half is one address and a page.
+//
+// The stored value is read once before the first frame ([LocalEnginePreference]),
+// the way the language and the launch theme are: a page that opened on the
+// default and corrected itself a frame later was a race with no upside.
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -32,20 +37,14 @@ enum LocalEngine {
 const String defaultCodeBuddyUrl = 'http://127.0.0.1:4599/';
 
 /// The chosen engine and everything the CodeBuddy half needs.
+@immutable
 class LocalEngineState {
-  const LocalEngineState({
-    this.engine = LocalEngine.dsh,
-    this.codeBuddyUrl = defaultCodeBuddyUrl,
-    this.loaded = false,
-  });
+  const LocalEngineState({this.engine = LocalEngine.dsh, this.codeBuddyUrl = defaultCodeBuddyUrl});
 
   final LocalEngine engine;
 
   /// The CodeBuddy address, trimmed; [defaultCodeBuddyUrl] when none was stored.
   final String codeBuddyUrl;
-
-  /// False until the stored choice is read back at launch.
-  final bool loaded;
 
   bool get codebuddy => engine == LocalEngine.codebuddy;
 
@@ -56,6 +55,50 @@ class LocalEngineState {
     if (parsed.scheme != 'http' && parsed.scheme != 'https') return null;
     return parsed.host.isEmpty ? null : parsed;
   }
+
+  @override
+  bool operator ==(Object other) =>
+      other is LocalEngineState && other.engine == engine && other.codeBuddyUrl == codeBuddyUrl;
+
+  @override
+  int get hashCode => Object.hash(engine, codeBuddyUrl);
+}
+
+/// The stored preference, read before the first frame and kept in step with
+/// every write. Reads here are synchronous on purpose: the engine page and the
+/// web entry need an answer on frame one, not after a plugin round-trip.
+abstract final class LocalEnginePreference {
+  static String? _engine;
+  static String? _url;
+
+  /// Called from `main` beside `AppLanguageController.load()`; a store that
+  /// cannot be read leaves the defaults in place.
+  static Future<void> load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _engine = prefs.getString(LocalEngineController.engineKey);
+      _url = prefs.getString(LocalEngineController.codeBuddyUrlKey);
+    } catch (_) {
+      // No store (tests, a broken platform channel): DSH's own engine.
+    }
+  }
+
+  static LocalEngine get engine => LocalEngine.values.asNameMap()[_engine] ?? LocalEngine.dsh;
+
+  static String get url {
+    final stored = _url?.trim();
+    return stored == null || stored.isEmpty ? defaultCodeBuddyUrl : stored;
+  }
+
+  static void rememberEngine(LocalEngine engine) => _engine = engine.name;
+
+  static void rememberUrl(String url) => _url = url.trim().isEmpty ? defaultCodeBuddyUrl : url.trim();
+
+  @visibleForTesting
+  static void resetForTest() {
+    _engine = null;
+    _url = null;
+  }
 }
 
 class LocalEngineController extends Notifier<LocalEngineState> {
@@ -63,47 +106,42 @@ class LocalEngineController extends Notifier<LocalEngineState> {
   static const codeBuddyUrlKey = 'codebuddy.url';
 
   @override
-  LocalEngineState build() {
-    unawaited(_load());
-    return const LocalEngineState();
-  }
+  LocalEngineState build() =>
+      LocalEngineState(engine: LocalEnginePreference.engine, codeBuddyUrl: LocalEnginePreference.url);
 
-  Future<void> _load() async {
-    var engine = LocalEngine.dsh;
-    var url = defaultCodeBuddyUrl;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      engine = LocalEngine.values.asNameMap()[prefs.getString(engineKey)] ?? LocalEngine.dsh;
-      final stored = prefs.getString(codeBuddyUrlKey)?.trim();
-      if (stored != null && stored.isNotEmpty) url = stored;
-    } catch (_) {
-      // No preferences backend (tests) or an unreadable store: DSH's own engine.
-    }
-    // A choice made while reading back wins over the stored one.
-    if (!state.loaded) state = LocalEngineState(engine: engine, codeBuddyUrl: url, loaded: true);
-  }
-
-  /// Switches which engine 本机 runs; the next launch opens with it.
-  Future<void> setEngine(LocalEngine engine) async {
-    state = LocalEngineState(engine: engine, codeBuddyUrl: state.codeBuddyUrl, loaded: true);
-    await _write(engineKey, engine.name);
+  /// Switches which engine 本机 runs. False when the store refused the write:
+  /// the state goes back to what it was, rather than showing a choice that
+  /// would be gone at the next launch.
+  Future<bool> setEngine(LocalEngine engine) async {
+    final before = state;
+    state = LocalEngineState(engine: engine, codeBuddyUrl: before.codeBuddyUrl);
+    LocalEnginePreference.rememberEngine(engine);
+    if (await _write(engineKey, engine.name)) return true;
+    state = before;
+    LocalEnginePreference.rememberEngine(before.engine);
+    return false;
   }
 
   /// Stores [url] for the next launch; blank goes back to the default.
-  Future<void> setCodeBuddyUrl(String url) async {
+  Future<bool> setCodeBuddyUrl(String url) async {
     final value = url.trim().isEmpty ? defaultCodeBuddyUrl : url.trim();
-    state = LocalEngineState(engine: state.engine, codeBuddyUrl: value, loaded: true);
-    await _write(codeBuddyUrlKey, value);
+    final before = state;
+    state = LocalEngineState(engine: before.engine, codeBuddyUrl: value);
+    LocalEnginePreference.rememberUrl(value);
+    if (await _write(codeBuddyUrlKey, value)) return true;
+    state = before;
+    LocalEnginePreference.rememberUrl(before.codeBuddyUrl);
+    return false;
   }
 
-  Future<void> _write(String key, String value) async {
+  Future<bool> _write(String key, String value) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(key, value);
-    } catch (_) {}
+      return await prefs.setString(key, value);
+    } catch (_) {
+      return false;
+    }
   }
 }
 
-final localEngineProvider = NotifierProvider<LocalEngineController, LocalEngineState>(
-  LocalEngineController.new,
-);
+final localEngineProvider = NotifierProvider<LocalEngineController, LocalEngineState>(LocalEngineController.new);

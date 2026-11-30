@@ -28,6 +28,7 @@ import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../web/local_web_screen.dart';
+import 'codebuddy_status_text.dart';
 import 'engine_status.dart';
 import 'engine_capabilities.dart';
 import 'linux_section.dart';
@@ -119,7 +120,7 @@ class EngineScreen extends ConsumerWidget {
           layoutBuilder: (current, previous) =>
               Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
           child: Text(
-            codebuddy ? _codeBuddyLine(l10n, cb) : engineDetail(status),
+            codebuddy ? codeBuddyLine(l10n, cb) : engineDetail(status),
             key: ValueKey(codebuddy ? 'cb-${cb.phase.name}-${cb.error ?? ''}' : engineDetail(status)),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -128,10 +129,12 @@ class EngineScreen extends ConsumerWidget {
         ),
         // Leading letters keep the figures whole (a bare number would be read
         // as "number + unit").
+        // Same two figures DSH shows, and the same source for the second one:
+        // the runtime image's Node, not a number scraped from the server.
         stats: codebuddy
             ? [
                 (cb.version == null ? '—' : 'v${cb.version}', 'CodeBuddy'),
-                ('${local.codeBuddyUri?.host ?? '—'}:${local.codeBuddyUri?.port ?? '—'}', 'Serve'),
+                (status.nodeVersion == null ? '—' : 'v${status.nodeVersion}', 'Node.js'),
               ]
             : [
                 (status.dshVersion == null ? '—' : 'v${status.dshVersion}', 'DSH'),
@@ -598,20 +601,6 @@ class _RelocationNote extends StatelessWidget {
   }
 }
 
-/// The one line under the engine's name while CodeBuddy is chosen.
-String _codeBuddyLine(L10n l10n, CodeBuddyStatus status) => switch (status.phase) {
-  CodeBuddyPhase.running => l10n.commonRunning,
-  CodeBuddyPhase.starting => l10n.codeBuddyStatusStarting,
-  CodeBuddyPhase.stopping => l10n.commonStopping,
-  CodeBuddyPhase.error => switch (status.error) {
-    'runtime_missing' => l10n.codeBuddyNotInstalled,
-    'no_answer' => l10n.codeBuddyNoAnswer,
-    'exited' => l10n.codeBuddyExited,
-    _ => l10n.phoneEngineErrorSeeLogs,
-  },
-  CodeBuddyPhase.stopped => l10n.codeBuddyStatusStopped,
-};
-
 StatusTone _codeBuddyTone(CodeBuddyPhase phase) => switch (phase) {
   CodeBuddyPhase.running => StatusTone.ok,
   CodeBuddyPhase.starting || CodeBuddyPhase.stopping => StatusTone.busy,
@@ -641,7 +630,7 @@ class _CodeBuddyBody extends ConsumerWidget {
       CodeBuddyPhase.running => l10n.commonRunning,
       CodeBuddyPhase.starting => l10n.codeBuddyStatusStarting,
       CodeBuddyPhase.stopping => l10n.commonStopping,
-      CodeBuddyPhase.error => _errorLine(l10n, status.error),
+      CodeBuddyPhase.error => codeBuddyErrorText(l10n, status.error),
       CodeBuddyPhase.stopped => l10n.codeBuddyStatusStopped,
     };
     return Column(
@@ -716,10 +705,5 @@ class _CodeBuddyBody extends ConsumerWidget {
     await _start(ref);
   }
 
-  static String _errorLine(L10n l10n, String? code) => switch (code) {
-    'runtime_missing' => l10n.codeBuddyNotInstalled,
-    'no_answer' => l10n.codeBuddyNoAnswer,
-    'exited' => l10n.codeBuddyExited,
-    _ => l10n.phoneEngineErrorSeeLogs,
-  };
 }
+

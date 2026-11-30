@@ -15,7 +15,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n.dart';
 import '../../runtime/runtime_state.dart';
+import '../../state/codebuddy_engine.dart';
 import '../../state/local_engine_state.dart';
 import '../settings/settings_widgets.dart';
 import '../theme/app_icons.dart';
@@ -45,7 +47,7 @@ class LocalEngineSection extends ConsumerWidget {
     // anyway — a stored choice lands one frame later.
     final state = ref.watch(localEngineProvider);
     final status = ref.watch(localRuntimeProvider.select((s) => s.status));
-    final chooser = ref.read(localEngineProvider.notifier);
+    final codebuddy = ref.watch(codeBuddyEngineProvider);
     IconData mark(LocalEngine engine) => state.engine == engine ? AppIcons.radioOn : AppIcons.radioOff;
     return SettingsSection(
       children: [
@@ -58,7 +60,7 @@ class LocalEngineSection extends ConsumerWidget {
             Uri.tryParse(status.baseUrl ?? '')?.authority,
           ),
           trailing: Icon(mark(LocalEngine.dsh), size: 24),
-          onTap: () => unawaited(chooser.setEngine(LocalEngine.dsh)),
+          onTap: () => unawaited(_choose(context, ref, LocalEngine.dsh)),
         ),
         // The first tap chooses CodeBuddy; a tap once it is chosen edits the
         // address, and the chevron says so. The subtitle always names the
@@ -67,16 +69,26 @@ class LocalEngineSection extends ConsumerWidget {
           key: const ValueKey('local-engine-codebuddy'),
           spot: Spots.localEngineCodeBuddy,
           title: LocalEngine.codebuddy.label,
-          subtitle: state.codeBuddyUrl,
+          // The same line DSH's row carries: `v… · host:port`, and no version
+          // before it has answered once.
+          subtitle: dshEngineSubtitle(codebuddy.version, state.codeBuddyUri?.authority),
           trailing: Icon(mark(LocalEngine.codebuddy), size: 24),
           chevron: state.codebuddy,
           onTap: () => unawaited(
             state.codebuddy
                 ? openCodeBuddyAddressSheet(context, ref)
-                : chooser.setEngine(LocalEngine.codebuddy),
+                : _choose(context, ref, LocalEngine.codebuddy),
           ),
         ),
       ],
     );
   }
+}
+
+/// A choice the store refused is said out loud: the row goes back, and a
+/// preference that would vanish at the next launch is not left looking saved.
+Future<void> _choose(BuildContext context, WidgetRef ref, LocalEngine engine) async {
+  final saved = await ref.read(localEngineProvider.notifier).setEngine(engine);
+  if (saved || !context.mounted) return;
+  ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l10n.commonSaveFailed)));
 }
