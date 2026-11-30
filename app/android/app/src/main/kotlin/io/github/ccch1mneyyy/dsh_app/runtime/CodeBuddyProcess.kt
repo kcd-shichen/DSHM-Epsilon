@@ -34,6 +34,27 @@ class CodeBuddyProcess(
         fun onExit(code: Int, expected: Boolean)
     }
 
+    companion object {
+        /**
+         * SIGTERM to the pid the launch script wrote. Works without a [CodeBuddyProcess]
+         * too: a server we adopted (it was already answering) never had one, and a
+         * failed stop that already dropped the handle must still be able to try again.
+         */
+        fun signalGuest(rootfs: File, log: (String) -> Unit): Boolean {
+            val file = File(rootfs, "tmp/codebuddy.pid")
+            val pid: Int = file.takeIf { it.isFile }?.readText()?.trim()?.toIntOrNull() ?: return false
+            val cmdline = File("/proc/$pid/cmdline").takeIf { it.isFile }?.readText().orEmpty()
+            if (!cmdline.contains("codebuddy")) return false
+            return try {
+                Os.kill(pid, OsConstants.SIGTERM)
+                log("[app] asked the server to stop (pid $pid)")
+                true
+            } catch (_: ErrnoException) {
+                false
+            }
+        }
+    }
+
     private val tmp = File(context.cacheDir, "proot-tmp").apply { mkdirs() }
     private val pidFile = File(rootfs, "tmp/codebuddy.pid")
 
@@ -91,19 +112,8 @@ class CodeBuddyProcess(
         pidFile.delete()
     }
 
-    /** SIGTERM to the pid the launch script wrote; a stale or foreign pid is left alone. */
-    private fun signalGuest(): Boolean {
-        val pid: Int = pidFile.takeIf { it.isFile }?.readText()?.trim()?.toIntOrNull() ?: return false
-        val cmdline = File("/proc/$pid/cmdline").takeIf { it.isFile }?.readText().orEmpty()
-        if (!cmdline.contains("codebuddy")) return false
-        return try {
-            Os.kill(pid, OsConstants.SIGTERM)
-            listener.onLog("[app] asked the server to stop (pid $pid)")
-            true
-        } catch (_: ErrnoException) {
-            false
-        }
-    }
+    private fun signalGuest(): Boolean =
+        signalGuest(rootfs) { listener.onLog(it) }
 
     /** A pid file left by a previous app process: only kill what still is codebuddy. */
     private fun killStray() {

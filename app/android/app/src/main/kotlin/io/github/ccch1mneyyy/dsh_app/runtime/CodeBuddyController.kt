@@ -140,8 +140,11 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
         worker.execute {
             val at = port
             stopBlocking()
-            // A stop that leaves the port answering is not a stop. Say so rather
-            // than painting「已停止」over a live server (He, 2026-12-01).
+            // The signal is asynchronous: give the process its six seconds before
+            // calling it a failure. A stop that leaves the port answering is not a
+            // stop — say so rather than painting「已停止」over a live server.
+            val deadline = System.currentTimeMillis() + 7_000
+            while (probe(at) != null && System.currentTimeMillis() < deadline) Thread.sleep(250)
             if (probe(at) != null) {
                 phase = "error"
                 error = "still_running"
@@ -157,7 +160,14 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
 
     private fun stopBlocking() {
         try {
-            process?.stop()
+            val running = process
+            if (running != null) {
+                running.stop()
+            } else {
+                // Adopted, or a previous stop already dropped the handle: the guest's
+                // own pid is the only handle left.
+                CodeBuddyProcess.signalGuest(rootfs) { log(it) }
+            }
         } catch (_: Throwable) {
         }
         process = null
