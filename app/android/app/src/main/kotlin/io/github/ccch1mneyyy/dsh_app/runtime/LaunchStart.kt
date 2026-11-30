@@ -16,19 +16,17 @@ import kotlin.concurrent.thread
  * then finds the engine starting and changes nothing.
  */
 object LaunchStart {
-    /** Flutter's shared_preferences store and its keys (app/lib/state/settings_state.dart). */
-    private const val FLUTTER_PREFS = "FlutterSharedPreferences"
+    /** Flutter's shared_preferences keys (app/lib/state/settings_state.dart). */
     private const val K_PHONE_STORAGE = "flutter.phone_storage"
     private const val K_VISUAL_REPLIES = "flutter.visual_replies"
-    /** Which engine 本机 runs (app/lib/state/local_engine_state.dart); "dsh" when never chosen. */
-    private const val K_ENGINE = "flutter.engine.local"
 
     @Volatile private var tried = false
 
     /**
-     * This process's own start of the engine: true once it asked for one, false when the rule said
-     * no (or it failed); null before it has decided. The launch screen reads it
-     * (launch/LaunchScreen.kt): a start under way is a cold start, worth covering.
+     * This process's own start of the engine: true once it asked for one; false when nothing
+     * starts from here — another engine is chosen, the rule said no, or it failed. Null before it
+     * has decided. The launch screen reads it (launch/LaunchScreen.kt): a start under way is a
+     * cold start, worth covering.
      */
     @Volatile var decided: Boolean? = null
         private set
@@ -56,11 +54,13 @@ object LaunchStart {
 
     private fun startIfAllowed(context: Context, profile: DeviceProfile) {
         try {
-            val prefs = context.getSharedPreferences(FLUTTER_PREFS, Context.MODE_PRIVATE)
-            // The early start boots DSH, so it only applies while DSH is the chosen engine.
-            // Choosing CodeBuddy is not "start DSH anyway": its start is the Dart side's
-            // (CodeBuddyController), a moment after this.
-            if (prefs.getString(K_ENGINE, "dsh") != "dsh") {
+            val prefs = EnginePreferences.store(context)
+            // This early start boots DSH's runtime — that is what the body below calls — so the
+            // engine is asked whether it has an early start at all, rather than this object
+            // listing the engines it is not. An engine started later, once Flutter is up
+            // (CodeBuddy), simply has no entry here.
+            val engine = LocalEngine.from(prefs.getString(EnginePreferences.ENGINE, null))
+            if (!engine.bootsWithFlutter) {
                 decided = false
                 return
             }

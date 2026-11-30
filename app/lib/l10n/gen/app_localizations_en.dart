@@ -8668,6 +8668,15 @@ class L10nEn extends L10n {
   String get engineFieldAddress => 'Address';
 
   @override
+  String get engineFieldPort => 'Port';
+
+  @override
+  String get enginePortNote => 'Tried first; a taken port moves up from there. Applies at the next engine start.';
+
+  @override
+  String get enginePortInvalid => 'A port between 1024 and 65535';
+
+  @override
   String get engineFieldToken => 'Token';
 
   @override

@@ -80,6 +80,45 @@ void main() {
     }
   });
 
+  test('本机 DSH serves where the chosen port says; anything unusable means automatic', () async {
+    final c = await _launch({LocalEngineController.dshPortKey: '3099'});
+    expect(c.read(localEngineProvider).dshPort, 3099);
+    expect(c.read(localEngineProvider).dshAuthority, '127.0.0.1:3099');
+
+    final plain = await _launch({});
+    expect(plain.read(localEngineProvider).dshPort, isNull);
+    expect(plain.read(localEngineProvider).dshAuthority, '127.0.0.1:3080');
+
+    for (final bad in ['', 'abc', '80', '65536', '-1']) {
+      final other = await _launch({LocalEngineController.dshPortKey: bad});
+      expect(other.read(localEngineProvider).dshPort, isNull, reason: bad);
+      expect(other.read(localEngineProvider).dshAuthority, '127.0.0.1:3080', reason: bad);
+    }
+  });
+
+  test('a saved port reaches the store and clears back to automatic', () async {
+    final c = await _launch({});
+    expect(await c.read(localEngineProvider.notifier).setDshPort(3100), isTrue);
+    expect(c.read(localEngineProvider).dshPort, 3100);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(LocalEngineController.dshPortKey), '3100');
+
+    expect(await c.read(localEngineProvider.notifier).setDshPort(null), isTrue);
+    expect(c.read(localEngineProvider).dshPort, isNull);
+    expect(prefs.getString(LocalEngineController.dshPortKey), '');
+    final next = await _launch({LocalEngineController.dshPortKey: ''});
+    expect(next.read(localEngineProvider).dshAuthority, '127.0.0.1:3080');
+  });
+
+  test('the port and the choice do not erase each other', () async {
+    final c = await _launch({});
+    await c.read(localEngineProvider.notifier).setDshPort(3099);
+    await c.read(localEngineProvider.notifier).setEngine(LocalEngine.codebuddy);
+    expect(c.read(localEngineProvider).dshPort, 3099);
+    await c.read(localEngineProvider.notifier).setCodeBuddyUrl('http://10.0.0.2:4599/');
+    expect(c.read(localEngineProvider).dshPort, 3099);
+  });
+
   test('an unknown stored engine falls back to DSH', () async {
     final c = await _launch({LocalEngineController.engineKey: 'openai'});
     expect(c.read(localEngineProvider).engine, LocalEngine.dsh);

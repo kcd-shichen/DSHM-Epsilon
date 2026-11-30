@@ -281,20 +281,37 @@ class SettingsSwitchTile extends StatelessWidget {
 /// Plain label/value row for read-only facts (about, diagnostics): the label
 /// where a plain row's title starts, the value ending 16 from the card edge.
 class InfoRow extends StatelessWidget {
-  const InfoRow({super.key, required this.label, required this.value, this.mono = false});
+  const InfoRow({
+    super.key,
+    required this.label,
+    required this.value,
+    this.mono = false,
+    this.onTap,
+  });
 
   final String label;
   final String value;
   final bool mono;
 
+  /// Opens an editor for [value]. A row that is only a fact leaves this null and
+  /// keeps the plain layout; the chevron appears only where there is something to
+  /// change, ending where [SettingsTile]'s own chevron ends.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return ConstrainedBox(
+    final editable = onTap != null;
+    final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: SettingsMetrics.rowHeight),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: SettingsMetrics.inset, vertical: 6),
+        padding: EdgeInsets.fromLTRB(
+          SettingsMetrics.inset,
+          6,
+          editable ? SettingsMetrics.trailingPad : SettingsMetrics.inset,
+          6,
+        ),
         child: Align(
           alignment: Alignment.centerLeft,
           child: Row(
@@ -312,10 +329,18 @@ class InfoRow extends StatelessWidget {
                       : AppType.tabular(theme.textTheme.bodyMedium!.copyWith(color: scheme.onSurfaceVariant)),
                 ),
               ),
+              if (editable) ...[const SizedBox(width: 4), const OverviewChevron()],
             ],
           ),
         ),
       ),
+    );
+    if (!editable) return row;
+    return InkWell(
+      onTap: onTap,
+      splashFactory: rowSplash(context),
+      highlightColor: scheme.onSurface.withValues(alpha: 0.05),
+      child: row,
     );
   }
 }

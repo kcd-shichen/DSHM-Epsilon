@@ -28,7 +28,9 @@ import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../web/local_web_screen.dart';
+import 'codebuddy_address_sheet.dart';
 import 'codebuddy_status_text.dart';
+import 'engine_port_sheet.dart';
 import 'engine_status.dart';
 import 'engine_capabilities.dart';
 import 'linux_section.dart';
@@ -37,6 +39,13 @@ import 'local_uninstall.dart';
 import 'reset_outcome.dart';
 import 'log_view.dart';
 import 'workspace_recovery_settings.dart';
+
+/// The row of engine actions and the distance it keeps to whatever follows it.
+///
+/// One constant for both engines' pages: the two rows say the same three things and
+/// sit above the same「启动」section, so the gap is a fact about the page, not about
+/// which engine is chosen (He 2026-12-01).
+const EdgeInsets _engineActionsPadding = EdgeInsets.fromLTRB(16, 0, 16, 24);
 
 /// `rN-dsh…-HASH` → `rN · HASH8`; anything else is shown as is.
 String shortRuntimeVersion(String? v) {
@@ -72,6 +81,18 @@ String engineDetail(RuntimeStatus status) => switch (status.phase) {
         : status.failure != null
         ? failureOneLiner(status.failure!)
         : humanizeRuntimeError(status.error) ?? appL10n.phoneEngineErrorSeeLogs,
+};
+
+/// The engine's state in one word, for 运行环境 — the sentence under the name above
+/// already says where it is running.
+String enginePhaseWord(L10n l10n, RuntimeStatus status) => switch (status.phase) {
+  RuntimePhase.running => l10n.commonRunning,
+  RuntimePhase.starting => l10n.phoneEngineStartingEllipsis,
+  RuntimePhase.stopping => l10n.commonStopping,
+  RuntimePhase.installed => l10n.commonStopped,
+  RuntimePhase.installing => l10n.phoneEngineInstallingRuntime,
+  RuntimePhase.notInstalled => l10n.phoneEngineRuntimeNotInstalled,
+  RuntimePhase.error => humanizeRuntimeError(status.error) ?? l10n.phoneEngineErrorSeeLogs,
 };
 
 /// The local engine: a status ring with the
@@ -149,7 +170,8 @@ class EngineScreen extends ConsumerWidget {
             if (!codebuddy) ...[
             if (!failureCard)
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                key: const ValueKey('engine-actions'),
+                padding: _engineActionsPadding,
                 child: EngineActions(phase: status.phase),
               ),
             // iOS gives each run a new Environment, so only HarmonyOS has this limit.
@@ -199,16 +221,31 @@ class EngineScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            // 运行环境 sits below 日志 and 更多 on both engines' pages (He 2026-12-01).
+            if (codebuddy) const _CodeBuddyRuntime(),
             if (!codebuddy) ...[
             // iOS runs what the virtual shell can't in Linux, installed here on demand.
             if (Theme.of(context).platform == TargetPlatform.iOS) const LinuxSection(),
+            // 运行环境: what this engine is doing, which version is installed and the
+            // address it serves on — the same three facts CodeBuddy's page states, in
+            // the same order, from each engine's own source (He 2026-12-01).
             SettingsSection(
               title: l10n.phoneEngineRuntime,
               children: [
+                InfoRow(label: l10n.commonStatus, value: enginePhaseWord(l10n, status)),
                 InfoRow(
                   label: l10n.commonVersion,
                   value: shortRuntimeVersion(status.installedVersion ?? status.bundledVersion),
                   mono: true,
+                ),
+                InfoRow(
+                  label: l10n.engineFieldAddress,
+                  // Running: where it actually answers. Stopped: where the next start will.
+                  value: status.phase == RuntimePhase.running
+                      ? (Uri.tryParse(status.baseUrl ?? '')?.authority ?? local.dshAuthority)
+                      : local.dshAuthority,
+                  mono: true,
+                  onTap: () => unawaited(openDshPortSheet(context, ref)),
                 ),
                 InfoRow(label: l10n.phoneEngineArchitecture, value: status.abi ?? '—', mono: true),
                 ...engineCapabilityRows(l10n, ref.watch(runtimeCapabilitiesProvider).value),
@@ -616,13 +653,6 @@ class _CodeBuddyBody extends ConsumerWidget {
     final logs = ref.watch(codeBuddyLogsProvider).value ?? const <String>[];
     final running = status.running;
     final down = status.phase == CodeBuddyPhase.stopped || status.phase == CodeBuddyPhase.error;
-    final phaseLine = switch (status.phase) {
-      CodeBuddyPhase.running => l10n.commonRunning,
-      CodeBuddyPhase.starting => l10n.phoneEngineStartingEllipsis,
-      CodeBuddyPhase.stopping => l10n.commonStopping,
-      CodeBuddyPhase.error => codeBuddyErrorText(l10n, status.error),
-      CodeBuddyPhase.stopped => l10n.commonStopped,
-    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -632,7 +662,8 @@ class _CodeBuddyBody extends ConsumerWidget {
             child: Text(l10n.codeBuddyNotInstalled, style: Theme.of(context).textTheme.bodySmall),
           ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          key: const ValueKey('engine-actions'),
+          padding: _engineActionsPadding,
           child: Row(
             children: [
               Expanded(
@@ -665,13 +696,6 @@ class _CodeBuddyBody extends ConsumerWidget {
           ),
         ),
         const EngineStartupSection(codebuddy: true),
-        SettingsSection(
-          children: [
-            InfoRow(label: l10n.commonStatus, value: phaseLine),
-            InfoRow(label: l10n.commonVersion, value: status.shownVersion == null ? '—' : 'v${status.shownVersion}', mono: true),
-            InfoRow(label: l10n.engineFieldAddress, value: '127.0.0.1:${status.port}', mono: true),
-          ],
-        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           child: TerminalCard(title: l10n.phoneEngineLogs, lines: logs, height: logHeight),
@@ -726,6 +750,38 @@ class EngineStartupSection extends ConsumerWidget {
         // iOS has no rescue profile of its own (SafeModeSettingsTiles is Android's and HarmonyOS's).
         if (!codebuddy && (guest || ref.watch(operatingSystemProvider) == 'ohos'))
           const SafeModeSettingsTiles(showAutoSwitch: false, icon: false),
+      ],
+    );
+  }
+}
+
+/// 运行环境 for CodeBuddy — the card DSH has, in the place DSH has it: after 日志 and
+/// 更多. Same three facts in the same order, each from this engine's own source.
+class _CodeBuddyRuntime extends ConsumerWidget {
+  const _CodeBuddyRuntime();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final status = ref.watch(codeBuddyEngineProvider);
+    final local = ref.watch(localEngineProvider);
+    return SettingsSection(
+      title: l10n.phoneEngineRuntime,
+      children: [
+        InfoRow(label: l10n.commonStatus, value: codeBuddyPhaseWord(l10n, status)),
+        InfoRow(
+          label: l10n.commonVersion,
+          value: status.shownVersion == null ? '—' : 'v${status.shownVersion}',
+          mono: true,
+        ),
+        InfoRow(
+          label: l10n.engineFieldAddress,
+          // The stored address is what this row edits, so it is shown whether or not
+          // something answers there; the live one is what the run reports (hero line).
+          value: local.codeBuddyUri?.authority ?? local.codeBuddyUrl,
+          mono: true,
+          onTap: () => unawaited(openCodeBuddyAddressSheet(context, ref)),
+        ),
       ],
     );
   }

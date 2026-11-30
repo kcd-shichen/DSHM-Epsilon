@@ -15,6 +15,16 @@ String codeBuddyLine(L10n l10n, CodeBuddyStatus status, {String? authority}) => 
   CodeBuddyPhase.stopped => l10n.commonStopped,
 };
 
+/// The phase in one word, for 运行环境 (`_CodeBuddyRuntime`): the sentence above the
+/// page already says where it is running.
+String codeBuddyPhaseWord(L10n l10n, CodeBuddyStatus status) => switch (status.phase) {
+  CodeBuddyPhase.running => l10n.commonRunning,
+  CodeBuddyPhase.starting => l10n.phoneEngineStartingEllipsis,
+  CodeBuddyPhase.stopping => l10n.commonStopping,
+  CodeBuddyPhase.error => codeBuddyErrorText(l10n, status.error),
+  CodeBuddyPhase.stopped => l10n.commonStopped,
+};
+
 /// Native codes to a sentence; anything unknown keeps the generic one.
 String codeBuddyErrorText(L10n l10n, String? code) => switch (code) {
   'runtime_missing' => l10n.codeBuddyNotInstalled,

@@ -15294,6 +15294,24 @@ abstract class L10n {
   /// **'地址'**
   String get engineFieldAddress;
 
+  /// No description provided for @engineFieldPort.
+  ///
+  /// In zh, this message translates to:
+  /// **'端口'**
+  String get engineFieldPort;
+
+  /// No description provided for @enginePortNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'先试这个端口；被占用就往上顺延。下次启动引擎时生效。'**
+  String get enginePortNote;
+
+  /// No description provided for @enginePortInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'端口要在 1024–65535 之间'**
+  String get enginePortInvalid;
+
   /// No description provided for @engineFieldToken.
   ///
   /// In zh, this message translates to:

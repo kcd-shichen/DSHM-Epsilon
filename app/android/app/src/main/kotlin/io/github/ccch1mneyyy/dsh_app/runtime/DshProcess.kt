@@ -84,7 +84,7 @@ class DshProcess(
      * [binds] are extra proot `-b host:guest` mounts, inserted before the guest command.
      * [safe] boots the rescue profile instead of `web` (see [SafeMode.profileArg]).
      */
-    fun start(guestEnv: Map<String, String>, binds: List<String> = emptyList(), safe: Boolean = false, phone: Boolean = false, directEngine: Boolean = false, directFailed: Boolean = false, searchOverlay: Boolean = false, authOverlay: Boolean = false, speechOverlay: Boolean = false, tawcEngine: Boolean = false, tawcFailed: Boolean = false, onLaunchMethod: ((Boolean) -> Unit)? = null) {
+    fun start(guestEnv: Map<String, String>, binds: List<String> = emptyList(), safe: Boolean = false, phone: Boolean = false, directEngine: Boolean = false, directFailed: Boolean = false, searchOverlay: Boolean = false, authOverlay: Boolean = false, speechOverlay: Boolean = false, tawcEngine: Boolean = false, tawcFailed: Boolean = false, preferredPort: Int = DEFAULT_PORT, onLaunchMethod: ((Boolean) -> Unit)? = null) {
         check(process == null) { "already started" }
         // tawcroot wins over Direct when both are on; like Direct it needs PRoot's fake hard links gone.
         val tawcWanted = tawcEngine && !safe
@@ -110,7 +110,7 @@ class DshProcess(
         val pidFile = File(rootfs, "tmp/dsh-web.pid")
         pidFile.delete() // also removes a stale/dangling symlink; never reuse a previous run's PID
         check(!java.nio.file.Files.exists(pidFile.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) { "cannot remove stale runtime pid file" }
-        port = pickPort()
+        port = pickPort(preferredPort)
         val tmp = File(context.cacheDir, "proot-tmp").apply { mkdirs() }
         if (cleanup.canPruneTemp) {
             val reclaimed = ProotTempFiles.prune(tmp) { pid -> processReader.uid(pid) == null }
@@ -520,8 +520,11 @@ class DshProcess(
             false
         }
 
-        fun pickPort(): Int {
-            for (candidate in DEFAULT_PORT..DEFAULT_PORT + 20) {
+        /** [preferred] is tried first（本机引擎 › 运行环境 › 地址）; an unusable or taken one only
+         *  costs the preference, never the start: the chain below is the one that always ran. */
+        fun pickPort(preferred: Int = DEFAULT_PORT): Int {
+            val first = if (preferred in 1024..65535) preferred else DEFAULT_PORT
+            for (candidate in first..first + 20) {
                 try {
                     ServerSocket(candidate, 1, InetAddress.getByName("127.0.0.1")).close()
                     return candidate

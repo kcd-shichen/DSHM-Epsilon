@@ -7,8 +7,9 @@
 //
 // Both rows are always here, each with its own spot in the settings index
 // (spots.dart): the index requires every row to exist in every state, so the
-// address is not a row of its own — the CodeBuddy row names it, and a tap on
-// the row once it is chosen edits it.
+// address is not a row of its own here. A tap on either row means the same thing
+// — choose this engine — and the address is edited where it is a fact about the
+// engine: 运行环境 › 地址 on that engine's page (He 2026-12-01).
 
 import 'dart:async';
 
@@ -21,7 +22,6 @@ import '../../state/codebuddy_engine.dart';
 import '../../state/local_engine_state.dart';
 import '../settings/settings_widgets.dart';
 import '../theme/app_icons.dart';
-import 'codebuddy_address_sheet.dart';
 
 /// `v0.2.2-rc.1 · 127.0.0.1:3080`, whichever halves are known; null for neither.
 ///
@@ -62,23 +62,21 @@ class LocalEngineSection extends ConsumerWidget {
           trailing: Icon(mark(LocalEngine.dsh), size: 24),
           onTap: () => unawaited(_choose(context, ref, LocalEngine.dsh)),
         ),
-        // The first tap chooses CodeBuddy; a tap once it is chosen edits the
-        // address, and the chevron says so. The subtitle always names the
-        // address that would be used.
+        // The same tap as the row above: choose this engine. Editing the address is
+        // not a meaning this row can carry — it lives in 运行环境 › 地址.
         SettingsTile(
           key: const ValueKey('local-engine-codebuddy'),
           spot: Spots.localEngineCodeBuddy,
           title: LocalEngine.codebuddy.label,
-          // The same line DSH's row carries: `v… · host:port`, and no version
-          // before it has answered once.
-          subtitle: dshEngineSubtitle(codebuddy.shownVersion, state.codeBuddyUri?.authority),
-          trailing: Icon(mark(LocalEngine.codebuddy), size: 24),
-          chevron: state.codebuddy,
-          onTap: () => unawaited(
-            state.codebuddy
-                ? openCodeBuddyAddressSheet(context, ref)
-                : _choose(context, ref, LocalEngine.codebuddy),
+          // The same line DSH's row carries: the installed version, and the address
+          // only while something answers there. A stored address is a preference,
+          // not evidence that anything is listening on it.
+          subtitle: dshEngineSubtitle(
+            codebuddy.shownVersion,
+            codebuddy.running ? state.codeBuddyUri?.authority : null,
           ),
+          trailing: Icon(mark(LocalEngine.codebuddy), size: 24),
+          onTap: () => unawaited(_choose(context, ref, LocalEngine.codebuddy)),
         ),
       ],
     );

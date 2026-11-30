@@ -8180,6 +8180,15 @@ class L10nZh extends L10n {
   String get engineFieldAddress => '地址';
 
   @override
+  String get engineFieldPort => '端口';
+
+  @override
+  String get enginePortNote => '先试这个端口；被占用就往上顺延。下次启动引擎时生效。';
+
+  @override
+  String get enginePortInvalid => '端口要在 1024–65535 之间';
+
+  @override
   String get engineFieldToken => '令牌';
 
   @override
