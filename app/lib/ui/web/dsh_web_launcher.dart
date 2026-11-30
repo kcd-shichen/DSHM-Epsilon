@@ -162,6 +162,19 @@ void openDshWeb(BuildContext context, WidgetRef ref, {DshWebTarget target = cons
       _relayWebRoute = route;
       Navigator.of(context).push(route);
       return;
+    // Its own page, with nothing of ours on it and nothing to land on: no
+    // DshWebTarget, because its UI has no bridge to receive one.
+    case CodeBuddyWeb(:final url):
+      page = WebViewPage(
+        url: url,
+        title: 'CodeBuddy',
+        subtitle: url.authority,
+        allowOpenExternal: true,
+        // Android suspends the page in the background and its socket drops.
+        reloadAfterBackground: const Duration(seconds: 60),
+        dshWeb: false,
+        phoneLayout: false,
+      );
     case NoDshWeb(:final reason):
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(reason)));
       return;
