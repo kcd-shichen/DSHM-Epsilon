@@ -9,6 +9,7 @@ import '../../runtime/runtime_state.dart';
 import '../../runtime/local_footprint.dart';
 import '../../state/android_features.dart';
 import '../../state/engine_control.dart';
+import '../../state/local_engine_state.dart';
 import '../../state/runtime_capabilities_state.dart';
 import '../../state/safe_mode_state.dart';
 import '../../state/settings_state.dart';
@@ -28,6 +29,7 @@ import '../web/local_web_screen.dart';
 import 'engine_status.dart';
 import 'engine_capabilities.dart';
 import 'linux_section.dart';
+import 'local_engine_section.dart';
 import 'local_uninstall.dart';
 import 'reset_outcome.dart';
 import 'log_view.dart';
@@ -81,6 +83,8 @@ class EngineScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final local = ref.watch(localEngineProvider);
+    final codebuddy = local.codebuddy;
     final state = ref.watch(localRuntimeProvider);
     final status = state.status;
     final guest = ref.watch(androidSystemFeaturesProvider);
@@ -96,37 +100,46 @@ class EngineScreen extends ConsumerWidget {
     return AppPage(
       title: l10n.phoneEngineTitle,
       actions: [
-        GlassIconButton(
-          icon: AppIcons.webApp,
-          tooltip: l10n.commonWeb,
-          onPressed: status.phase == RuntimePhase.running ? () => _push(context, const LocalWebScreen()) : null,
-        ),
+        // DSH's own web app; CodeBuddy has its own and is reached from 界面.
+        if (!codebuddy)
+          GlassIconButton(
+            icon: AppIcons.webApp,
+            tooltip: l10n.commonWeb,
+            onPressed: status.phase == RuntimePhase.running ? () => _push(context, const LocalWebScreen()) : null,
+          ),
       ],
       hero: PageHero(
         leading: EngineRing(tone: view.tone),
-        title: l10n.phoneEngineLocal,
+        title: codebuddy ? LocalEngine.codebuddy.label : l10n.phoneEngineLocal,
         subtitle: AnimatedSwitcher(
           duration: AppMotion.of(context, AppMotion.standard),
           layoutBuilder: (current, previous) =>
               Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
           child: Text(
-            engineDetail(status),
-            key: ValueKey(engineDetail(status)),
+            codebuddy ? local.codeBuddyUrl : engineDetail(status),
+            key: ValueKey(codebuddy ? local.codeBuddyUrl : engineDetail(status)),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: error ? TextStyle(color: colors.danger) : null,
+            style: !codebuddy && error ? TextStyle(color: colors.danger) : null,
           ),
         ),
         // Leading letters keep the figures whole (a bare number would be read
         // as "number + unit").
-        stats: [
-          (status.dshVersion == null ? '—' : 'v${status.dshVersion}', 'DSH'),
-          (status.nodeVersion == null ? '—' : 'v${status.nodeVersion}', 'Node.js'),
-        ],
+        stats: codebuddy
+            ? [
+                (local.codeBuddyUri?.host ?? '—', 'Host'),
+                (local.codeBuddyUri?.port.toString() ?? '—', 'Port'),
+              ]
+            : [
+                (status.dshVersion == null ? '—' : 'v${status.dshVersion}', 'DSH'),
+                (status.nodeVersion == null ? '—' : 'v${status.nodeVersion}', 'Node.js'),
+              ],
       ),
       slivers: [
         SliverList.list(
           children: [
+            const LocalEngineSection(),
+            if (!codebuddy) ...[
             if (!failureCard)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -168,6 +181,7 @@ class EngineScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+            ],
             // Their home is 设置; the way in from here keeps the name.
             SettingsSection(
               title: l10n.commonMore,
@@ -188,6 +202,7 @@ class EngineScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            if (!codebuddy) ...[
             // iOS runs what the virtual shell can't in Linux, installed here on demand.
             if (Theme.of(context).platform == TargetPlatform.iOS) const LinuxSection(),
             SettingsSection(
@@ -211,6 +226,7 @@ class EngineScreen extends ConsumerWidget {
                   LocalUninstallRow(enabled: !status.phase.isBusy),
                 ],
               ),
+            ],
           ],
         ),
       ],

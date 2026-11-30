@@ -185,6 +185,22 @@ class _WebHomeState extends ConsumerState<WebHome> {
         link: _link,
         onSession: _onSession,
       ),
+      // 本机 on CodeBuddy: its server's own page, with nothing of ours
+      // injected. A new address is a new page.
+      CodeBuddyWeb(:final url) => WebViewPage(
+        key: ValueKey(url.toString()),
+        url: url,
+        title: 'CodeBuddy',
+        subtitle: url.authority,
+        allowOpenExternal: true,
+        // Android suspends the page in the background and its socket drops.
+        reloadAfterBackground: const Duration(seconds: 60),
+        // Its own document is already a phone's; ours would only get in the way.
+        dshWeb: false,
+        phoneLayout: false,
+        leading: _handle,
+        root: true,
+      ),
       // A new Noise session (a reconnect): a new page and lease.
       RelayDshWeb(:final carrier, :final session) => RemoteWebPage(
         key: ObjectKey(session),

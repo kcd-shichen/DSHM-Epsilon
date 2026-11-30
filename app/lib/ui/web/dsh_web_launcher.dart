@@ -7,6 +7,7 @@ import '../../remote/ssh/ssh_link.dart';
 import '../../state/android_features.dart';
 import '../../state/connection_state.dart';
 import '../../state/hosts_state.dart';
+import '../../state/local_engine_state.dart';
 import '../../state/plugins_state.dart' show installedPluginsProvider;
 import '../../state/read_list_identity.dart';
 import '../../state/remote_web_state.dart';
@@ -26,6 +27,15 @@ sealed class DshWebAccess {
 /// stopped engine itself).
 final class LocalDshWeb extends DshWebAccess {
   const LocalDshWeb();
+}
+
+/// 本机 running CodeBuddy instead of DSH (`local_engine_state.dart`): that
+/// server's own web UI at [url]. The app does not own it and injects nothing
+/// into it — its document is already laid out for a phone, and its UI keeps
+/// its own place, so switching 界面 away and back lands where it was.
+final class CodeBuddyWeb extends DshWebAccess {
+  const CodeBuddyWeb(this.url);
+  final Uri url;
 }
 
 /// An SSH host: the remote `dsh web` through the app's local forward.
@@ -59,6 +69,13 @@ final dshWebAccessProvider = Provider.autoDispose<DshWebAccess>((ref) {
   final host = ref.watch(activeHostProvider);
   switch (host.kind) {
     case HostKind.local:
+      final local = ref.watch(localEngineProvider);
+      if (local.codebuddy) {
+        // An address that is not http(s) reads as "no web page here"; the
+        // engine page is where it is fixed.
+        final uri = local.codeBuddyUri;
+        return uri == null ? NoDshWeb(local.codeBuddyUrl) : CodeBuddyWeb(uri);
+      }
       return const LocalDshWeb();
     case HostKind.relay:
       final os = ref.watch(operatingSystemProvider);
