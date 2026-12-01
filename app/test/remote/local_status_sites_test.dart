@@ -23,10 +23,13 @@ void main() {
     expect(source, contains('cb.shownVersion'), reason: '版本行没问 CodeBuddy');
     expect(source, contains('codeBuddyErrorText(l10n'), reason: '错误行没问 CodeBuddy');
     expect(source, contains('codeBuddyUri'), reason: '地址行没问 CodeBuddy');
+    // 启动方式这一行两页都在，各问各的启动器：DSH 从 RuntimeStatus 读，CodeBuddy 从
+    // 自己的 `CodeBuddyProcess.launchDiagnostics` 读——不是不画，是报它自己那一种。
+    expect(source, contains('RuntimeLaunchFacts.ofStatus('), reason: 'DSH 那一路的源没了');
     expect(
       source,
-      contains('if (!codebuddy) RuntimeLaunchFacts(status: status)'),
-      reason: '启动方式是 DSH 启动器的观察，CodeBuddy 下不该画',
+      contains('currentMode: cb.executionMode'),
+      reason: 'CodeBuddy 没有报自己的启动方式',
     );
 
     // 共用的行：`codebuddy --serve` 与 `dsh web` 在同一个 guest，说这是那个 rootfs。

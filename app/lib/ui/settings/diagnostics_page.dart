@@ -142,10 +142,17 @@ class DiagnosticsPage extends ConsumerWidget {
               value: shortRuntimeVersion(status.installedVersion),
               mono: true,
             ),
-            // 启动方式 / 上次选择 / 失败原因是 DSH 启动器写下的观察
-            // （`DshProcess.launchDiagnostics` → `currentExecutionMode` 等）。CodeBuddy 由
-            // `CodeBuddyProcess` 拉起，不写这几个字段——没有源，就不画，不拿 DSH 的顶上去。
-            if (!codebuddy) RuntimeLaunchFacts(status: status),
+            // 启动方式是「启动它的那个人」写下的观察：DSH 由 `DshProcess.launchDiagnostics`
+            // 写，CodeBuddy 由 `CodeBuddyProcess` 写。同一行，各取各的源——CodeBuddy 走的是
+            // manifest 的 PRoot 模板，所以它报的是它自己的那一种，不是 DSH 的。
+            if (codebuddy)
+              RuntimeLaunchFacts(
+                currentMode: cb.executionMode,
+                selectedMode: cb.launchSelectedMode,
+                failureReason: cb.launchFailureReason,
+              )
+            else
+              RuntimeLaunchFacts.ofStatus(status),
             if (codebuddy)
               InfoRow(label: local.engine.label, value: cb.shownVersion ?? '—', mono: true)
             else
@@ -449,8 +456,30 @@ class _SystemImeDiagnosticsSectionState extends ConsumerState<SystemImeDiagnosti
 /// The engine process as the native side observes it (never the saved
 /// preference), then the latest launch attempt, kept after it exits.
 class RuntimeLaunchFacts extends StatelessWidget {
-  const RuntimeLaunchFacts({super.key, required this.status});
-  final RuntimeStatus status;
+  const RuntimeLaunchFacts({
+    super.key,
+    required this.currentMode,
+    required this.selectedMode,
+    this.fallbackReason,
+    this.failureReason,
+  });
+
+  /// DSH's reading: the launcher's own observation of the running `dsh web`.
+  factory RuntimeLaunchFacts.ofStatus(RuntimeStatus status, {Key? key}) => RuntimeLaunchFacts(
+    key: key,
+    currentMode: status.currentExecutionMode,
+    selectedMode: status.launchSelectedMode,
+    fallbackReason: status.directEngineFallbackReason,
+    failureReason: status.launchFailureReason,
+  );
+
+  /// How the engine was started (`proot` / `direct` / `tawcroot`), null when nothing
+  /// of ours runs. Each engine answers from its own launch: this row is the same row
+  /// on both pages, and the source is whichever launcher started that engine.
+  final String? currentMode;
+  final String? selectedMode;
+  final String? fallbackReason;
+  final String? failureReason;
 
   @override
   Widget build(BuildContext context) {
@@ -469,15 +498,15 @@ class RuntimeLaunchFacts extends StatelessWidget {
       children: [
         InfoRow(
           label: l10n.phoneActualLaunchMode,
-          value: switch (status.currentExecutionMode) {
+          value: switch (currentMode) {
             final String mode => method(mode),
             null => l10n.phoneLaunchNotObserved,
           },
         ),
         // A live process is that launch: the attempt only adds news once it ended.
-        if (status.launchSelectedMode case final selected? when status.currentExecutionMode == null)
+        if (selectedMode case final selected? when currentMode == null)
           InfoRow(label: l10n.phoneLastLaunchSelection, value: method(selected)),
-        if (status.directEngineFallbackReason case final reason?)
+        if (fallbackReason case final reason?)
           InfoRow(
             label: l10n.phoneDirectRejectedReason,
             value: switch (reason) {
@@ -492,7 +521,7 @@ class RuntimeLaunchFacts extends StatelessWidget {
               _ => reason,
             },
           ),
-        if (status.launchFailureReason case final reason?)
+        if (failureReason case final reason?)
           InfoRow(
             label: l10n.phoneLaunchFailureReason,
             value: reason == 'startFailed'

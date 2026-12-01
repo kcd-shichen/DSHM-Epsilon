@@ -14,6 +14,26 @@ class RuntimeProcessOwnershipTest {
         synchronized(owner) { assertEquals(mapOf(10 to "100"), owner.known) }
     }
 
+    @Test fun theOtherEnginesProcessIsNotOursToReap() {
+        val root = "/owned/root"
+        fun record(pid: Int, engine: String?) =
+            RuntimeProcessRecord(pid, 1, "100", listOf("--rootfs=$root"), root, root, engine)
+        val records = listOf(
+            record(10, DshProcess.ENGINE),
+            record(11, CodeBuddyProcess.ENGINE),
+            // Launched before the marker existed: still ours, as it always was.
+            record(12, null),
+        )
+        assertEquals(
+            listOf(10, 12),
+            RuntimeProcessOwnership.owned(records, setOf(root), 99, engine = DshProcess.ENGINE).map { it.pid },
+        )
+        assertEquals(
+            listOf(10, 12),
+            RuntimeProcessOwnership.owned(records, setOf(root), 99).map { it.pid },
+        )
+    }
+
     private class Reader : RuntimeProcessReader {
         val rows = mutableMapOf(10 to 101, 20 to 101)
         val denied = mutableSetOf<String>()

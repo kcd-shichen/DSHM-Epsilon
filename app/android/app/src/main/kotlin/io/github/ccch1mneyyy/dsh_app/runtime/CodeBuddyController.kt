@@ -59,6 +59,9 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
     @Volatile private var error: String? = null
     @Volatile private var process: CodeBuddyProcess? = null
 
+    /** The last launch attempt, kept after its process exits — the same retention DSH has. */
+    @Volatile private var lastLaunch: LaunchDiagnostics? = null
+
     private val rootfs = File(File(app.filesDir, "runtime"), "rootfs")
 
     /** The same lines the log card shows, on disk: a stop that goes wrong must be
@@ -99,6 +102,11 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
         "installedVersion" to installedVersion(),
         "error" to error,
         "installed" to installed(),
+        // How this engine was launched, from the same observation DSH reports:
+        // null while nothing of ours runs, which the page reads as「未运行」.
+        "currentExecutionMode" to process?.executionMode,
+        "launchSelectedMode" to lastLaunch?.selectedMode,
+        "launchFailureReason" to lastLaunch?.failureReason,
     )
 
     /**
@@ -159,6 +167,7 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
                 val manifest = RuntimeManifest.load(app)
                 val launched = CodeBuddyProcess(app, manifest, rootfs, chosen, this)
                 process = launched
+                lastLaunch = launched.launchDiagnostics
                 launched.start()
                 val deadline = System.currentTimeMillis() + READY_TIMEOUT_MS
                 while (System.currentTimeMillis() < deadline) {
@@ -203,6 +212,8 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
             // ask it to exit, wait for PRoot, then insist. No HTTP probe — a page
             // that still renders is not evidence: its service worker can serve a
             // cached shell with the server long gone (He 2026-12-01).
+            // Ours to end: the waiter must not report this exit as a failure.
+            process?.expectExit()
             val pids = ownedServerPids().toMutableSet()
             // The launcher's own pid is a second handle on the same process: `/proc`
             // visibility differs across OEMs, and this one is written by the guest.

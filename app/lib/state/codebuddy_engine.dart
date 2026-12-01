@@ -25,6 +25,9 @@ class CodeBuddyStatus {
     this.installedVersion,
     this.error,
     this.installed = true,
+    this.executionMode,
+    this.launchSelectedMode,
+    this.launchFailureReason,
   });
 
   final CodeBuddyPhase phase;
@@ -46,6 +49,17 @@ class CodeBuddyStatus {
   /// False when the runtime image has no CLI (nothing to start).
   final bool installed;
 
+  /// How this engine was launched while it runs — `proot` / `direct` / `tawcroot`,
+  /// reported by the launch itself the way DSH's half does
+  /// (`DshProcess.launchDiagnostics`). Null when nothing of ours is running.
+  final String? executionMode;
+
+  /// What the last attempt chose, kept after it ended: 「上次启动方式」.
+  final String? launchSelectedMode;
+
+  /// `exit:N` / `startFailed` when that attempt failed, so the same row can say it.
+  final String? launchFailureReason;
+
   bool get running => phase == CodeBuddyPhase.running;
   bool get busy => phase == CodeBuddyPhase.starting || phase == CodeBuddyPhase.stopping;
 
@@ -56,6 +70,9 @@ class CodeBuddyStatus {
     String? installedVersion,
     String? error,
     bool? installed,
+    String? executionMode,
+    String? launchSelectedMode,
+    String? launchFailureReason,
     bool clearError = false,
     bool clearVersion = false,
   }) => CodeBuddyStatus(
@@ -65,6 +82,9 @@ class CodeBuddyStatus {
     installedVersion: installedVersion ?? this.installedVersion,
     error: clearError ? null : (error ?? this.error),
     installed: installed ?? this.installed,
+    executionMode: executionMode ?? this.executionMode,
+    launchSelectedMode: launchSelectedMode ?? this.launchSelectedMode,
+    launchFailureReason: launchFailureReason ?? this.launchFailureReason,
   );
 
   /// Tolerant of a missing or half-filled map: the page must render even when
@@ -85,6 +105,9 @@ class CodeBuddyStatus {
       installedVersion: _text(raw['installedVersion']),
       error: _text(raw['error']),
       installed: raw['installed'] is bool ? raw['installed'] as bool : true,
+      executionMode: _text(raw['currentExecutionMode']),
+      launchSelectedMode: _text(raw['launchSelectedMode']),
+      launchFailureReason: _text(raw['launchFailureReason']),
     );
   }
 
@@ -103,10 +126,13 @@ class CodeBuddyStatus {
       other.version == version &&
       other.installedVersion == installedVersion &&
       other.error == error &&
-      other.installed == installed;
+      other.installed == installed &&
+      other.executionMode == executionMode &&
+      other.launchSelectedMode == launchSelectedMode &&
+      other.launchFailureReason == launchFailureReason;
 
   @override
-  int get hashCode => Object.hash(phase, port, version, installedVersion, error, installed);
+  int get hashCode => Object.hash(phase, port, version, installedVersion, error, installed, executionMode);
 }
 
 class CodeBuddyEngine extends Notifier<CodeBuddyStatus> {

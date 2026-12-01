@@ -8,6 +8,8 @@ data class RuntimeProcessRecord(
     val argv: List<String>,
     val marker: String?,
     val cwd: String?,
+    /** Which engine launched it (`DSH_GO_RUNTIME_ENGINE`); null for a launch from before that marker. */
+    val engine: String? = null,
 ) {
     val proot: Boolean get() = argv.firstOrNull()?.substringAfterLast('/') in setOf("libproot.so", "proot")
 }
@@ -83,17 +85,26 @@ object RuntimeProcessOwnership {
             if (identity == null) { uncertain += pid; continue }
             fun field(read: () -> String): String? = try { read() } catch (_: Exception) { uncertain += pid; null }
             val command = field { reader.command(pid) }?.split('\u0000')?.filter { it.isNotEmpty() }.orEmpty()
-            val marker = field { reader.environment(pid) }?.split('\u0000')
-                ?.firstOrNull { it.startsWith("DSH_GO_RUNTIME_ROOT=") }?.substringAfter('=')
+            val environ = field { reader.environment(pid) }?.split('\u0000').orEmpty()
+            fun variable(name: String): String? = environ.firstOrNull { it.startsWith("$name=") }?.substringAfter('=')
+            val marker = variable("DSH_GO_RUNTIME_ROOT")
+            // Two engines live in one root, so the root cannot say whose process this is.
+            val engine = variable("DSH_GO_RUNTIME_ENGINE")
             val cwd = field { reader.cwd(pid) }
-            records += RuntimeProcessRecord(pid, identity.first, identity.second, command, marker, cwd)
+            records += RuntimeProcessRecord(pid, identity.first, identity.second, command, marker, cwd, engine)
         }
         return RuntimeProcessSnapshot(records, uncertain, retired, enumeration.isFailure)
     }
 
-    fun owned(records: List<RuntimeProcessRecord>, roots: Set<String>, appPid: Int, known: Map<Int, String> = emptyMap()): List<RuntimeProcessRecord> {
+    /**
+     * Processes belonging to [engine]'s run of that root. A record launched by the other
+     * engine is not ours to reap: stopping DSH used to take `codebuddy --serve` with it,
+     * because both answer to the same root (He 2026-12-02). A record with no engine marker
+     * was launched before that marker existed and stays ours, as it always was.
+     */
+    fun owned(records: List<RuntimeProcessRecord>, roots: Set<String>, appPid: Int, known: Map<Int, String> = emptyMap(), engine: String? = null): List<RuntimeProcessRecord> {
         val owned = records.filter { record ->
-            record.pid != appPid && (known[record.pid] == record.started || roots.any { root ->
+            record.pid != appPid && (record.engine == null || record.engine == engine) && (known[record.pid] == record.started || roots.any { root ->
                 record.marker == root || within(record.cwd, root) || record.argv.any { arg ->
                     within(arg, root) || arg == "--rootfs=$root" || arg.startsWith("$root:") ||
                         arg.split(':').any { within(it, root) }

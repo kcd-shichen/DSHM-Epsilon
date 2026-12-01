@@ -35,6 +35,9 @@ class CodeBuddyProcess(
     }
 
     companion object {
+        /** This half's name in `DSH_GO_RUNTIME_ENGINE`; DSH writes its own. */
+        const val ENGINE = "codebuddy"
+
         private fun pidFileIn(rootfs: File) = File(rootfs, "tmp/codebuddy.pid")
 
         /** Only after the server is known to be down: a stale pid is worse than none. */
@@ -48,6 +51,11 @@ class CodeBuddyProcess(
 
     @Volatile private var process: Process? = null
     @Volatile private var expectedExit = false
+
+    /** The launch this run used, in the shape DSH reports its own (see [LaunchDiagnostics]). */
+    val launchDiagnostics = LaunchDiagnostics()
+    val executionMode: String? get() = launchDiagnostics.currentMode(alive)
+    val alive: Boolean get() = process?.isAlive == true
 
     /** Spawns the server. Readiness is polled by the controller. */
     @Synchronized
@@ -66,7 +74,14 @@ class CodeBuddyProcess(
         env["ANDROID_DATA"] = System.getenv("ANDROID_DATA") ?: "/data"
         env["PROOT_TMP_DIR"] = tmp.absolutePath
         manifest.launchEnv.forEach { (k, v) -> env[k] = expand(v) }
+        // Same two facts DSH writes into its guest: the root it runs in, and whose process
+        // this is. Without the second, DSH's cleanup reaped this engine too.
+        env["DSH_GO_RUNTIME_ROOT"] = rootfs.canonicalPath
+        env["DSH_GO_RUNTIME_ENGINE"] = ENGINE
+        // The template head is the PRoot line: this half never takes Direct or Tawcroot.
+        launchDiagnostics.selected("proot", null)
         val started = builder.start()
+        launchDiagnostics.spawned()
         process = started
         expectedExit = false
         listener.onLog("[app] launching codebuddy --serve on 127.0.0.1:$port")
@@ -74,6 +89,7 @@ class CodeBuddyProcess(
         thread(name = "cb-wait", isDaemon = true) {
             val code = try { started.waitFor() } catch (_: InterruptedException) { -1 }
             synchronized(this) { if (process === started) process = null }
+            if (!expectedExit) launchDiagnostics.failed("exit:$code")
             listener.onExit(code, expectedExit)
         }
     }
@@ -84,6 +100,9 @@ class CodeBuddyProcess(
     } catch (_: InterruptedException) {
         false
     }
+
+    /** The stop was ours: an exit after this is not a failure to report. */
+    fun expectExit() { expectedExit = true }
 
     fun force() {
         process?.destroyForcibly()

@@ -131,7 +131,9 @@ class DshProcess(
         val launchArgv = DirectLaunch.prootArguments(rootfs, manifest.launchArgv, direct)
         val allBinds = binds.filterNot { expand(it) == sameBind }.distinct()
         // PRoot's Node resolves through glibc, which fails A with a refused AAAA (#152): add Direct's resolver.
-        val effectiveGuestEnv = guestEnv + ("DSH_GO_RUNTIME_ROOT" to rootfs.canonicalPath) +
+        // The engine's own name travels into the guest with the root: cleanup reaps this
+        // engine's processes only (the CodeBuddy half marks itself `codebuddy`).
+        val effectiveGuestEnv = guestEnv + ("DSH_GO_RUNTIME_ROOT" to rootfs.canonicalPath) + ("DSH_GO_RUNTIME_ENGINE" to ENGINE) +
             listOfNotNull(if (direct) null else "NODE_OPTIONS" to DirectLaunch.prootNodeOptions(guestEnv["NODE_OPTIONS"]))
         var guestEnvPlaced = false
         check(manifest.launchArgv.isNotEmpty()) { "runtime manifest has no launch.argv" }
@@ -376,7 +378,7 @@ class DshProcess(
         return try {
             val pid = File(rootfs, "tmp/dsh-web.pid").takeIf { it.isFile }?.readText()?.trim()?.toIntOrNull() ?: return null
             val records = processSnapshot().records
-            val owned = RuntimeProcessOwnership.owned(records, setOf(rootfs.absolutePath, rootfs.canonicalPath), AndroidProcess.myPid())
+            val owned = RuntimeProcessOwnership.owned(records, setOf(rootfs.absolutePath, rootfs.canonicalPath), AndroidProcess.myPid(), engine = ENGINE)
             owned.forEach { cleanupKnown[it.pid] = it.started }
             val record = owned.firstOrNull { it.pid == pid } ?: return null
             if (record.argv.any { it.contains("/opt/node") || it.contains("dsh") }) record else null
@@ -476,7 +478,7 @@ class DshProcess(
             // Only captured identities supplement the current /proc enumeration.
             val snapshot = processSnapshot(cleanupKnown.keys)
             remember(snapshot)
-            val owned = RuntimeProcessOwnership.owned(snapshot.records, roots, myPid, cleanupKnown)
+            val owned = RuntimeProcessOwnership.owned(snapshot.records, roots, myPid, cleanupKnown, engine = ENGINE)
             owned.forEach { cleanupKnown[it.pid] = it.started }
             val ownedRemaining = owned.isNotEmpty() || cleanupKnown.isNotEmpty()
             if (!ownedRemaining && snapshot.observed) {
@@ -506,6 +508,8 @@ class DshProcess(
     }
 
     companion object {
+        /** This half's name in `DSH_GO_RUNTIME_ENGINE`; the CodeBuddy half writes its own. */
+        const val ENGINE = "dsh"
         const val DEFAULT_PORT = 3080
         const val GUEST_ENV = "{GUEST_ENV}"
         // Bootstrap budget (not a device measurement); token-to-port retains its own 90 seconds.
