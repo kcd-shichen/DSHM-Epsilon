@@ -19,6 +19,9 @@ import kotlin.concurrent.thread
  * swaps only the script. That way both engines see the same rootfs, mounts and
  * environment, and a runtime upgrade moves them together.
  *
+ * How that command is executed — PRoot, or tawcroot when 本机引擎 › 诊断 › 开发者选项 选它 —
+ * is not this class's decision: [GuestProcess] answers it for every engine in this rootfs.
+ *
  * No token and no socket handshake: readiness is the server answering
  * `/api/v1/info` (see [CodeBuddyController]).
  */
@@ -27,6 +30,8 @@ class CodeBuddyProcess(
     private val manifest: RuntimeManifest,
     private val rootfs: File,
     private val port: Int,
+    /** 本机引擎's stored launch method — the container's option, read by its owner. */
+    private val tawc: DirectLaunch.Preference,
     private val listener: Listener,
 ) {
     interface Listener {
@@ -37,6 +42,9 @@ class CodeBuddyProcess(
     companion object {
         /** This half's name in `DSH_GO_RUNTIME_ENGINE`; DSH writes its own. */
         const val ENGINE = "codebuddy"
+
+        /** The manifest's guest-environment placeholder; its assignments go into the command line. */
+        const val GUEST_ENV = "{GUEST_ENV}"
 
         private fun pidFileIn(rootfs: File) = File(rootfs, "tmp/codebuddy.pid")
 
@@ -52,6 +60,17 @@ class CodeBuddyProcess(
     @Volatile private var process: Process? = null
     @Volatile private var expectedExit = false
 
+    /** How this container runs a command — shared with the DSH half, decided in one place. */
+    private val guest by lazy {
+        GuestProcess(
+            context,
+            manifest,
+            rootfs,
+            { line -> listener.onLog(line) },
+            { busy -> if (busy) listener.onLog("[app] tidying PRoot's fake hard links before this launch") },
+        )
+    }
+
     /** The launch this run used, in the shape DSH reports its own (see [LaunchDiagnostics]). */
     val launchDiagnostics = LaunchDiagnostics()
     val executionMode: String? get() = launchDiagnostics.currentMode(alive)
@@ -63,23 +82,42 @@ class CodeBuddyProcess(
         check(process == null) { "already running" }
         killStray()
         pidFile.delete()
-        val builder = ProcessBuilder(argv()).directory(context.filesDir).redirectErrorStream(true)
+        // Which method this start gets is the container's question, not this engine's:
+        // the same `GuestProcess.choose` the DSH half calls, reading the same stored option.
+        // `tidyAllowed` is the one thing this half must answer itself — whether the tree is
+        // free to rewrite (the other engine may be running in it).
+        val mode = guest.choose(
+            tawcEngine = tawc.saved == true,
+            tawcFailed = tawc.failed,
+            directEngine = false,
+            directFailed = false,
+            safe = false,
+            binds = emptyList(),
+            tidyAllowed = !guest.busy(),
+        )
+        val prootArgv = argv()
+        val mapped = if (mode.tawc) guest.tawcPlan(prootArgv, hostEnvironment()) else null
+        val plan = mapped?.plan
+        // Switching the tree back to PRoot means rewriting it: not while the other engine runs.
+        if (plan == null && TawcrootLinks.pending(rootfs)) {
+            check(!guest.busy()) { "the other engine is running; stop it before switching this tree back to PRoot" }
+            guest.untangle()
+        }
+        val method = if (plan != null) "tawcroot" else "proot"
+        launchDiagnostics.selected(method, if (plan != null) null else (mapped?.reason ?: mode.fallbackReason))
+        val builder = ProcessBuilder(prootArgv).directory(context.filesDir).redirectErrorStream(true)
         val env = builder.environment()
         env.clear()
-        // PRoot itself is an Android binary: it needs the system linker paths.
-        env["PATH"] = "/system/bin:/system/xbin"
-        env["HOME"] = context.filesDir.absolutePath
-        env["TMPDIR"] = tmp.absolutePath
-        env["ANDROID_ROOT"] = System.getenv("ANDROID_ROOT") ?: "/system"
-        env["ANDROID_DATA"] = System.getenv("ANDROID_DATA") ?: "/data"
-        env["PROOT_TMP_DIR"] = tmp.absolutePath
-        manifest.launchEnv.forEach { (k, v) -> env[k] = expand(v) }
-        // Same two facts DSH writes into its guest: the root it runs in, and whose process
-        // this is. Without the second, DSH's cleanup reaped this engine too.
-        env["DSH_GO_RUNTIME_ROOT"] = rootfs.canonicalPath
-        env["DSH_GO_RUNTIME_ENGINE"] = ENGINE
-        // The template head is the PRoot line: this half never takes Direct or Tawcroot.
-        launchDiagnostics.selected("proot", null)
+        env.putAll(hostEnvironment())
+        if (plan != null) {
+            // tawcroot runs the same guest command through its own loader: its argv, cwd and
+            // host environment replace PRoot's.
+            TawcrootLaunch.writeDevView(plan.devView)
+            builder.command(plan.argv).directory(File(plan.cwd))
+            env.clear()
+            env.putAll(plan.environment)
+        }
+        listener.onLog("[app] launch method: $method")
         val started = builder.start()
         launchDiagnostics.spawned()
         process = started
@@ -123,14 +161,33 @@ class CodeBuddyProcess(
         pidFile.delete()
     }
 
+    /** PRoot itself is an Android binary: it needs the system linker paths. */
+    private fun hostEnvironment(): Map<String, String> = linkedMapOf<String, String>().apply {
+        put("PATH", "/system/bin:/system/xbin")
+        put("HOME", context.filesDir.absolutePath)
+        put("TMPDIR", tmp.absolutePath)
+        put("ANDROID_ROOT", System.getenv("ANDROID_ROOT") ?: "/system")
+        put("ANDROID_DATA", System.getenv("ANDROID_DATA") ?: "/data")
+        put("PROOT_TMP_DIR", tmp.absolutePath)
+        manifest.launchEnv.forEach { (k, v) -> put(k, expand(v)) }
+        // Whose process this is, readable on this side of the guest too: cleanup decides by it
+        // (see `RuntimeProcessOwnership.owned`). The same two also travel inside the command
+        // line, where the guest process can see them.
+        put("DSH_GO_RUNTIME_ROOT", rootfs.canonicalPath)
+        put("DSH_GO_RUNTIME_ENGINE", ENGINE)
+    }
+
     private fun argv(): List<String> {
         val template = manifest.launchArgv
         val cut = template.indexOfLast { it == "/bin/sh" }
         check(cut > 0) { "runtime manifest has no shell tail" }
-        val head = template.subList(0, cut)
-            // DSH's own env block; ours comes from the manifest and ProcessBuilder.
-            .filterNot { it == "{GUEST_ENV}" }
-            .map { expand(it) }
+        val head = template.subList(0, cut).flatMap { arg ->
+            if (arg == GUEST_ENV) {
+                listOf("DSH_GO_RUNTIME_ROOT=${rootfs.canonicalPath}", "DSH_GO_RUNTIME_ENGINE=$ENGINE")
+            } else {
+                listOf(expand(arg))
+            }
+        }
         return head + listOf("/bin/sh", "-c", script())
     }
 

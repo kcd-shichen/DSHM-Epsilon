@@ -1,5 +1,13 @@
 package io.github.ccch1mneyyy.dsh_app.runtime
 
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.NoSuchFileException
+
 /** A /proc snapshot already filtered to this app's uid. Never logs environments. */
 data class RuntimeProcessRecord(
     val pid: Int,
@@ -45,6 +53,24 @@ internal class RuntimeCleanupState {
  * An inherited marker/cwd catches detached children after the engine parent exits.
  */
 object RuntimeProcessOwnership {
+    /** The real /proc, for callers outside a launcher (ownership is the container's question). */
+    object SystemReader : RuntimeProcessReader {
+        override fun pids(): List<Int> = (File("/proc").listFiles() ?: throw IOException("cannot enumerate /proc"))
+            .mapNotNull { it.name.toIntOrNull() }
+        override fun uid(pid: Int): Int? = try {
+            Os.stat("/proc/$pid").st_uid
+        } catch (error: ErrnoException) {
+            if (error.errno == OsConstants.ENOENT || error.errno == OsConstants.ESRCH) null else throw error
+        } catch (_: NoSuchFileException) { null }
+        private fun text(pid: Int, name: String): String =
+            Files.readAllBytes(File("/proc/$pid/$name").toPath()).toString(Charsets.UTF_8)
+        override fun stat(pid: Int): String = text(pid, "stat")
+        override fun command(pid: Int): String = text(pid, "cmdline")
+        override fun environment(pid: Int): String = text(pid, "environ")
+        override fun cwd(pid: Int): String = Os.readlink("/proc/$pid/cwd")
+    }
+
+
     private data class CleanupScope(val root: String, val uid: Int)
     private val cleanupStates = mutableMapOf<CleanupScope, RuntimeCleanupState>()
 
@@ -104,7 +130,9 @@ object RuntimeProcessOwnership {
      */
     fun owned(records: List<RuntimeProcessRecord>, roots: Set<String>, appPid: Int, known: Map<Int, String> = emptyMap(), engine: String? = null): List<RuntimeProcessRecord> {
         val owned = records.filter { record ->
-            record.pid != appPid && (record.engine == null || record.engine == engine) && (known[record.pid] == record.started || roots.any { root ->
+            // [engine] null asks about the whole container (any engine); a named one still keeps
+            // a record that carries no marker, because that predates the marker.
+            record.pid != appPid && (engine == null || record.engine == null || record.engine == engine) && (known[record.pid] == record.started || roots.any { root ->
                 record.marker == root || within(record.cwd, root) || record.argv.any { arg ->
                     within(arg, root) || arg == "--rootfs=$root" || arg.startsWith("$root:") ||
                         arg.split(':').any { within(it, root) }

@@ -63,6 +63,19 @@ class GuestProcess(
         })
     }
 
+    /**
+     * True when some process of this app still lives in that root — either engine. The tree may
+     * only be rewritten when this is false, and an observation that could not be completed
+     * counts as busy: not knowing is not permission.
+     */
+    fun busy(): Boolean {
+        val myPid = android.os.Process.myPid()
+        val snapshot = RuntimeProcessOwnership.scan(RuntimeProcessOwnership.SystemReader, android.os.Process.myUid(), myPid)
+        if (!snapshot.observed) return true
+        val roots = setOf(rootfs.absolutePath, rootfs.canonicalPath)
+        return RuntimeProcessOwnership.owned(snapshot.records, roots, myPid).isNotEmpty()
+    }
+
     /** Why tawcroot cannot run in this build, if it cannot. */
     fun unavailable(): String? =
         TawcrootLaunch.unavailable(context.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT)

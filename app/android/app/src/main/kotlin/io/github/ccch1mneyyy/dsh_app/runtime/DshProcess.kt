@@ -385,20 +385,8 @@ class DshProcess(
     }
 
     /** Reads only this app's uid. Environment values are used for ownership, never logged. */
-    private val processReader = object : RuntimeProcessReader {
-        override fun pids(): List<Int> = (File("/proc").listFiles() ?: throw IOException("cannot enumerate /proc"))
-            .mapNotNull { it.name.toIntOrNull() }
-        override fun uid(pid: Int): Int? = try {
-            Os.stat("/proc/$pid").st_uid
-        } catch (error: ErrnoException) {
-            if (error.errno == OsConstants.ENOENT || error.errno == OsConstants.ESRCH) null else throw error
-        } catch (_: NoSuchFileException) { null }
-        private fun text(pid: Int, name: String): String = Files.readAllBytes(File("/proc/$pid/$name").toPath()).toString(Charsets.UTF_8)
-        override fun stat(pid: Int): String = text(pid, "stat")
-        override fun command(pid: Int): String = text(pid, "cmdline")
-        override fun environment(pid: Int): String = text(pid, "environ")
-        override fun cwd(pid: Int): String = Os.readlink("/proc/$pid/cwd")
-    }
+    /** The container's /proc view; ownership is not one engine's business. */
+    private val processReader: RuntimeProcessReader = RuntimeProcessOwnership.SystemReader
 
     private fun processSnapshot(known: Set<Int> = emptySet()): RuntimeProcessSnapshot =
         RuntimeProcessOwnership.scan(processReader, AndroidProcess.myUid(), AndroidProcess.myPid(), known)

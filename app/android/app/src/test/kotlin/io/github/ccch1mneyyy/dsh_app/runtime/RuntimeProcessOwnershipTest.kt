@@ -28,8 +28,9 @@ class RuntimeProcessOwnershipTest {
             listOf(10, 12),
             RuntimeProcessOwnership.owned(records, setOf(root), 99, engine = DshProcess.ENGINE).map { it.pid },
         )
+        // No engine named = the whole container: whoever is running may not be run over.
         assertEquals(
-            listOf(10, 12),
+            listOf(10, 11, 12),
             RuntimeProcessOwnership.owned(records, setOf(root), 99).map { it.pid },
         )
     }
