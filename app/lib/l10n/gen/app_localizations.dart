@@ -36828,18 +36828,6 @@ abstract class L10n {
   /// **'引擎未运行'**
   String get shellEngineNotRunning;
 
-  /// No description provided for @shellCodeBuddyNativePending.
-  ///
-  /// In zh, this message translates to:
-  /// **'本机引擎是 CodeBuddy，对话在它自己的网页里'**
-  String get shellCodeBuddyNativePending;
-
-  /// No description provided for @shellOpenWeb.
-  ///
-  /// In zh, this message translates to:
-  /// **'打开网页版'**
-  String get shellOpenWeb;
-
   /// No description provided for @shellHostNotConnected.
   ///
   /// In zh, this message translates to:

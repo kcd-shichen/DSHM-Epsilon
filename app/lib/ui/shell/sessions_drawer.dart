@@ -48,7 +48,6 @@ import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../web/mode_home.dart';
 import '../workspace/text_prompt.dart';
-import '../web/dsh_web_launcher.dart';
 import '../workspace/workspace_switcher.dart';
 import '../workspace/workspaces_page.dart';
 import 'adaptive/adaptive_layout.dart' show WindowClass;
@@ -891,14 +890,12 @@ class _EmptyState extends ConsumerWidget {
         title: l10n.shellEngineStarting,
         message: l10n.shellChatsAfterStarting,
       ),
-      // Same rule as the chat page's empty state: CodeBuddy has nothing the native
-      // list can talk to until S3, so the way in is its own web page.
+      // Same rule as the chat page's empty state: until S3 there is nothing the
+      // native list can talk to, so it says so and offers nothing to press.
       (RuntimePhase.installed || RuntimePhase.error) when ref.watch(localEngineProvider).codebuddy => EmptyView(
         compact: true,
-        icon: AppIcons.webApp,
-        title: l10n.shellCodeBuddyNativePending,
-        actionLabel: l10n.shellOpenWeb,
-        onAction: () => openDshWeb(context, ref),
+        icon: AppIcons.power,
+        title: l10n.shellEngineNotRunning,
       ),
       RuntimePhase.installed || RuntimePhase.error => EmptyView(
         compact: true,

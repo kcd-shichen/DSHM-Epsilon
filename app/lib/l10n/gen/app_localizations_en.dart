@@ -21153,12 +21153,6 @@ class L10nEn extends L10n {
   String get shellEngineNotRunning => 'Engine isn’t running';
 
   @override
-  String get shellCodeBuddyNativePending => 'This phone runs CodeBuddy; its conversations live in its own web app';
-
-  @override
-  String get shellOpenWeb => 'Open the web app';
-
-  @override
   String shellHostNotConnected(String name) {
     return 'Not connected to “$name” yet';
   }

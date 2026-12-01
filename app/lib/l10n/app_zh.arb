@@ -11877,8 +11877,6 @@
   "shellUnread": "未读",
   "shellPinned": "已置顶",
   "shellEngineNotRunning": "引擎未运行",
-  "shellCodeBuddyNativePending": "本机引擎是 CodeBuddy，对话在它自己的网页里",
-  "shellOpenWeb": "打开网页版",
   "shellHostNotConnected": "还没连上「{name}」",
   "@shellHostNotConnected": {
     "placeholders": {
