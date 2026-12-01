@@ -188,13 +188,6 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         failedRuntime = prefs.getString(K_DIRECT_FAILED, null),
         runtime = runCatching { manifest.runtimeVersion }.getOrNull(),
     )
-    /**
-     * The launch-method choice as stored for 本机引擎. One owner of those keys, because the
-     * setting is about the rootfs, not about one engine: `codebuddy --serve` runs in the
-     * same tree and honours the same option (He 2026-12-02).
-     */
-    fun launchPreference(): DirectLaunch.Preference = tawcEngine()
-
     private fun tawcEngine(): DirectLaunch.Preference {
         val available = tawcEngineUnavailable() == null
         return DirectLaunch.Preference(
