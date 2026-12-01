@@ -102,7 +102,7 @@ class DshProcess(
             directFailed = directFailed,
             safe = safe,
             binds = binds,
-            tidyAllowed = cleanup.complete,
+            cleanupComplete = cleanup.complete,
         )
         tawc = mode.tawc
         direct = mode.direct
@@ -204,12 +204,7 @@ class DshProcess(
             env.clear()
             env.putAll(plan.environment)
         }
-        if (tawcPlan != null) {
-            TawcrootLaunch.writeDevView(tawcPlan.devView)
-            builder.command(tawcPlan.argv).directory(File(tawcPlan.cwd))
-            env.clear()
-            env.putAll(tawcPlan.environment)
-        }
+        if (tawcPlan != null) guest.applyPlan(builder, env, tawcPlan)
 
         readyReported = false
         if (directFallbackReason == DirectLaunch.INCOMPATIBLE) listener.onLog("[dsh-app] direct fallback: proot hard-link backing files need compatible launch; user preference and data retained", "system")

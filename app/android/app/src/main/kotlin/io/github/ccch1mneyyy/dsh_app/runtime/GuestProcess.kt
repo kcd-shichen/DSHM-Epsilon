@@ -33,8 +33,10 @@ class GuestProcess(
 
     /**
      * tawcroot wins over Direct when both are on; like Direct it needs PRoot's fake hard links
-     * gone. [tidyAllowed] is the caller's answer to "may the tree be rewritten right now" —
-     * only it knows whether the other engine's processes are gone.
+     * gone. The tree is rewritten only when both hold: the caller has finished with its own
+     * leftovers ([cleanupComplete]), and nothing of this app still lives in the root — either
+     * engine — which is what [busy] answers. That second half is asked here, once, so no
+     * caller can forget it.
      */
     fun choose(
         tawcEngine: Boolean,
@@ -43,16 +45,16 @@ class GuestProcess(
         directFailed: Boolean,
         safe: Boolean,
         binds: List<String>,
-        tidyAllowed: Boolean,
+        cleanupComplete: Boolean,
     ): Mode {
         val tawcWanted = tawcEngine && !safe
         val tawcMissing = if (tawcWanted) unavailable() else null
         val tawcReady = tawcWanted && !tawcFailed && tawcMissing == null
         var selection = if (tawcReady) DirectLaunch.select(rootfs, requested = true, safe = false)
             else DirectLaunch.select(rootfs, directEngine, safe, directFailed)
-        // Only PRoot's fake hard links stand in the way: tidy them once no runtime process is left.
+        // Only PRoot's fake hard links stand in the way: tidy them once the tree is quiet.
         val tidy = selection.fallbackReason == DirectLaunch.INCOMPATIBLE
-        if (tidy && tidyAllowed) selection = tidy(binds)
+        if (tidy && cleanupComplete && !busy()) selection = tidy(binds)
         val tawc = tawcReady && selection.direct
         val direct = selection.direct && !tawcReady
         return Mode(tawc, direct, selection.fallbackReason ?: when {
@@ -99,6 +101,17 @@ class GuestProcess(
     }
 
     /**
+     * Puts a [TawcrootLaunch.Plan] onto the process builder: the dev view, tawcroot's own argv
+     * and cwd, and its host environment. One place, because both halves run the same loader.
+     */
+    fun applyPlan(builder: ProcessBuilder, environment: MutableMap<String, String>, plan: TawcrootLaunch.Plan) {
+        TawcrootLaunch.writeDevView(plan.devView)
+        builder.command(plan.argv).directory(File(plan.cwd))
+        environment.clear()
+        environment.putAll(plan.environment)
+    }
+
+    /**
      * Direct was asked for and PRoot's fake hard links are the only obstacle: make them real
      * files ([L2sMigration]). Short of room or on an error this start stays on PRoot with
      * every name intact, and the next start carries on from there.
@@ -133,6 +146,8 @@ class GuestProcess(
      * tawcroot can still read every name.
      */
     fun untangle() {
+        // Same rule as [tidy]: never rewrite a tree something is still running in.
+        check(!busy()) { "the runtime tree is still in use; stop the engine before switching it back to PRoot" }
         val started = System.nanoTime()
         val result = try {
             TawcrootLinks(rootfs, ::syncFilesystems).run(onSlow = { onTidying(true) })

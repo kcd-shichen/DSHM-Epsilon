@@ -84,8 +84,8 @@ class CodeBuddyProcess(
         pidFile.delete()
         // Which method this start gets is the container's question, not this engine's:
         // the same `GuestProcess.choose` the DSH half calls, reading the same stored option.
-        // `tidyAllowed` is the one thing this half must answer itself — whether the tree is
-        // free to rewrite (the other engine may be running in it).
+        // This half has no leftovers beyond `killStray` above, so it says so and lets
+        // `choose` ask the tree whether anything still runs in it.
         val mode = guest.choose(
             tawcEngine = tawc.saved == true,
             tawcFailed = tawc.failed,
@@ -93,30 +93,22 @@ class CodeBuddyProcess(
             directFailed = false,
             safe = false,
             binds = emptyList(),
-            tidyAllowed = !guest.busy(),
+            // Nothing of ours to clean up beyond the stray above; `choose` asks the tree itself.
+            cleanupComplete = true,
         )
         val prootArgv = argv()
         val mapped = if (mode.tawc) guest.tawcPlan(prootArgv, hostEnvironment()) else null
         val plan = mapped?.plan
         // Switching the tree back to PRoot means rewriting it: not while the other engine runs.
-        if (plan == null && TawcrootLinks.pending(rootfs)) {
-            check(!guest.busy()) { "the other engine is running; stop it before switching this tree back to PRoot" }
-            guest.untangle()
-        }
+        if (plan == null && TawcrootLinks.pending(rootfs)) guest.untangle()
         val method = if (plan != null) "tawcroot" else "proot"
         launchDiagnostics.selected(method, if (plan != null) null else (mapped?.reason ?: mode.fallbackReason))
         val builder = ProcessBuilder(prootArgv).directory(context.filesDir).redirectErrorStream(true)
         val env = builder.environment()
         env.clear()
         env.putAll(hostEnvironment())
-        if (plan != null) {
-            // tawcroot runs the same guest command through its own loader: its argv, cwd and
-            // host environment replace PRoot's.
-            TawcrootLaunch.writeDevView(plan.devView)
-            builder.command(plan.argv).directory(File(plan.cwd))
-            env.clear()
-            env.putAll(plan.environment)
-        }
+        // tawcroot runs the same guest command through its own loader.
+        if (plan != null) guest.applyPlan(builder, env, plan)
         listener.onLog("[app] launch method: $method")
         val started = builder.start()
         launchDiagnostics.spawned()
