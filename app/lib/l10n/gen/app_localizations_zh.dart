@@ -20015,12 +20015,6 @@ class L10nZh extends L10n {
   String get shellEngineNotRunning => '引擎未运行';
 
   @override
-  String get shellCodeBuddyNativePending => '本机引擎是 CodeBuddy，对话在它自己的网页里';
-
-  @override
-  String get shellOpenWeb => '打开网页版';
-
-  @override
   String shellHostNotConnected(String name) {
     return '还没连上「$name」';
   }

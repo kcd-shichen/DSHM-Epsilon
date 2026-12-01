@@ -6119,8 +6119,6 @@
   "shellUnread": "Unread",
   "shellPinned": "Pinned",
   "shellEngineNotRunning": "Engine isn’t running",
-  "shellCodeBuddyNativePending": "This phone runs CodeBuddy; its conversations live in its own web app",
-  "shellOpenWeb": "Open the web app",
   "shellHostNotConnected": "Not connected to “{name}” yet",
   "shellSearchAfterConnecting": "Connect to search",
   "shellChatsLoadFailed": "Couldn’t load chats",
