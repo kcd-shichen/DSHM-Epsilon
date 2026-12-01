@@ -13,6 +13,14 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('诊断的运行环境读的是选中的引擎，不是 DSH', () {
+    final source = File('lib/ui/settings/diagnostics_page.dart').readAsStringSync();
+    // 版本、地址、错误三处都得问过引擎选择（He 2026-12-01：诊断里全是 DSH 的读数）。
+    expect(source, contains('cb.shownVersion'), reason: '版本行没按引擎分流');
+    expect(source, contains('codeBuddyErrorText('), reason: '错误行没按引擎分流');
+    expect(source, contains('local.codeBuddyUri'), reason: '地址行没按引擎分流');
+  });
+
   test('设置与诊断的本机状态都走 watchLocalEngineStatus', () {
     const sites = [
       'lib/ui/settings/settings_screen.dart',

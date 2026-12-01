@@ -18,6 +18,8 @@ import '../../runtime/runtime_bridge.dart';
 import '../../state/android_features.dart';
 import '../../state/app_info.dart';
 import '../../state/connection_state.dart';
+import '../../state/codebuddy_engine.dart';
+import '../../state/local_engine_state.dart';
 import '../../state/settings_state.dart';
 import '../../state/hosts_state.dart';
 import '../../state/sessions_state.dart';
@@ -25,6 +27,7 @@ import '../common/risk_notice.dart';
 import '../common/list_page_row.dart';
 import '../engine/diagnostics_export_card.dart';
 import '../engine/engine_screen.dart' show shortRuntimeVersion;
+import '../engine/codebuddy_status_text.dart';
 import '../remote/host_status.dart';
 import '../shell/page_frame.dart';
 import '../phone/phone_control_screen.dart';
@@ -77,6 +80,12 @@ class DiagnosticsPage extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final conn = ref.watch(localConnectionProvider);
     final status = runtime.status;
+    // 引擎自己那几行认选择：`codebuddy --serve` 与 `dsh web` 是两个软件，
+    // 版本、地址、错误都不能互相代答（He 2026-12-01：诊断里全是 DSH 的读数）。
+    // 共用的那几行不动 —— 架构 / Node / 内置与已装版本说的是这个 rootfs。
+    final local = ref.watch(localEngineProvider);
+    final codebuddy = local.codebuddy;
+    final cb = ref.watch(codeBuddyEngineProvider);
     final connection = switch (conn) {
       AsyncData(:final value) => value == null ? l10n.commonNotConnected : l10n.pluginsConnectedHost(value.label),
       AsyncError(:final error) => l10n.pluginsConnectionError('$error'),
@@ -121,15 +130,32 @@ class DiagnosticsPage extends ConsumerWidget {
               mono: true,
             ),
             RuntimeLaunchFacts(status: status),
-            InfoRow(label: 'DSH', value: status.dshVersion ?? '—', mono: true),
+            // 与引擎页同一套：名字是引擎名，版本是这个引擎自己的（停机也读得到）。
+            if (codebuddy)
+              InfoRow(
+                label: local.engine.label,
+                value: cb.shownVersion == null ? '—' : 'v${cb.shownVersion}',
+                mono: true,
+              )
+            else
+              InfoRow(label: 'DSH', value: status.dshVersion ?? '—', mono: true),
             InfoRow(label: 'Node.js', value: status.nodeVersion ?? '—', mono: true),
-            if (status.error case final error?) InfoRow(label: l10n.pluginsErrorLabel, value: error, mono: true),
+            if ((codebuddy ? cb.error : status.error) != null)
+              InfoRow(
+                label: l10n.pluginsErrorLabel,
+                value: codebuddy ? codeBuddyErrorText(l10n, cb.error) : status.error!,
+                mono: true,
+              ),
           ],
         ),
         SettingsSection(
           title: l10n.pluginsConnection,
           children: [
-            InfoRow(label: l10n.pluginsAddress, value: status.baseUrl ?? '—', mono: true),
+            InfoRow(
+              label: l10n.pluginsAddress,
+              value: codebuddy ? (local.codeBuddyUri?.authority ?? local.codeBuddyUrl) : (status.baseUrl ?? '—'),
+              mono: true,
+            ),
             InfoRow(label: l10n.pluginsClient, value: connection),
             InfoRow(label: 'API Key', value: settings.hasApiKey ? l10n.pluginsConfigured : l10n.commonNotSet),
           ],
