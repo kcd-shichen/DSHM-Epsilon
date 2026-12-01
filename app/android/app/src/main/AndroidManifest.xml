@@ -318,6 +318,16 @@
                 android:value="Runs the user's local DeepSeek Harness agent server" />
         </service>
 
+        <!-- Keeps the local CodeBuddy server alive while the app is in the background. -->
+        <service
+            android:name=".runtime.CodeBuddyService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Runs the user's local CodeBuddy agent server" />
+        </service>
+
         <!-- Helps keep the active remote connection running in the background. -->
         <service
             android:name=".remote.RemoteBackgroundService"

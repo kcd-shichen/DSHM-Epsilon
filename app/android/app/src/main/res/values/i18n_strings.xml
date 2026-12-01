@@ -299,6 +299,10 @@
     <string name="service_running">Local DSH is running</string>
     <string name="service_stopping">Stopping…</string>
     <string name="service_title">Local DSH</string>
+    <string name="codebuddy_service_channel">Local CodeBuddy engine</string>
+    <string name="codebuddy_service_channel_description">Status of the local CodeBuddy server</string>
+    <string name="codebuddy_service_starting">Starting local CodeBuddy…</string>
+    <string name="codebuddy_service_running">Local CodeBuddy is running</string>
     <string name="service_stop_phone">Stop phone control</string>
     <string name="service_stop">Stop engine</string>
     <string name="service_package_checksum_failed">Runtime verification failed (SHA-256 mismatch). Reinstall the app</string>

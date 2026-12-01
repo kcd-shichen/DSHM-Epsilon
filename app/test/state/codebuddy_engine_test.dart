@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dsh_app/state/codebuddy_engine.dart';
+import 'package:dsh_app/state/local_engine_state.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -83,6 +85,38 @@ void main() {
     final state = container.read(codeBuddyEngineProvider);
     expect(state.phase, CodeBuddyPhase.error);
     expect(state.error, 'not_stopped');
+  });
+
+  // 恢复（服务被系统重建后把引擎拉起来）可能落在另一个端口上：存着的地址要跟着走，
+  // 否则「网页」那一格会去开一个没人监听的端口。只跟 loopback —— 存的是别人机器的地址时
+  // 不动它，那不是这台手机刚绑的端口。
+  test('a recovered engine on another port moves the stored address with it', () async {
+    LocalEnginePreference.resetForTest();
+    SharedPreferences.setMockInitialValues({});
+    messenger.setMockMethodCallHandler(CodeBuddyEngine.channel, (call) async {
+      if (call.method == 'cbStatus') return {'phase': 'running', 'port': 4601, 'version': '2.184.0'};
+      return null;
+    });
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await container.read(codeBuddyEngineProvider.notifier).refresh();
+    expect(container.read(localEngineProvider).codeBuddyUri?.port, 4601);
+  });
+
+  test('an address on another machine is left alone', () async {
+    LocalEnginePreference.resetForTest();
+    SharedPreferences.setMockInitialValues({
+      LocalEngineController.codeBuddyUrlKey: 'http://192.168.1.9:4599/',
+    });
+    await LocalEnginePreference.load();
+    messenger.setMockMethodCallHandler(CodeBuddyEngine.channel, (call) async {
+      if (call.method == 'cbStatus') return {'phase': 'running', 'port': 4601};
+      return null;
+    });
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await container.read(codeBuddyEngineProvider.notifier).refresh();
+    expect(container.read(localEngineProvider).codeBuddyUrl, 'http://192.168.1.9:4599/');
   });
 
   test('a wire map from an older build reads as stopped, not as a crash', () {

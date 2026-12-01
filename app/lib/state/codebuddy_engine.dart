@@ -12,6 +12,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'local_engine_state.dart';
+
 enum CodeBuddyPhase { stopped, starting, running, stopping, error }
 
 @immutable
@@ -119,7 +121,9 @@ class CodeBuddyEngine extends Notifier<CodeBuddyStatus> {
 
   Future<void> refresh() async {
     try {
-      state = CodeBuddyStatus.fromWire(await channel.invokeMethod<Object?>('cbStatus'));
+      final next = CodeBuddyStatus.fromWire(await channel.invokeMethod<Object?>('cbStatus'));
+      state = next;
+      await _followPort(next);
     } on PlatformException {
       // An older build has no such method: leave the default (stopped).
     } on MissingPluginException {
@@ -135,6 +139,7 @@ class CodeBuddyEngine extends Notifier<CodeBuddyStatus> {
       final raw = await channel.invokeMethod<Object?>('cbStart', {'port': port ?? state.port});
       final next = CodeBuddyStatus.fromWire(raw);
       state = next;
+      await _followPort(next);
       return next.running ? next.port : null;
     } on PlatformException catch (e) {
       state = state.copyWith(phase: CodeBuddyPhase.error, error: e.code);
@@ -143,6 +148,19 @@ class CodeBuddyEngine extends Notifier<CodeBuddyStatus> {
       state = state.copyWith(phase: CodeBuddyPhase.error, error: 'runtime_missing');
       return null;
     }
+  }
+
+  /// The running engine is the one that says which port it took. After a recovery
+  /// (the service recreated the process off its own hint) that may not be the port we
+  /// asked for, and a stored address pointing at the old one would open nothing.
+  /// Only a loopback address is ours to move: an address on another machine is not
+  /// what this phone's engine just bound.
+  Future<void> _followPort(CodeBuddyStatus next) async {
+    if (!next.running) return;
+    final stored = ref.read(localEngineProvider).codeBuddyUri;
+    if (stored == null || stored.port == next.port) return;
+    if (stored.host != '127.0.0.1' && stored.host != 'localhost') return;
+    await ref.read(localEngineProvider.notifier).setCodeBuddyUrl('http://${stored.host}:${next.port}/');
   }
 
   Future<void> stop() async {

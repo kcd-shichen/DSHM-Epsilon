@@ -106,6 +106,12 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
         }
         val wanted = requestedPort.takeIf { it in MIN_PORT..MAX_PORT } ?: DEFAULT_PORT
         synchronized(this) { phase = "starting"; error = null }
+        // The carrier goes up before the process does: a server that only lives while the
+        // launcher is on screen is not an engine (He 2026-12-01). `ensureRunning` is a no-op
+        // when the service is already up, including when this call comes from its own
+        // recovery path.
+        CodeBuddyService.ensureRunning(app)
+        CodeBuddyService.update(app, "starting")
         worker.execute {
             try {
                 // Already serving (a previous run, or a shell the user started): adopt it.
@@ -114,6 +120,7 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
                     port = wanted
                     version = existing
                     phase = "running"
+                    carried()
                     log("[app] adopted the server already on 127.0.0.1:$wanted")
                     done(status(), null)
                     return@execute
@@ -132,6 +139,7 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
                     if (reported != null) {
                         version = reported
                         phase = "running"
+                        carried()
                         done(status(), null)
                         return@execute
                     }
@@ -142,12 +150,14 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
                 stopBlocking()
                 phase = "error"
                 error = "no_answer"
+                uncarried()
                 done(null, "no_answer")
             } catch (e: Throwable) {
                 stopBlocking()
                 phase = "error"
                 error = e.message ?: e.javaClass.simpleName
                 log("[app] start failed: ${error}")
+                uncarried()
                 done(null, error)
             }
         }
@@ -159,6 +169,7 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
             return
         }
         phase = "stopping"
+        CodeBuddyService.update(app, "stopping")
         worker.execute {
             // The same shape as RuntimeController.stop(): find the guest process,
             // ask it to exit, wait for PRoot, then insist. No HTTP probe — a page
@@ -189,8 +200,26 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
             phase = "stopped"
             error = null
             version = null
+            uncarried()
             done(status())
         }
+    }
+
+    /**
+     * A run that is up is carried by the foreground service, and its port is written down
+     * for the case where the system kills this process and recreates the service
+     * (`onStartCommand(intent = null)`). A hint, not an authorization: nothing calls this
+     * engine running until `/api/v1/info` answers.
+     */
+    private fun carried() {
+        CodeBuddyWanted.remember(app, port)
+        CodeBuddyService.update(app, "running")
+    }
+
+    /** The run ended, or never began: no notification, no recovery hint. */
+    private fun uncarried() {
+        CodeBuddyWanted.clear(app)
+        CodeBuddyService.dismiss(app)
     }
 
     /** Best-effort cleanup after a failed start; the UI's 停止 goes through [stop]. */
@@ -315,5 +344,8 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
             error = "exited"
             version = null
         }
+        // Whatever the reason, the process is gone: a carrier without an engine is a
+        // notification that lies, and a recovery hint that would restart nothing.
+        uncarried()
     }
 }
