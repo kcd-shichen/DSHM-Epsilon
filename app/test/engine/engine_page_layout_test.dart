@@ -59,6 +59,7 @@ void main() {
     required LocalEngine engine,
     CodeBuddyStatus codebuddy = _stopped,
     int? port,
+    RuntimePhase phase = RuntimePhase.installed,
   }) async {
     usePhoneSurface(tester);
     tester.view.physicalSize = const Size(390 * 2, 2400 * 2);
@@ -78,7 +79,7 @@ void main() {
           codeBuddyLogsProvider.overrideWith((ref) => Stream<List<String>>.value(const [])),
           localRuntimeProvider.overrideWith(
             () => RecordingRuntime(
-              LocalRuntimeState(loaded: true, status: const RuntimeStatus(phase: RuntimePhase.installed)),
+              LocalRuntimeState(loaded: true, status: RuntimeStatus(phase: phase)),
             ),
           ),
           runtimeBridgeProvider.overrideWithValue(FakeBridge()),
@@ -132,6 +133,22 @@ void main() {
       debugPrint('[rect] ${engine.name}: 日志=$logs 更多=$more 运行环境=$runtime');
       expect(logs.top, lessThan(more.top), reason: engine.name);
       expect(more.top, lessThan(runtime.top), reason: engine.name);
+    }
+  });
+
+  testWidgets('both engines ask before they stop', (tester) async {
+    for (final engine in LocalEngine.values) {
+      await pump(
+        tester,
+        engine: engine,
+        codebuddy: _running,
+        phase: RuntimePhase.running,
+      );
+      await tester.tap(find.text(appL10n.commonStop).first);
+      await tester.pumpAndSettle();
+      expect(find.text(appL10n.phoneEngineStopTitle), findsOneWidget, reason: engine.name);
+      await tester.tap(find.text(appL10n.commonCancel));
+      await tester.pumpAndSettle();
     }
   });
 

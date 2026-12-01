@@ -34,12 +34,30 @@ class RuntimePlugin :
 
     private lateinit var methods: MethodChannel
     private lateinit var events: EventChannel
+    private lateinit var codebuddyEvents: EventChannel
     private lateinit var controller: RuntimeController
     private lateinit var codebuddy: CodeBuddyController
     /** Method results must land on the platform thread; the engine works on its own. */
     private val main = Handler(Looper.getMainLooper())
     private lateinit var appContext: android.content.Context
     private var sink: RuntimeController.EventSink? = null
+    private var codebuddySink: CodeBuddyController.EventSink? = null
+
+    /** `dsh/runtime/codebuddy`: the engine's own status stream, the shape `events` has. */
+    private val codebuddyStream = object : EventChannel.StreamHandler {
+        override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+            codebuddySink?.let { codebuddy.removeSink(it) }
+            val s = CodeBuddyController.EventSink { events.success(it) }
+            codebuddySink = s
+            codebuddy.addSink(s)
+            events.success(mapOf("type" to "status", "status" to codebuddy.status()))
+        }
+
+        override fun onCancel(arguments: Any?) {
+            codebuddySink?.let { codebuddy.removeSink(it) }
+            codebuddySink = null
+        }
+    }
     private var activity: ActivityPluginBinding? = null
     private var pendingStorageResult: MethodChannel.Result? = null
     private var pendingLocationResult: (() -> Unit)? = null
@@ -56,6 +74,7 @@ class RuntimePlugin :
         managedSkillOwner = controller.attachManagedSkillOwner()
         methods = MethodChannel(binding.binaryMessenger, "dsh/runtime").also { it.setMethodCallHandler(this) }
         events = EventChannel(binding.binaryMessenger, "dsh/runtime/events").also { it.setStreamHandler(this) }
+        codebuddyEvents = EventChannel(binding.binaryMessenger, "dsh/runtime/codebuddy").also { it.setStreamHandler(codebuddyStream) }
         diagnosticsAttached = true
         controller.attachDiagnosticsRefresh(diagnosticsRefresh)
     }
@@ -70,8 +89,11 @@ class RuntimePlugin :
         protection.setTurnRunning(false)
         methods.setMethodCallHandler(null)
         events.setStreamHandler(null)
+        codebuddyEvents.setStreamHandler(null)
         sink?.let { controller.removeSink(it) }
         sink = null
+        codebuddySink?.let { codebuddy.removeSink(it) }
+        codebuddySink = null
     }
 
     /** Called only by a bridge worker; Flutter remains free to collect and publish on main. */

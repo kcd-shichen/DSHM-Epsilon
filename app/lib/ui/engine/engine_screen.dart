@@ -95,6 +95,31 @@ String enginePhaseWord(L10n l10n, RuntimeStatus status) => switch (status.phase)
   RuntimePhase.error => humanizeRuntimeError(status.error) ?? l10n.phoneEngineErrorSeeLogs,
 };
 
+/// 「停止引擎？」—— the same question before either engine stops: work in progress is
+/// cut off, and DSH has always asked first (He 2026-12-01: CodeBuddy's 停止 did not).
+/// The copy is engine-neutral, so both pages use it as is.
+Future<bool> confirmEngineStop(BuildContext context) async {
+  final ok = await showAppDialog<bool>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: Text(context.l10n.phoneEngineStopTitle),
+      content: Text(context.l10n.phoneEngineStopBody),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l10n.commonCancel)),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: DshColors.of(dialog).danger,
+            foregroundColor: DshColors.of(dialog).onDanger,
+          ),
+          onPressed: () => Navigator.pop(dialog, true),
+          child: Text(context.l10n.commonStop),
+        ),
+      ],
+    ),
+  );
+  return ok == true;
+}
+
 /// The local engine: a status ring with the
 /// versions, start / stop / restart, the live log in a dark terminal card, and
 /// the engine's own settings.
@@ -280,25 +305,7 @@ class EngineActions extends ConsumerWidget {
   static const gap = 10.0;
 
   Future<void> _confirmStop(BuildContext context, WidgetRef ref) async {
-    final ok = await showAppDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(context.l10n.phoneEngineStopTitle),
-        content: Text(context.l10n.phoneEngineStopBody),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l10n.commonCancel)),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: DshColors.of(dialog).danger,
-              foregroundColor: DshColors.of(dialog).onDanger,
-            ),
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(context.l10n.commonStop),
-          ),
-        ],
-      ),
-    );
-    if (ok == true) await ref.read(localRuntimeProvider.notifier).stop();
+    if (await confirmEngineStop(context)) await ref.read(localRuntimeProvider.notifier).stop();
   }
 
   @override
@@ -681,7 +688,7 @@ class _CodeBuddyBody extends ConsumerWidget {
                   icon: AppIcons.stop,
                   label: l10n.commonStop,
                   busy: status.phase == CodeBuddyPhase.stopping,
-                  onTap: running ? () => unawaited(ref.read(codeBuddyEngineProvider.notifier).stop()) : null,
+                  onTap: running ? () => unawaited(_confirmStop(context, ref)) : null,
                 ),
               ),
               const SizedBox(width: 10),
@@ -702,6 +709,11 @@ class _CodeBuddyBody extends ConsumerWidget {
         ),
       ],
     );
+  }
+
+  /// The same question DSH asks before it stops (He 2026-12-01).
+  static Future<void> _confirmStop(BuildContext context, WidgetRef ref) async {
+    if (await confirmEngineStop(context)) await ref.read(codeBuddyEngineProvider.notifier).stop();
   }
 
   /// A port taken by something else comes back moved; the address follows, or

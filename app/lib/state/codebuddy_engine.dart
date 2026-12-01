@@ -111,12 +111,29 @@ class CodeBuddyStatus {
 
 class CodeBuddyEngine extends Notifier<CodeBuddyStatus> {
   static const channel = MethodChannel('dsh/runtime');
+
+  /// The engine's own status stream, the shape `dsh/runtime/events` has for DSH.
+  static const stream = EventChannel('dsh/runtime/codebuddy');
+
   static const defaultPort = 4599;
+
+  StreamSubscription<Object?>? _events;
 
   @override
   CodeBuddyStatus build() {
+    // A stop can come from somewhere this page never touched — the notification, or a
+    // recovery — so the state has to arrive, not be asked for (He 2026-12-01).
+    _events = stream.receiveBroadcastStream().listen(_onStatus, onError: (Object _) {});
+    ref.onDispose(() => _events?.cancel());
     unawaited(refresh());
     return const CodeBuddyStatus();
+  }
+
+  void _onStatus(Object? event) {
+    if (event is! Map || event['type'] != 'status') return;
+    final next = CodeBuddyStatus.fromWire(event['status']);
+    state = next;
+    unawaited(_followPort(next));
   }
 
   Future<void> refresh() async {

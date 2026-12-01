@@ -1,6 +1,8 @@
 package io.github.ccch1mneyyy.dsh_app.runtime
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
@@ -40,7 +42,14 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
             }
     }
 
+    /** One listener of this engine's status: the same shape `RuntimeController` publishes with. */
+    fun interface EventSink {
+        fun emit(event: Map<String, Any?>)
+    }
+
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "codebuddy-engine").apply { isDaemon = true } }
+    private val main = Handler(Looper.getMainLooper())
+    private val sinks = LinkedHashSet<EventSink>()
     private val logs = ArrayDeque<String>()
     private val lock = Any()
 
@@ -64,6 +73,23 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
         } catch (_: Exception) {
             bin.exists()
         }
+    }
+
+    fun addSink(sink: EventSink) = synchronized(sinks) { sinks += sink }
+
+    fun removeSink(sink: EventSink) = synchronized(sinks) { sinks -= sink }
+
+    /**
+     * Pushes one status map to whoever listens. Without this the page only learns what
+     * *it* did: a stop from the notification (or a recovery) left it showing a run that
+     * had already ended — the same hole `RuntimeController` closes with its own stream
+     * (He 2026-12-01).
+     */
+    private fun publishStatus() {
+        val event = mapOf("type" to "status", "status" to status())
+        val targets = synchronized(sinks) { sinks.toList() }
+        if (targets.isEmpty()) return
+        main.post { targets.forEach { it.emit(event) } }
     }
 
     fun status(): Map<String, Any?> = mapOf(
@@ -106,6 +132,7 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
         }
         val wanted = requestedPort.takeIf { it in MIN_PORT..MAX_PORT } ?: DEFAULT_PORT
         synchronized(this) { phase = "starting"; error = null }
+        publishStatus()
         // The carrier goes up before the process does: a server that only lives while the
         // launcher is on screen is not an engine (He 2026-12-01). `ensureRunning` is a no-op
         // when the service is already up, including when this call comes from its own
@@ -170,6 +197,7 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
         }
         phase = "stopping"
         CodeBuddyService.update(app, "stopping")
+        publishStatus()
         worker.execute {
             // The same shape as RuntimeController.stop(): find the guest process,
             // ask it to exit, wait for PRoot, then insist. No HTTP probe — a page
@@ -192,6 +220,7 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
                 phase = "error"
                 error = "not_stopped"
                 log("[app] ${left.size} server process(es) survived the stop: $left")
+                publishStatus()
                 done(status())
                 return@execute
             }
@@ -214,12 +243,14 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
     private fun carried() {
         CodeBuddyWanted.remember(app, port)
         CodeBuddyService.update(app, "running")
+        publishStatus()
     }
 
     /** The run ended, or never began: no notification, no recovery hint. */
     private fun uncarried() {
         CodeBuddyWanted.clear(app)
         CodeBuddyService.dismiss(app)
+        publishStatus()
     }
 
     /** Best-effort cleanup after a failed start; the UI's 停止 goes through [stop]. */

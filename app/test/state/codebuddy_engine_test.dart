@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart' show MockStreamHandler;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dsh_app/state/codebuddy_engine.dart';
@@ -117,6 +118,34 @@ void main() {
     addTearDown(container.dispose);
     await container.read(codeBuddyEngineProvider.notifier).refresh();
     expect(container.read(localEngineProvider).codeBuddyUrl, 'http://192.168.1.9:4599/');
+  });
+
+  // 通知里点「停止」、或者系统重建服务之后，页面没有发起这一笔：状态得"推"过来。
+  // DSH 靠 `dsh/runtime/events`，CodeBuddy 靠同形状的 `dsh/runtime/codebuddy`。
+  test('a stop that happened elsewhere arrives as a status event', () async {
+    MockStreamHandlerEventSink? sink;
+    messenger.setMockStreamHandler(
+      CodeBuddyEngine.stream,
+      MockStreamHandler.inline(onListen: (_, events) => sink = events),
+    );
+    messenger.setMockMethodCallHandler(CodeBuddyEngine.channel, (call) async {
+      if (call.method == 'cbStatus') return {'phase': 'running', 'port': 4599, 'version': '2.184.0'};
+      return null;
+    });
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await container.read(codeBuddyEngineProvider.notifier).refresh();
+    expect(container.read(codeBuddyEngineProvider).running, isTrue);
+
+    // 通知里那一笔：原生 stop 完推一条 status 过来。
+    sink!.success({
+      'type': 'status',
+      'status': {'phase': 'stopped', 'port': 4599, 'installed': true},
+    });
+    await Future<void>.delayed(Duration.zero);
+    expect(container.read(codeBuddyEngineProvider).phase, CodeBuddyPhase.stopped);
+    expect(container.read(codeBuddyEngineProvider).running, isFalse);
+    messenger.setMockStreamHandler(CodeBuddyEngine.stream, null);
   });
 
   test('a wire map from an older build reads as stopped, not as a crash', () {
