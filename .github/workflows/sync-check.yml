@@ -294,7 +294,9 @@ jobs:
       - name: Kotlin 单测（基线采集，暂不阻断）
         working-directory: app/android
         continue-on-error: true
-        run: ./gradlew :app:testArm64DebugUnitTest
+        # `flutter build` 用 --android-skip-build-dependency-validation 绕过 AGP 9.1.0 < 9.1.1
+        # 的检查；裸 gradle 要用它对应的属性，否则连插件都装不上（第一次跑就是这么红的）。
+        run: ./gradlew :app:testArm64DebugUnitTest -PskipDependencyChecks=true
 
       - name: 校验产物
         run: |
