@@ -275,10 +275,7 @@ class ChatEmptyState extends StatelessWidget {
     final Widget? slot = retry != null
         ? EmptyPrimaryPill(key: const ValueKey('reconnect'), label: l10n.viewEmptyReconnect, onTap: retry)
         : idle != null
-        ? switch ((idle.label, idle.onTap)) {
-            (final label?, final onTap?) => EmptyPrimaryPill(key: ValueKey(label), label: label, onTap: onTap),
-            _ => null,
-          }
+        ? EmptyPrimaryPill(key: ValueKey(idle.label), label: idle.label, onTap: idle.onTap)
         : workspace != null && connected
         ? ConstrainedBox(
             key: const ValueKey('workspace'),
@@ -516,12 +513,9 @@ class ChatEmptyState extends StatelessWidget {
 
 /// [ChatEmptyState.idle]: what the subtitle says and the pill under it.
 class ChatIdleAction {
-  const ChatIdleAction({required this.message, this.label, this.onTap});
+  const ChatIdleAction({required this.message, required this.label, required this.onTap});
 
   final String message;
-
-  /// Null: the line stands alone. Nothing to press is better than a button
-  /// that leads nowhere.
-  final String? label;
-  final VoidCallback? onTap;
+  final String label;
+  final VoidCallback onTap;
 }

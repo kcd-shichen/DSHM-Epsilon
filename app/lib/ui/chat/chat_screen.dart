@@ -89,6 +89,7 @@ import '../shell/adaptive/adaptive_layout.dart' show WindowClass;
 import '../shell/drawer/folder_sheets.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import '../web/dsh_web_launcher.dart';
 import '../../dev/perf_toggles.dart';
 import '../wallpaper/wallpaper_backdrop.dart';
 import '../workspace/workspace_switcher.dart' show showWorkspaceSheet;
@@ -1678,10 +1679,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
           onTap: () => unawaited(openLocalInstall(context)),
         ),
       },
-      // 选的是 CodeBuddy 时，原生界面还没有引擎可连（S3 的垫片才接上）。
-      // 只说「引擎未运行」，不给按钮：按下去也到不了能用的地方（He 2026-12-01）。
-      RuntimePhase.installed when ref.watch(localEngineProvider).codebuddy =>
-        ChatIdleAction(message: l10n.shellEngineNotRunning),
+      // 选的是 CodeBuddy 时，原生界面还没有引擎可连（S3 的垫片才接上），
+      // 「启动引擎」只会起一个这里用不上的东西：给的是它的网页（He 2026-12-01）。
+      RuntimePhase.installed when ref.watch(localEngineProvider).codebuddy => ChatIdleAction(
+        message: l10n.shellCodeBuddyNativePending,
+        label: l10n.shellOpenWeb,
+        onTap: () => openDshWeb(context, ref),
+      ),
       RuntimePhase.installed => ChatIdleAction(
         message: l10n.shellEngineNotRunning,
         label: l10n.shellStartEngine,

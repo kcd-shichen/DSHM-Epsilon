@@ -24,6 +24,7 @@ import '../runtime/runtime_bridge.dart';
 import '../runtime/runtime_state.dart';
 import 'account_api.dart';
 import 'connection_state.dart';
+import 'local_engine_state.dart';
 import 'read_list_epoch.dart';
 
 export 'account_api.dart';
@@ -77,6 +78,10 @@ final accountBrowserProvider = Provider<AccountBrowser>((ref) => const SystemAcc
 /// reach the sign-in step on a relaunch before anything started it).
 final accountEngineStarterProvider = Provider<Future<void> Function()>((ref) {
   return () async {
+    // 签名要的是原生界面连着的那个引擎。选的是 CodeBuddy 时那个还没有（S3 才接），
+    // 这时候把 DSH 拉起来不是答案——它会白占一份内存和 3080，而界面仍然连不上。
+    // 等待那一段会自己报"没有引擎起来"（He 2026-12-01）。
+    if (ref.read(localEngineProvider).codebuddy) return;
     final phase = ref.read(localRuntimeProvider).status.phase;
     if (phase == RuntimePhase.installed || phase == RuntimePhase.error) {
       await ref.read(localRuntimeProvider.notifier).start();
