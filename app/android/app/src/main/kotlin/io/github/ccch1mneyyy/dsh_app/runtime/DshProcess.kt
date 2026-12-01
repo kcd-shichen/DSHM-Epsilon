@@ -77,6 +77,11 @@ class DshProcess(
     val launchDiagnostics = LaunchDiagnostics()
     val executionMode: String? get() = launchDiagnostics.currentMode(process?.isAlive == true)
 
+    /** The container's half: which method this start gets, and preparing the tree for it. */
+    private val guest by lazy {
+        GuestProcess(context, manifest, rootfs, { line -> listener.onLog(line, "system") }, { listener.onTidying(it) })
+    }
+
     var directFallbackReason: String? = null
         private set
 
@@ -86,25 +91,23 @@ class DshProcess(
      */
     fun start(guestEnv: Map<String, String>, binds: List<String> = emptyList(), safe: Boolean = false, phone: Boolean = false, directEngine: Boolean = false, directFailed: Boolean = false, searchOverlay: Boolean = false, authOverlay: Boolean = false, speechOverlay: Boolean = false, tawcEngine: Boolean = false, tawcFailed: Boolean = false, preferredPort: Int = DEFAULT_PORT, onLaunchMethod: ((Boolean) -> Unit)? = null) {
         check(process == null) { "already started" }
-        // tawcroot wins over Direct when both are on; like Direct it needs PRoot's fake hard links gone.
-        val tawcWanted = tawcEngine && !safe
-        val tawcMissing = if (tawcWanted) TawcrootLaunch.unavailable(context.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT) else null
-        val tawcReady = tawcWanted && !tawcFailed && tawcMissing == null
-        var selection = if (tawcReady) DirectLaunch.select(rootfs, requested = true, safe = false)
-            else DirectLaunch.select(rootfs, directEngine, safe, directFailed)
-        // Only PRoot's fake hard links stand in the way: tidy them once no runtime process is left.
-        val tidy = selection.fallbackReason == DirectLaunch.INCOMPATIBLE
         val cleanup = reapStrays(allowObservationGap = true)
-        if (tidy && cleanup.complete) selection = tidyLinks(binds)
-        tawc = tawcReady && selection.direct
-        direct = selection.direct && !tawcReady
-        directFallbackReason = selection.fallbackReason ?: when {
-            tawcWanted && tawcFailed -> TawcrootLaunch.FAILED
-            tawcMissing != null -> tawcMissing
-            (directEngine || tawcEngine) && safe -> "safeRecovery"
-            else -> null
-        }
-        launchDiagnostics.selected(if (tawc) "tawcroot" else if (direct) "direct" else "proot", directFallbackReason)
+        // Which method this start gets is the container's question, not DSH's — see [GuestProcess].
+        // The tree may only be rewritten once no runtime process is left, which is what
+        // `cleanup.complete` answers.
+        val mode = guest.choose(
+            tawcEngine = tawcEngine,
+            tawcFailed = tawcFailed,
+            directEngine = directEngine,
+            directFailed = directFailed,
+            safe = safe,
+            binds = binds,
+            tidyAllowed = cleanup.complete,
+        )
+        tawc = mode.tawc
+        direct = mode.direct
+        directFallbackReason = mode.fallbackReason
+        launchDiagnostics.selected(mode.name, directFallbackReason)
         check(!cleanup.ownedRemaining) { "runtime cleanup incomplete; stop the engine and retry" }
         if (!cleanup.complete) listener.onLog("[dsh-app] starting with incomplete process observation; no captured runtime identities remain", "system")
         val pidFile = File(rootfs, "tmp/dsh-web.pid")
@@ -182,19 +185,18 @@ class DshProcess(
         env["PROOT_TMP_DIR"] = tmp.absolutePath
         manifest.launchEnv.forEach { (k, v) -> env[k] = expand(v) }
         if (!guestEnvPlaced) env.putAll(effectiveGuestEnv)
-        val tawcPlan = if (!tawc) null else try {
-            TawcrootLaunch.prepare(rootfs.canonicalPath, context.applicationInfo.nativeLibraryDir, argv, env.toMap())
-        } catch (e: TawcrootLaunch.Unsupported) {
-            listener.onLog("[dsh-app] tawcroot fallback: ${e.message}; compatible launch this time", "system")
-            tawc = false
-            directFallbackReason = TawcrootLaunch.UNSUPPORTED
-            launchDiagnostics.selected("proot", directFallbackReason)
-            null
+        val tawcPlan = if (!tawc) null else guest.tawcPlan(argv, env.toMap()).let { mapped ->
+            if (mapped.plan == null) {
+                tawc = false
+                directFallbackReason = mapped.reason
+                launchDiagnostics.selected("proot", directFallbackReason)
+            }
+            mapped.plan
         }
         // tawcroot's stored hard links are only readable under tawcroot: make them files first.
         if (!tawc && TawcrootLinks.pending(rootfs)) {
             check(cleanup.complete) { "runtime cleanup incomplete; stop the engine and retry" }
-            untangleTawcroot()
+            guest.untangle()
         }
         if (direct) {
             val plan = DirectLaunch.prepare(rootfs, manifest.abi, argv, env.toMap())
@@ -258,54 +260,6 @@ class DshProcess(
             }
         }
         if (stopping) stop()
-    }
-
-    /**
-     * Direct was asked for and PRoot's fake hard links are the only obstacle: make
-     * them real files ([L2sMigration]). Short of room or on an error this start stays
-     * on PRoot with every name intact, and the next start carries on from there.
-     */
-    private fun tidyLinks(binds: List<String>): DirectLaunch.Selection {
-        val started = System.nanoTime()
-        // Every bind a PRoot launch may have used: this one's, plus the rootfs alias of earlier ones.
-        val guestBinds = L2sMigration.bindTargets(
-            DirectLaunch.prootArguments(rootfs, manifest.launchArgv, direct = false),
-            binds + DirectLaunch.samePathBind(rootfs),
-        )
-        val result = try {
-            L2sMigration(rootfs, ::syncFilesystems, guestBinds = guestBinds).run(onSlow = { listener.onTidying(true) })
-        } catch (e: Exception) {
-            listener.onLog("[dsh-app] direct fallback: tidying PRoot links stopped (${e.javaClass.simpleName}: ${e.message}); compatible launch this time, the next start continues", "system")
-            return DirectLaunch.Selection(false, DirectLaunch.MIGRATION_FAILED)
-        } finally {
-            listener.onTidying(false)
-        }
-        if (result is L2sMigration.Result.NotEnoughSpace) {
-            listener.onLog("[dsh-app] direct fallback: tidying PRoot links needs ${result.need shr 20} MB plus ${L2sMigration.MARGIN shr 20} MB spare, ${result.free shr 20} MB free; compatible launch this time", "system")
-            return DirectLaunch.Selection(false, DirectLaunch.NOT_ENOUGH_SPACE)
-        }
-        listener.onLog("[dsh-app] direct: moved ${(result as L2sMigration.Result.Done).links} PRoot links to real files in ${(System.nanoTime() - started) / 1_000_000} ms", "system")
-        val reason = DirectLaunch.compatibilityReason(rootfs)
-        return DirectLaunch.Selection(reason == null, reason)
-    }
-
-    /**
-     * PRoot or Direct is next and tawcroot left emulated hard links: turn them into
-     * files ([TawcrootLinks]). Without room this start fails with what to do; nothing
-     * is lost, tawcroot can still read every name.
-     */
-    private fun untangleTawcroot() {
-        val started = System.nanoTime()
-        val result = try {
-            TawcrootLinks(rootfs, ::syncFilesystems).run(onSlow = { listener.onTidying(true) })
-        } finally {
-            listener.onTidying(false)
-        }
-        if (result is TawcrootLinks.Result.NotEnoughSpace) {
-            throw IllegalStateException("files from the tawcroot launch need ${result.need shr 20} MB plus " +
-                "${L2sMigration.MARGIN shr 20} MB spare to switch back, ${result.free shr 20} MB free; free up space or turn tawcroot on again")
-        }
-        listener.onLog("[dsh-app] tawcroot: turned ${(result as TawcrootLinks.Result.Done).names} linked names into files in ${(System.nanoTime() - started) / 1_000_000} ms", "system")
     }
 
     /** Waits for cleanup and exit reporting; zero waits until completion. */
