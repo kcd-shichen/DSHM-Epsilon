@@ -25,7 +25,7 @@ import '../common/risk_notice.dart';
 import '../common/list_page_row.dart';
 import '../engine/diagnostics_export_card.dart';
 import '../engine/engine_screen.dart' show shortRuntimeVersion;
-import '../engine/engine_status.dart';
+import '../remote/host_status.dart';
 import '../shell/page_frame.dart';
 import '../phone/phone_control_screen.dart';
 import '../theme/app_icons.dart';
@@ -112,7 +112,7 @@ class DiagnosticsPage extends ConsumerWidget {
         SettingsSection(
           title: l10n.pluginsRuntime,
           children: [
-            InfoRow(label: l10n.commonStatus, value: EngineStatusView.of(runtime).label),
+            InfoRow(label: l10n.commonStatus, value: watchLocalEngineStatus(ref).label),
             InfoRow(label: l10n.pluginsArchitecture, value: status.abi ?? '—', mono: true),
             InfoRow(label: l10n.pluginsBundledVersion, value: shortRuntimeVersion(status.bundledVersion), mono: true),
             InfoRow(
