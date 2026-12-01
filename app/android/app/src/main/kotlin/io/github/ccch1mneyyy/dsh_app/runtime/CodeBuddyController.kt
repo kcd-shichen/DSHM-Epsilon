@@ -165,7 +165,9 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
                 if (chosen != wanted) log("[app] port $wanted is taken; using $chosen")
                 port = chosen
                 val manifest = RuntimeManifest.load(app)
-                val launched = CodeBuddyProcess(app, manifest, rootfs, chosen, this)
+                // The launch-method option belongs to the runtime, not to one engine: the
+                // same stored choice DSH uses for `dsh web` decides how this is started.
+                val launched = CodeBuddyProcess(app, manifest, rootfs, chosen, RuntimeController.get(app).launchPreference(), this)
                 process = launched
                 lastLaunch = launched.launchDiagnostics
                 launched.start()
