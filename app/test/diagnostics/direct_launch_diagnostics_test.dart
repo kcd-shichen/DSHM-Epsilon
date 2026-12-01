@@ -79,7 +79,7 @@ void main() {
           locale: AppLocale.zhCN,
           supportedLocales: AppLocale.supported,
           localizationsDelegates: const [L10n.delegate, ...GlobalMaterialLocalizations.delegates],
-          home: Scaffold(body: RuntimeLaunchFacts(status: RuntimeStatus.fromMap(entry.value))),
+          home: Scaffold(body: RuntimeLaunchFacts.ofStatus(RuntimeStatus.fromMap(entry.value))),
         ),
       );
       final l10n = lookupL10n(AppLocale.zhCN);
@@ -111,8 +111,8 @@ void main() {
         supportedLocales: AppLocale.supported,
         localizationsDelegates: const [L10n.delegate, ...GlobalMaterialLocalizations.delegates],
         home: Scaffold(
-          body: RuntimeLaunchFacts(
-            status: RuntimeStatus.fromMap(const {
+          body: RuntimeLaunchFacts.ofStatus(
+            RuntimeStatus.fromMap(const {
               'phase': 'running',
               'currentExecutionMode': 'proot',
               'launchSelectedMode': 'proot',
@@ -146,8 +146,8 @@ void main() {
             supportedLocales: AppLocale.supported,
             localizationsDelegates: const [L10n.delegate, ...GlobalMaterialLocalizations.delegates],
             home: Scaffold(
-              body: RuntimeLaunchFacts(
-                status: RuntimeStatus.fromMap({
+              body: RuntimeLaunchFacts.ofStatus(
+                RuntimeStatus.fromMap({
                   'phase': 'running',
                   'currentExecutionMode': 'proot',
                   'launchSelectedMode': 'proot',
@@ -195,7 +195,7 @@ void main() {
           body: SettingsSection(
             children: [
               const InfoRow(label: '架构', value: 'arm64-v8a'),
-              RuntimeLaunchFacts(status: status),
+              RuntimeLaunchFacts.ofStatus(status),
               const InfoRow(label: 'DSH', value: '0.2.0'),
             ],
           ),
@@ -230,9 +230,9 @@ void main() {
         locale: AppLocale.zhCN,
         supportedLocales: AppLocale.supported,
         localizationsDelegates: const [L10n.delegate, ...GlobalMaterialLocalizations.delegates],
-        home: const Scaffold(
-          body: RuntimeLaunchFacts(
-            status: RuntimeStatus(
+        home: Scaffold(
+          body: RuntimeLaunchFacts.ofStatus(
+            RuntimeStatus(
               phase: RuntimePhase.error,
               launchSelectedMode: 'ohos-embedded',
               launchFailureReason: 'ohos_node_exited',
