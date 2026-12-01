@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../runtime/runtime_state.dart';
+import '../../state/codebuddy_engine.dart';
 import '../../state/connection_state.dart';
 import '../../state/hosts_state.dart';
+import '../../state/local_engine_state.dart';
 import '../common/status_dot.dart';
 import '../engine/engine_status.dart';
 import '../theme/app_icons.dart';
@@ -34,10 +36,7 @@ class HostStatusView {
 
 /// Live status of [host]: the engine for 本机, the link for remote hosts.
 HostStatusView watchHostStatus(WidgetRef ref, HostRef host, {bool showRelayPath = false}) {
-  if (host.isLocal) {
-    final view = EngineStatusView.of(ref.watch(localRuntimeProvider));
-    return HostStatusView(view.tone, view.label);
-  }
+  if (host.isLocal) return watchLocalEngineStatus(ref);
   final snapshot = ref.watch(hostLinkStatusProvider(host));
   final status = (snapshot.isLoading || snapshot.hasError ? null : snapshot.value) ?? HostLinkStatus.idle;
   if (showRelayPath && host.kind == HostKind.relay && status.isConnected) {
@@ -45,6 +44,25 @@ HostStatusView watchHostStatus(WidgetRef ref, HostRef host, {bool showRelayPath 
     if (path != null) return HostStatusView(StatusTone.ok, path.label);
   }
   return HostStatusView.ofLink(status);
+}
+
+/// 本机 status as the app currently means it: the chosen engine. Reading DSH's runtime
+/// alone made the local host say「已停止」while CodeBuddy was serving the phone
+/// (He 2026-12-01). The words are DSH's own, so both engines read the same.
+HostStatusView watchLocalEngineStatus(WidgetRef ref) {
+  if (ref.watch(localEngineProvider).codebuddy) {
+    final status = ref.watch(codeBuddyEngineProvider);
+    if (!status.installed) return HostStatusView(StatusTone.idle, appL10n.phoneEngineNotInstalled);
+    return switch (status.phase) {
+      CodeBuddyPhase.running => HostStatusView(StatusTone.ok, appL10n.commonRunning),
+      CodeBuddyPhase.starting => HostStatusView(StatusTone.busy, appL10n.phoneEngineStarting),
+      CodeBuddyPhase.stopping => HostStatusView(StatusTone.busy, appL10n.commonStopping),
+      CodeBuddyPhase.error => HostStatusView(StatusTone.error, appL10n.phoneEngineStartupFailed),
+      CodeBuddyPhase.stopped => HostStatusView(StatusTone.idle, appL10n.commonStopped),
+    };
+  }
+  final view = EngineStatusView.of(ref.watch(localRuntimeProvider));
+  return HostStatusView(view.tone, view.label);
 }
 
 IconData hostKindIcon(HostKind kind) => switch (kind) {
