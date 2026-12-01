@@ -289,6 +289,13 @@ jobs:
             $native \
             --android-skip-build-dependency-validation
 
+      # Kotlin 单测从来没被跑过：本机没有 gradle，`assembleRelease` 也不编译 test 源码。
+      # 这一跑先把清单采下来（红不阻断），清单稳定后再改成硬门。
+      - name: Kotlin 单测（基线采集，暂不阻断）
+        working-directory: app/android
+        continue-on-error: true
+        run: ./gradlew :app:testArm64DebugUnitTest
+
       - name: 校验产物
         run: |
           set -euo pipefail
