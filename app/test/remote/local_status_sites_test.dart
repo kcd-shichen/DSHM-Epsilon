@@ -13,6 +13,33 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  // 诊断页是同一张卡，跑到哪个引擎的「更多 › 诊断」就报哪个引擎（He 2026-12-02：
+  // 「使诊断页对所在引擎页读取所在引擎的参数」）。分两半断言：
+  // 引擎自己的行问引擎；rootfs 的事实（架构 / 两个版本 / Node）两边共用，必须还在。
+  test('诊断 › 运行环境 的引擎行问所在引擎，共用的行照旧', () {
+    final source = File('lib/ui/settings/diagnostics_page.dart').readAsStringSync();
+
+    // 引擎自己的四行：版本、错误、地址，以及启动方式那一段的归属。
+    expect(source, contains('cb.shownVersion'), reason: '版本行没问 CodeBuddy');
+    expect(source, contains('codeBuddyErrorText(l10n'), reason: '错误行没问 CodeBuddy');
+    expect(source, contains('codeBuddyUri'), reason: '地址行没问 CodeBuddy');
+    expect(
+      source,
+      contains('if (!codebuddy) RuntimeLaunchFacts(status: status)'),
+      reason: '启动方式是 DSH 启动器的观察，CodeBuddy 下不该画',
+    );
+
+    // 共用的行：`codebuddy --serve` 与 `dsh web` 在同一个 guest，说这是那个 rootfs。
+    for (final shared in [
+      'status.abi',
+      'status.bundledVersion',
+      'status.installedVersion',
+      'status.nodeVersion',
+    ]) {
+      expect(source, contains(shared), reason: '$shared 是 guest 的事实，不该被引擎分行带走');
+    }
+  });
+
   test('设置与诊断的本机状态都走 watchLocalEngineStatus', () {
     const sites = [
       'lib/ui/settings/settings_screen.dart',

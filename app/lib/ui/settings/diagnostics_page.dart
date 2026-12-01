@@ -17,12 +17,15 @@ import '../../runtime/runtime_state.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../state/android_features.dart';
 import '../../state/app_info.dart';
+import '../../state/codebuddy_engine.dart';
 import '../../state/connection_state.dart';
 import '../../state/settings_state.dart';
 import '../../state/hosts_state.dart';
+import '../../state/local_engine_state.dart';
 import '../../state/sessions_state.dart';
 import '../common/risk_notice.dart';
 import '../common/list_page_row.dart';
+import '../engine/codebuddy_status_text.dart';
 import '../engine/diagnostics_export_card.dart';
 import '../engine/engine_screen.dart' show shortRuntimeVersion;
 import '../remote/host_status.dart';
@@ -77,6 +80,25 @@ class DiagnosticsPage extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final conn = ref.watch(localConnectionProvider);
     final status = runtime.status;
+    // 同一个诊断页跑到哪个引擎的「更多 › 诊断」，就报哪个引擎 —— 引擎页自己也是按
+    // 这个选择分段的，所以这里是同一个判断，不是第二套。
+    // 分两半：引擎自己的行（状态 / 版本 / 错误 / 地址 / 启动方式）问引擎；
+    // 架构、内置与已装版本、Node.js 说的是那个 rootfs，两个引擎共用（`codebuddy --serve`
+    // 和 `dsh web` 跑在同一个 guest），照旧从运行时读。
+    final local = ref.watch(localEngineProvider);
+    final codebuddy = local.codebuddy;
+    // 只在看 CodeBuddy 时才碰它的通道（`watchLocalEngineStatus` 也是这么分的）：
+    // DSH 页不该去订阅另一台引擎的流。
+    final cb = codebuddy ? ref.watch(codeBuddyEngineProvider) : const CodeBuddyStatus();
+    // DSH 的地址是运行时报的 baseUrl；CodeBuddy 的地址是存下来的那一条，
+    // 同一个形状（scheme://host:port），因为这一行在两页上该长得一样。
+    final address = switch (local.codeBuddyUri) {
+      final uri? => '${uri.scheme}://${uri.authority}',
+      null => local.codeBuddyUrl,
+    };
+    final engineError = codebuddy
+        ? (cb.error == null ? null : codeBuddyErrorText(l10n, cb.error))
+        : status.error;
     final connection = switch (conn) {
       AsyncData(:final value) => value == null ? l10n.commonNotConnected : l10n.pluginsConnectedHost(value.label),
       AsyncError(:final error) => l10n.pluginsConnectionError('$error'),
@@ -120,16 +142,22 @@ class DiagnosticsPage extends ConsumerWidget {
               value: shortRuntimeVersion(status.installedVersion),
               mono: true,
             ),
-            RuntimeLaunchFacts(status: status),
-            InfoRow(label: 'DSH', value: status.dshVersion ?? '—', mono: true),
+            // 启动方式 / 上次选择 / 失败原因是 DSH 启动器写下的观察
+            // （`DshProcess.launchDiagnostics` → `currentExecutionMode` 等）。CodeBuddy 由
+            // `CodeBuddyProcess` 拉起，不写这几个字段——没有源，就不画，不拿 DSH 的顶上去。
+            if (!codebuddy) RuntimeLaunchFacts(status: status),
+            if (codebuddy)
+              InfoRow(label: local.engine.label, value: cb.shownVersion ?? '—', mono: true)
+            else
+              InfoRow(label: 'DSH', value: status.dshVersion ?? '—', mono: true),
             InfoRow(label: 'Node.js', value: status.nodeVersion ?? '—', mono: true),
-            if (status.error case final error?) InfoRow(label: l10n.pluginsErrorLabel, value: error, mono: true),
+            if (engineError case final text?) InfoRow(label: l10n.pluginsErrorLabel, value: text, mono: true),
           ],
         ),
         SettingsSection(
           title: l10n.pluginsConnection,
           children: [
-            InfoRow(label: l10n.pluginsAddress, value: status.baseUrl ?? '—', mono: true),
+            InfoRow(label: l10n.pluginsAddress, value: codebuddy ? address : (status.baseUrl ?? '—'), mono: true),
             InfoRow(label: l10n.pluginsClient, value: connection),
             InfoRow(label: 'API Key', value: settings.hasApiKey ? l10n.pluginsConfigured : l10n.commonNotSet),
           ],
