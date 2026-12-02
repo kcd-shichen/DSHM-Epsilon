@@ -19,7 +19,7 @@ class RuntimeUpgradeCompatibilityTest {
         .apply { if (layered) put("upgrade", descriptor()) }
     private val next = info("new")
 
-    @After fun cleanup() { base.deleteRecursively() }
+    @After fun cleanup() { base.deleteRecursivelySafely() }
 
     private fun write(path: String, text: String) = File(base, path).apply { parentFile!!.mkdirs(); writeText(text) }
     private fun installed(layered: Boolean = true) {
@@ -111,7 +111,7 @@ class RuntimeUpgradeCompatibilityTest {
         next.put("schema", 2).put("baseCompatibility", baseCompatibility())
         write("staging/etc/dsh-app/runtime.json", next.toString())
         File(base, "staging/etc/os-release").delete()
-        File(base, "staging/opt/python").deleteRecursively()
+        File(base, "staging/opt/python").deleteRecursivelySafely()
     }
 
     @Test fun engineOnlyStagingUsesDeclaredBaseAndPreservesInstalledSystem() {
@@ -133,7 +133,7 @@ class RuntimeUpgradeCompatibilityTest {
         layeredAssets(legacy = true)
         next.put("baseCompatibility", baseCompatibility(JSONObject.NULL))
         write("staging/etc/dsh-app/runtime.json", next.toString())
-        File(base, "rootfs/opt/python").deleteRecursively()
+        File(base, "rootfs/opt/python").deleteRecursivelySafely()
         rejected("base")
     }
 

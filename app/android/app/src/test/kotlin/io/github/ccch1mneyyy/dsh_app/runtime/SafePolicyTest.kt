@@ -77,7 +77,7 @@ class SafePolicyTest {
             SafeMode.prepare(root, briefing())
             assertArrayEquals(bytes, saved.readBytes())
             assertFalse(File(root, "root/.dsh").exists())
-        } finally { root.deleteRecursively() }
+        } finally { root.deleteRecursivelySafely() }
     }
 
     @Test fun prepareDoesNotRequireTheOriginalHomeToBeADirectory() {
@@ -91,7 +91,7 @@ class SafePolicyTest {
             assertArrayEquals(bytes, original.readBytes())
             assertTrue(File(root, "var/lib/dsh-app/safe-mode/home").isDirectory)
             assertTrue(File(root, "var/lib/dsh-app/safe-mode/agents/AGENTS.md").isFile)
-        } finally { root.deleteRecursively() }
+        } finally { root.deleteRecursivelySafely() }
     }
 
     @Test fun prepareRejectsAFileAtRescueHomeWithoutReplacingIt() {
@@ -108,7 +108,7 @@ class SafePolicyTest {
                 assertArrayEquals(bytes, home.readBytes())
             }
             assertFalse(File(home.parentFile, "agents").exists())
-        } finally { root.deleteRecursively() }
+        } finally { root.deleteRecursivelySafely() }
     }
 
     @Test fun prepareRejectsALinkToTheOriginalHomeWithoutChangingTheLinkOrTarget() {
@@ -135,7 +135,7 @@ class SafePolicyTest {
             assertFalse(File(home.parentFile, "agents").exists())
         } finally {
             Files.deleteIfExists(home.toPath())
-            root.deleteRecursively()
+            root.deleteRecursivelySafely()
         }
     }
 }

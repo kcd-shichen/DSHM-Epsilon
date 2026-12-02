@@ -1,5 +1,6 @@
 package io.github.ccch1mneyyy.dsh_app.files
 
+import io.github.ccch1mneyyy.dsh_app.runtime.deleteRecursivelySafely
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -83,6 +84,6 @@ class OpenCopiesTest {
 
     private fun withDirectory(test: (File) -> Unit) {
         val dir = Files.createTempDirectory("open-copies-").toFile()
-        try { test(dir) } finally { dir.deleteRecursively() }
+        try { test(dir) } finally { dir.deleteRecursivelySafely() }
     }
 }

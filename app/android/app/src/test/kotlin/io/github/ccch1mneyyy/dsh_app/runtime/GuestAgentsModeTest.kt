@@ -33,7 +33,7 @@ class GuestAgentsModeTest {
                 assertArrayEquals(original, obj.readBytes())
             }
             assertEquals("tawcroot:link:123", Files.readSymbolicLink(File(root, "root/agents-backup.md").toPath()).toString())
-        } finally { base.deleteRecursively() }
+        } finally { base.deleteRecursivelySafely() }
     }
 
     @Test fun tawcManagedInstructionsSkipIdenticalBytesAndKeepTheBackupOnUpdate() {
@@ -55,7 +55,7 @@ class GuestAgentsModeTest {
             assertTrue(file.readText().contains("`/sdcard/Download/DSH-Go/`"))
             assertArrayEquals(original, obj.readBytes())
             assertEquals("tawcroot:link:123", Files.readSymbolicLink(File(root, "root/agents-backup.md").toPath()).toString())
-        } finally { base.deleteRecursively() }
+        } finally { base.deleteRecursivelySafely() }
     }
 
     @Test fun aManagedInstructionsLinkIsKeptWhileItsTargetIsUpdated() {
@@ -71,7 +71,7 @@ class GuestAgentsModeTest {
             assertTrue(Files.isSymbolicLink(file.toPath()))
             assertTrue(target.readText().contains("`${root.canonicalPath}/root/workspace`"))
             assertEquals(target.readText(), file.readText())
-        } finally { root.deleteRecursively() }
+        } finally { root.deleteRecursivelySafely() }
     }
 
     @Test fun compatibleLaunchRestoresTheExactOriginalDefaultInstructionsAfterDirect() {
@@ -86,7 +86,7 @@ class GuestAgentsModeTest {
             assertFalse(original.contentEquals(file.readBytes()))
             GuestSetup.writeAgentsMd(root, phoneStorage = false, directEngine = false)
             assertArrayEquals(original, file.readBytes())
-        } finally { root.deleteRecursively() }
+        } finally { root.deleteRecursivelySafely() }
     }
 
     @Test fun aUserOwnedFileIsUnchangedAcrossBothLaunchModes() {
@@ -100,7 +100,7 @@ class GuestAgentsModeTest {
                 GuestSetup.writeAgentsMd(root, phoneStorage = true, phoneControl = true, directEngine = direct)
                 assertArrayEquals(original, file.readBytes())
             }
-        } finally { root.deleteRecursively() }
+        } finally { root.deleteRecursivelySafely() }
     }
 
     @Test fun phoneStorageSendsOutputsToTheDshGoFolder() {
@@ -111,7 +111,7 @@ class GuestAgentsModeTest {
             // The folder FilesPlugin saves into and lists, with no space to quote in shell commands.
             assertTrue(text.contains("给用户的产出文件放到 `/sdcard/Download/DSH-Go/`。"))
             assertFalse(text.contains("/sdcard/Download/DSH/"))
-        } finally { root.deleteRecursively() }
+        } finally { root.deleteRecursivelySafely() }
     }
 
     @Test fun diagnosticsSectionNamesThePathForEachLaunchMode() {
@@ -127,7 +127,7 @@ class GuestAgentsModeTest {
             val direct = file.readText()
             assertTrue(direct.contains("`${root.canonicalPath}/root/.dsh/dsh-app/diagnostics.md`"))
             assertFalse(direct.contains("\$DSH_HOME/dsh-app/diagnostics.md"))
-        } finally { root.deleteRecursively() }
+        } finally { root.deleteRecursivelySafely() }
     }
 
     @Test fun diagnosticsSnapshotIsWrittenWhereTheEngineCanReadIt() {
@@ -139,7 +139,7 @@ class GuestAgentsModeTest {
             GuestSetup.writeDiagnostics(root, "# second\n")
             assertEquals("# second\n", file.readText())
             assertEquals(0, file.parentFile!!.listFiles()!!.count { it.name.startsWith(".diagnostics") })
-        } finally { root.deleteRecursively() }
+        } finally { root.deleteRecursivelySafely() }
     }
 
     @Test fun safeDiagnosticsLeaveOriginalHomeUntouchedAndNormalDiagnosticsReturnToIt() {
@@ -158,7 +158,7 @@ class GuestAgentsModeTest {
             assertEquals(original.absoluteFile, normalFile.absoluteFile)
             assertEquals("# normal again\n", original.readText())
             assertEquals("# rescue\n", safeFile.readText())
-        } finally { root.deleteRecursively() }
+        } finally { root.deleteRecursivelySafely() }
     }
 
     @Test fun safeDiagnosticsDoNotNeedTheOriginalHomeToBeADirectory() {
@@ -172,7 +172,7 @@ class GuestAgentsModeTest {
             assertEquals("# rescue\n", safeFile.readText())
             assertArrayEquals(originalBytes, originalHome.readBytes())
             assertEquals(0, safeFile.parentFile!!.listFiles()!!.count { it.name.startsWith(".diagnostics") })
-        } finally { root.deleteRecursively() }
+        } finally { root.deleteRecursivelySafely() }
     }
 
     @Test fun unchangedDefaultStartupDoesNotRewriteAnExistingManagedFile() {
@@ -186,6 +186,6 @@ class GuestAgentsModeTest {
             GuestSetup.writeAgentsMd(root, phoneStorage = true, visualReplies = false, directEngine = false)
             assertArrayEquals(original, file.readBytes())
             assertEquals(modified, file.lastModified())
-        } finally { root.deleteRecursively() }
+        } finally { root.deleteRecursivelySafely() }
     }
 }

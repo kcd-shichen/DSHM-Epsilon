@@ -17,7 +17,7 @@ class AndroidGroupNamesTest {
             val group = File(etc, "group").apply { writeText("root:x:0:\n") }
             block(root, group)
         } finally {
-            root.deleteRecursively()
+            root.deleteRecursivelySafely()
         }
     }
 

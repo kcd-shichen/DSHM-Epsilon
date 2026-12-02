@@ -20,7 +20,7 @@ class RuntimeUpgradeTawcMetadataTest {
     private val directories = setOf("opt/dsh", "opt/node", "opt/dsh-go", "etc/dsh-app", "usr/local/lib/node_modules/pnpm")
     private val next = info("new")
 
-    @After fun cleanUp() { base.deleteRecursively() }
+    @After fun cleanUp() { base.deleteRecursivelySafely() }
 
     private fun info(version: String) = JSONObject()
         .put("schema", 2).put("runtimeVersion", version).put("abi", abi).put("ubuntuVersion", "24.04.5")

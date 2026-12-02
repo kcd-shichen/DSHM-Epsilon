@@ -227,10 +227,17 @@ internal fun activateRuntimeUpdate(
 }
 
 /** Recursive delete that removes symlinks without following them and copes with read-only dirs. */
-internal fun File.deleteRecursivelySafely() {
+internal fun File.deleteRecursivelySafely(): Boolean {
+    // Unlink a symlink first; its target is never part of this tree. This is also what makes a
+    // `/root/手机存储 -> /sdcard` style shortcut harmless.
     if (isSymlink()) {
         delete()
-        return
+        return !exists()
+    }
+    // Shared storage is user data. No app-initiated recursive delete may erase it, even if a
+    // caller builds the path from a buggy fixture or a stale variable.
+    if (PhoneStorage.isProtectedPath(this)) {
+        throw SecurityException("refusing to delete protected path: $absolutePath")
     }
     if (isDirectory) {
         if (!canWrite()) runCatching { android.system.Os.chmod(path, 0x1C0) } // 0700
@@ -238,6 +245,7 @@ internal fun File.deleteRecursivelySafely() {
         listFiles()?.forEach { it.deleteRecursivelySafely() }
     }
     delete()
+    return !exists()
 }
 
 private fun File.isSymlink(): Boolean = try {

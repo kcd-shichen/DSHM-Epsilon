@@ -1,5 +1,6 @@
 package io.github.ccch1mneyyy.dsh_app.update.privileged
 
+import io.github.ccch1mneyyy.dsh_app.runtime.deleteRecursivelySafely
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -83,7 +84,7 @@ class SelfUpdatePolicyTest {
             error("fileMissing") { SelfUpdatePolicy.inputFile(File(updates, "missing.apk").path, updates) }
             val zero = File(updates, "empty.apk").apply { createNewFile() }
             error("sizeMismatch") { SelfUpdatePolicy.inputFile(zero.path, updates) }
-        } finally { temp.deleteRecursively() }
+        } finally { temp.deleteRecursivelySafely() }
     }
 
     @Test fun onlyCompleteExplicitSystemReceiptIsKnown() {

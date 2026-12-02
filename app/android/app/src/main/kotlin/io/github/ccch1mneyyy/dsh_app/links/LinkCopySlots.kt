@@ -1,5 +1,6 @@
 package io.github.ccch1mneyyy.dsh_app.links
 
+import io.github.ccch1mneyyy.dsh_app.runtime.deleteRecursivelySafely
 import java.io.File
 import java.nio.file.Files
 
@@ -12,7 +13,7 @@ internal object LinkCopySlots {
         val slot = synchronized(lock) {
             val old = root.listFiles()?.sortedByDescending { it.lastModified() }.orEmpty()
             for (candidate in old.drop(KEEP_FILES)) {
-                if (candidate !in active) candidate.deleteRecursively()
+                if (candidate !in active) candidate.deleteRecursivelySafely()
             }
             // Creation and registration share the prune lock: no unprotected visible new slot.
             Files.createTempDirectory(root.toPath(), "arrival-").toFile().also { active += it }

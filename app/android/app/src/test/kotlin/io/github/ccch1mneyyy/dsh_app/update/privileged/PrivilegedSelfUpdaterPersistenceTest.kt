@@ -1,5 +1,6 @@
 package io.github.ccch1mneyyy.dsh_app.update.privileged
 
+import io.github.ccch1mneyyy.dsh_app.runtime.deleteRecursivelySafely
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
@@ -47,7 +48,7 @@ class PrivilegedSelfUpdaterPersistenceTest {
             val reopened = MemoryAndDiskPreferences(preferences.diskSnapshot())
             assertEquals(none, PrivilegedSelfUpdater(TestContext(reopened, files)).reconcile())
         } finally {
-            files.deleteRecursively()
+            files.deleteRecursivelySafely()
         }
     }
 

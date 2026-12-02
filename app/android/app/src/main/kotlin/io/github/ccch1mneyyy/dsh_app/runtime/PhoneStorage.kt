@@ -45,21 +45,47 @@ object PhoneStorage {
         return listOf("${hostRoot()}:$GUEST_PATH", "/storage")
     }
 
-    /** `/root/手机存储` → `/sdcard` inside the rootfs, present only while the mode is on. */
-    fun syncShortcut(rootfs: java.io.File, enabled: Boolean) {
-        // l10n:keep guest filesystem path
+    /**
+     * Absolute roots that an app-initiated recursive delete must never touch.
+     *
+     * The guest already sees shared storage at `/sdcard` through [binds]. It must never get a
+     * second, deletable path to the same tree (`/root/手机存储 -> /sdcard` was exactly that):
+     * one recursive delete of `/root` would otherwise follow the link and erase all of
+     * `/storage/emulated/0`, including DCIM, Movies and Download.
+     */
+    private val PROTECTED_ROOTS = listOf(
+        "/storage/emulated",
+        "/sdcard",
+        "/storage",
+        "/mnt/user/0/emulated",
+        "/mnt/androidwritable/0/emulated",
+        "/mnt/installer/0/emulated",
+        "/data/media",
+    )
+
+    /** True for a path that is shared phone storage or any of its aliases. */
+    fun isProtectedPath(file: java.io.File): Boolean {
+        val path = runCatching { file.canonicalPath }.getOrElse { file.absolutePath }
+        return PROTECTED_ROOTS.any { path == it || path.startsWith("$it/") }
+    }
+
+    /**
+     * Removes the legacy `/root/手机存储 -> /sdcard` link left by older versions.
+     *
+     * Deleting the link is intentional: a recursive delete of `/root` must not be able to reach
+     * shared storage through it. The guest still has `/sdcard` from [binds].
+     */
+    fun removeLegacyShortcut(rootfs: java.io.File) {
         val link = java.io.File(rootfs, "root/手机存储")
         try {
             val info = android.system.Os.lstat(link.path)
-            if (!enabled && android.system.OsConstants.S_ISLNK(info.st_mode) &&
+            if (android.system.OsConstants.S_ISLNK(info.st_mode) &&
                 android.system.Os.readlink(link.path) == GUEST_PATH) {
                 link.delete()
             }
-            return
         } catch (_: Exception) {
-            // absent
+            // absent, or already a real directory
         }
-        if (enabled) runCatching { android.system.Os.symlink(GUEST_PATH, link.path) }
     }
 
     /** Opens the system "All files access" page for this app (Android 11+). */

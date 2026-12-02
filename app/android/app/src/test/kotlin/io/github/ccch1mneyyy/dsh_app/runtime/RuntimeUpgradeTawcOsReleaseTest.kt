@@ -21,7 +21,7 @@ class RuntimeUpgradeTawcOsReleaseTest {
     private val backup = File(root, "root/os-release-backup")
     private val directories = setOf("opt/dsh", "opt/node", "opt/dsh-go", "etc/dsh-app", "usr/local/lib/node_modules/pnpm")
 
-    @After fun cleanUp() { base.deleteRecursively() }
+    @After fun cleanUp() { base.deleteRecursivelySafely() }
 
     private fun info(version: String, layered: Boolean) = JSONObject()
         .put("runtimeVersion", version).put("abi", abi).put("ubuntuVersion", "24.04.5")
@@ -79,7 +79,7 @@ class RuntimeUpgradeTawcOsReleaseTest {
 
     @Test fun anUnchangedTokenBackedTargetAllowsFullAndLayeredEngineUpgrades() {
         for (layered in listOf(false, true)) {
-            base.deleteRecursively(); base.mkdirs()
+            base.deleteRecursivelySafely(); base.mkdirs()
             val next = installed(layered)
             assertEquals(ENGINE_PATHS, checkEngineCompatibility(base, next, "new", abi).paths)
             val obj = backUp(source, backup, "123")

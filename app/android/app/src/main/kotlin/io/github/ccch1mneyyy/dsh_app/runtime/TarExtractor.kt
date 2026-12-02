@@ -151,7 +151,7 @@ class TarExtractor(
     private fun deleteIfExists(file: File) {
         try {
             Os.lstat(file.path)
-            if (file.isDirectory && !isSymlink(file)) file.deleteRecursively() else file.delete()
+            if (file.isDirectory && !isSymlink(file)) file.deleteRecursivelySafely() else file.delete()
         } catch (_: Exception) {
             // does not exist
         }

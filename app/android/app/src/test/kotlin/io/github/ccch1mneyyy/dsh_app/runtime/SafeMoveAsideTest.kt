@@ -12,7 +12,7 @@ class SafeMoveAsideTest {
         try { block(root) } finally {
             File(root, "root/.dsh").setWritable(true)
             File(root, "root").setWritable(true)
-            root.deleteRecursively()
+            root.deleteRecursivelySafely()
         }
     }
 
