@@ -46,6 +46,14 @@ object PhoneStorage {
     }
 
     /**
+     * The extra mounts one launch gets: the toggle is on, the permission is granted, and the
+     * host path is readable. Every engine asks this, so `dsh web` and `codebuddy --serve`
+     * cannot disagree about whether the phone's storage is mounted.
+     */
+    fun launchBinds(context: Context, enabled: Boolean): List<String> =
+        if (enabled && isGranted(context)) binds() else emptyList()
+
+    /**
      * Absolute roots that an app-initiated recursive delete must never touch.
      *
      * The guest already sees shared storage at `/sdcard` through [binds]. It must never get a

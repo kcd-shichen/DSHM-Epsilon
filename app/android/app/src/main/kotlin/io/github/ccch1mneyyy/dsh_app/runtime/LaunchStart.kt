@@ -17,7 +17,6 @@ import kotlin.concurrent.thread
  */
 object LaunchStart {
     /** Flutter's shared_preferences keys (app/lib/state/settings_state.dart). */
-    private const val K_PHONE_STORAGE = "flutter.phone_storage"
     private const val K_VISUAL_REPLIES = "flutter.visual_replies"
 
     @Volatile private var tried = false
@@ -72,7 +71,7 @@ object LaunchStart {
             // The same call RootGate makes (runtime_state.dart start()): no env, the current mode.
             controller.start(
                 emptyMap(),
-                phoneStorage = prefs.getBoolean(K_PHONE_STORAGE, false),
+                phoneStorage = EnginePreferences.phoneStorage(context),
                 mode = null,
                 visualReplies = prefs.getBoolean(K_VISUAL_REPLIES, true),
             )

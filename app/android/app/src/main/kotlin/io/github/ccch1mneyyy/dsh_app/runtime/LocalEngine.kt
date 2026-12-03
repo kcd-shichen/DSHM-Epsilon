@@ -35,7 +35,17 @@ internal object EnginePreferences {
     /** `engine.dsh.port`: the port 本机 DSH tries first. Absent or empty means "pick one". */
     const val PORT = "flutter.engine.dsh.port"
 
+    /** `phone.storage`: mount the phone's shared storage into the guest at `/sdcard`. */
+    const val PHONE_STORAGE = "flutter.phone_storage"
+
     fun store(context: Context): SharedPreferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** The storage toggle, read by both engines' launches so they agree on the mount. */
+    fun phoneStorage(context: Context): Boolean = try {
+        store(context).getBoolean(PHONE_STORAGE, false)
+    } catch (_: Exception) {
+        false
+    }
 
     /** The port to try first, or null when nothing usable is stored: the engine then picks one. */
     fun preferredPort(context: Context): Int? =

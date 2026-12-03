@@ -177,7 +177,8 @@ class CodeBuddyController private constructor(private val app: Context) : CodeBu
                 )
                 process = launched
                 lastLaunch = launched.launchDiagnostics
-                launched.start()
+                // The same mounts `dsh web` gets: one rule, read from the same toggle.
+                launched.start(PhoneStorage.launchBinds(app, EnginePreferences.phoneStorage(app)))
                 val deadline = System.currentTimeMillis() + READY_TIMEOUT_MS
                 while (System.currentTimeMillis() < deadline) {
                     val reported = probe(chosen)

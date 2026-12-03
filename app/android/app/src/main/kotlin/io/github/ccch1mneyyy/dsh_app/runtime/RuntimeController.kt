@@ -598,7 +598,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 noteDns(GuestSetup.writeResolvConf(app, installer.rootfs), DnsConfigSource.START)
                 // 终端提示符上色（幂等；用户删掉标记段就不再写回）。
                 GuestSetup.ensurePrompt(installer.rootfs)
-                val storage = pendingPhoneStorage && PhoneStorage.isGranted(app) && PhoneStorage.binds().isNotEmpty()
+                val storageBinds = PhoneStorage.launchBinds(app, pendingPhoneStorage)
+                val storage = storageBinds.isNotEmpty()
                 PhoneStorage.removeLegacyShortcut(installer.rootfs)
                 // Phone control: bridge up and guest files written before DSH starts; off in safe mode.
                 val phone = PhoneControl.get(app).prepareLaunch(installer.rootfs, safe) { log(it, "system") }
@@ -678,7 +679,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 timeline.spawned()
                 val direct = directEngine()
                 val tawc = tawcEngine()
-                p.start(env, if (storage) PhoneStorage.binds() else emptyList(), safe, phone, direct.requested, direct.failed, searchOverlay, authOverlay, speechOverlay,
+                p.start(env, storageBinds, safe, phone, direct.requested, direct.failed, searchOverlay, authOverlay, speechOverlay,
                     tawcEngine = tawc.saved == true, tawcFailed = tawc.failed,
                     // 本机引擎 › 运行环境 › 地址: the port chosen here is tried first; a taken one
                     // still moves up the chain, so this can only cost the preference.

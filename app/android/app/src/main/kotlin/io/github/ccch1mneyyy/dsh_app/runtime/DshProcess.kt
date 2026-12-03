@@ -129,18 +129,11 @@ class DshProcess(
         )
         fun expand(s: String) = vars.entries.fold(s) { acc, (k, v) -> acc.replace(k, v) }
 
-        val argv = ArrayList<String>()
-        val sameBind = DirectLaunch.samePathBind(rootfs)
-        val launchArgv = DirectLaunch.prootArguments(rootfs, manifest.launchArgv, direct)
-        val allBinds = binds.filterNot { expand(it) == sameBind }.distinct()
         // PRoot's Node resolves through glibc, which fails A with a refused AAAA (#152): add Direct's resolver.
         // The engine's own name travels into the guest with the root: cleanup reaps this
         // engine's processes only (the CodeBuddy half marks itself `codebuddy`).
         val effectiveGuestEnv = guestEnv + ("DSH_GO_RUNTIME_ROOT" to rootfs.canonicalPath) + ("DSH_GO_RUNTIME_ENGINE" to ENGINE) +
             listOfNotNull(if (direct) null else "NODE_OPTIONS" to DirectLaunch.prootNodeOptions(guestEnv["NODE_OPTIONS"]))
-        var guestEnvPlaced = false
-        check(manifest.launchArgv.isNotEmpty()) { "runtime manifest has no launch.argv" }
-        var bindsPlaced = false
         var profileSelected = false
         // Only overlays successfully prepared for this launch; cleanup may leave an old file behind.
         // Also require the file in place (a missing --patch file stops DSH).
@@ -149,15 +142,17 @@ class DshProcess(
         var authPending = !safe && authOverlay && AppAuthGuest.file(rootfs).isFile
         // On-device voice input: the recognizer's phone settings, same rule.
         var speechPending = !safe && speechOverlay && SpeechGuest.file(rootfs).isFile
-        for (arg in launchArgv) {
-            if (!bindsPlaced && arg == "/usr/bin/env") {
-                allBinds.forEach { argv += "-b"; argv += it }
-                bindsPlaced = true
-            }
-            if (arg == GUEST_ENV) {
-                effectiveGuestEnv.forEach { (k, v) -> argv += "$k=$v" }
-                guestEnvPlaced = true
-            } else {
+        // The command line itself is assembled in one place, shared with CodeBuddy: binds go in
+        // before `/usr/bin/env`, `{GUEST_ENV}` becomes this launch's environment, and each of the
+        // engine's own arguments may take an overlay here.
+        val built = GuestLaunch.build(
+            template = manifest.launchArgv,
+            rootfs = rootfs,
+            direct = direct,
+            binds = binds,
+            expand = { expand(it) },
+            guestEnv = effectiveGuestEnv,
+            transform = { arg ->
                 val selected = SafeMode.profileArg(arg, safe)
                 if (selected != null) profileSelected = true
                 // Phone control: add its --patch overlay to `dsh web` (never in safe mode).
@@ -169,9 +164,11 @@ class DshProcess(
                 if (withAuth != null) authPending = false
                 val withSpeech = if (speechPending) SpeechGuest.launchArg(withAuth ?: withSearch ?: withPhone ?: selected ?: arg) else null
                 if (withSpeech != null) speechPending = false
-                argv += expand(withSpeech ?: withAuth ?: withSearch ?: withPhone ?: selected ?: arg)
-            }
-        }
+                withSpeech ?: withAuth ?: withSearch ?: withPhone ?: selected
+            },
+        )
+        val argv = built.argv
+        val guestEnvPlaced = built.guestEnvPlaced
         check(!safe || profileSelected) { "safe mode: this runtime's launch command has no `dsh web` to replace" }
 
         val builder = ProcessBuilder(argv).directory(context.filesDir)
@@ -448,7 +445,6 @@ class DshProcess(
         /** This half's name in `DSH_GO_RUNTIME_ENGINE`; the CodeBuddy half writes its own. */
         const val ENGINE = "dsh"
         const val DEFAULT_PORT = 3080
-        const val GUEST_ENV = "{GUEST_ENV}"
         // Bootstrap budget (not a device measurement); token-to-port retains its own 90 seconds.
         private const val TOKEN_TIMEOUT_MS = 180_000L
         private val TOKEN_URL = Regex("""https?://[^\s'"]*[?&#]token=[A-Za-z0-9._~%-]+""")

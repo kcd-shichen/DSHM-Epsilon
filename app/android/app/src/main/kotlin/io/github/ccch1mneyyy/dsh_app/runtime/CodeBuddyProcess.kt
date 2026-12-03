@@ -43,9 +43,6 @@ class CodeBuddyProcess(
         /** This half's name in `DSH_GO_RUNTIME_ENGINE`; DSH writes its own. */
         const val ENGINE = "codebuddy"
 
-        /** The manifest's guest-environment placeholder; its assignments go into the command line. */
-        const val GUEST_ENV = "{GUEST_ENV}"
-
         private fun pidFileIn(rootfs: File) = File(rootfs, "tmp/codebuddy.pid")
 
         /** Only after the server is known to be down: a stale pid is worse than none. */
@@ -76,9 +73,9 @@ class CodeBuddyProcess(
     val executionMode: String? get() = launchDiagnostics.currentMode(alive)
     val alive: Boolean get() = process?.isAlive == true
 
-    /** Spawns the server. Readiness is polled by the controller. */
+    /** Spawns the server. [binds] are the same extra mounts `dsh web` would get. */
     @Synchronized
-    fun start() {
+    fun start(binds: List<String> = emptyList()) {
         check(process == null) { "already running" }
         killStray()
         pidFile.delete()
@@ -92,11 +89,11 @@ class CodeBuddyProcess(
             directEngine = false,
             directFailed = false,
             safe = false,
-            binds = emptyList(),
+            binds = binds,
             // Nothing of ours to clean up beyond the stray above; `choose` asks the tree itself.
             cleanupComplete = true,
         )
-        val prootArgv = argv()
+        val prootArgv = argv(binds)
         val mapped = if (mode.tawc) guest.tawcPlan(prootArgv, hostEnvironment()) else null
         val plan = mapped?.plan
         // Switching the tree back to PRoot means rewriting it: not while the other engine runs.
@@ -169,18 +166,24 @@ class CodeBuddyProcess(
         put("DSH_GO_RUNTIME_ENGINE", ENGINE)
     }
 
-    private fun argv(): List<String> {
-        val template = manifest.launchArgv
-        val cut = template.indexOfLast { it == "/bin/sh" }
-        check(cut > 0) { "runtime manifest has no shell tail" }
-        val head = template.subList(0, cut).flatMap { arg ->
-            if (arg == GUEST_ENV) {
-                listOf("DSH_GO_RUNTIME_ROOT=${rootfs.canonicalPath}", "DSH_GO_RUNTIME_ENGINE=$ENGINE")
-            } else {
-                listOf(expand(arg))
-            }
-        }
-        return head + listOf("/bin/sh", "-c", script())
+    private fun argv(binds: List<String>): List<String> {
+        // Same assembly as `dsh web`: manifest prefix, mounts, guest environment. Only the
+        // shell tail differs, so both engines cannot disagree about the container.
+        val tail = listOf("/bin/sh", "-c", script())
+        val built = GuestLaunch.build(
+            template = manifest.launchArgv,
+            rootfs = rootfs,
+            direct = false,
+            binds = binds,
+            expand = { expand(it) },
+            guestEnv = mapOf(
+                "DSH_GO_RUNTIME_ROOT" to rootfs.canonicalPath,
+                "DSH_GO_RUNTIME_ENGINE" to ENGINE,
+            ),
+            tail = tail,
+        )
+        check(built.argv.takeLast(tail.size) == tail) { "runtime manifest has no shell tail" }
+        return built.argv
     }
 
     /** `exec` keeps one process; the pid file lets a later app process clean up. */
