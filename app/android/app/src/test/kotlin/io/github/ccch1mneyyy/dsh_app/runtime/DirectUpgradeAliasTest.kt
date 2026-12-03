@@ -13,7 +13,7 @@ class DirectUpgradeAliasTest {
     private val args = listOf("proot", "/usr/bin/env", "-i", "/bin/sh", "-c", "exit 0")
     private val markerName = ".dsh-go-direct-path-alias"
 
-    @After fun cleanup() { base.deleteRecursively() }
+    @After fun cleanup() { base.deleteRecursivelySafely() }
 
     private fun installed(direct: Boolean = true) {
         File(root, "root/workspace").mkdirs()

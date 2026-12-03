@@ -12,6 +12,7 @@ import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
+import io.github.ccch1mneyyy.dsh_app.runtime.deleteRecursivelySafely
 import java.io.File
 import kotlin.concurrent.thread
 import io.github.ccch1mneyyy.dsh_app.BuildConfig
@@ -152,7 +153,7 @@ class LinksPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
                         total += read
                         if (total > MAX_FILE_BYTES) {
                             out.close()
-                            slot.deleteRecursively()
+                            slot.deleteRecursivelySafely()
                             return@withSlot mapOf("error" to "too_large", "name" to shown)
                         }
                         out.write(buffer, 0, read)

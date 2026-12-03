@@ -22,7 +22,7 @@ class PhoneSkillBundleInstallerTest {
     private inline fun withRoot(block: (File, File) -> Unit) {
         val root = Files.createTempDirectory("phone-bundle-install-").toFile()
         File(root, "root/.dsh").mkdirs()
-        try { block(root, File(root, "root/.dsh/skills/$name")) } finally { root.deleteRecursively() }
+        try { block(root, File(root, "root/.dsh/skills/$name")) } finally { root.deleteRecursivelySafely() }
     }
 
     @Test fun publishesSidecarsBeforePermissionAndSkillLastThenReadsTheRealGroup() = withRoot { root, dir ->

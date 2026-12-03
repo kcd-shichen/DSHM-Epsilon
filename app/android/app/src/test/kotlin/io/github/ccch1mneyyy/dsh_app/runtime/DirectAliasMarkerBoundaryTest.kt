@@ -20,7 +20,7 @@ class DirectAliasMarkerBoundaryTest {
             assertFalse(Files.isSymbolicLink(marker.toPath()))
             assertEquals("v1\n${root.canonicalPath}\n", marker.readText())
             assertEquals("unrelated bytes\n", target.readText())
-        } finally { base.deleteRecursively() }
+        } finally { base.deleteRecursivelySafely() }
     }
 
     @Test fun oldConfigCannotMakeTheMarkerWriterFollowASymlinkedHome() {
@@ -33,6 +33,6 @@ class DirectAliasMarkerBoundaryTest {
             Files.createSymbolicLink(File(root, "root").toPath(), unrelated.toPath())
             assertThrows(IllegalStateException::class.java) { DirectLaunch.preservePhysicalAlias(root) }
             assertTrue(unrelated.listFiles().orEmpty().isEmpty())
-        } finally { base.deleteRecursively() }
+        } finally { base.deleteRecursivelySafely() }
     }
 }

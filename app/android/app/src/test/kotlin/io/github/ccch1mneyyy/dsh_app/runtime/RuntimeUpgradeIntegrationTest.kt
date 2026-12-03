@@ -22,7 +22,7 @@ class RuntimeUpgradeIntegrationTest {
         }
     private val next = info("new")
 
-    @After fun cleanup() { base.deleteRecursively() }
+    @After fun cleanup() { base.deleteRecursivelySafely() }
 
     private fun stage() {
         for (path in ENGINE_PATHS) write("staging/$path" + if (path in setOf("opt/dsh", "opt/node", "opt/dsh-go",
@@ -51,7 +51,7 @@ class RuntimeUpgradeIntegrationTest {
 
     @Test fun productionRouteKeepsTheEntireUserSystemForLegacyAndLayeredUpgrades() {
         for (layered in listOf(false, true)) {
-            base.deleteRecursively(); base.mkdirs()
+            base.deleteRecursivelySafely(); base.mkdirs()
             installed(layered); stage()
             // A legacy swap can be killed during retired-tree cleanup, after its ready marker.
             write("rootfs.old/usr/bin/retired-tool", "retired user tool")
@@ -70,7 +70,7 @@ class RuntimeUpgradeIntegrationTest {
 
     @Test fun incompleteLegacySwapStillBlocksBeforeChangingAnyTree() {
         for (state in listOf("missing-marker", "empty-marker", "torn-marker", "different-marker", "carry", "missing-root")) {
-            base.deleteRecursively(); base.mkdirs()
+            base.deleteRecursivelySafely(); base.mkdirs()
             installed(false); stage()
             val retired = write("rootfs.old/usr/bin/retired-tool", "retired user tool")
             val marker = File(base, "rootfs.version")
@@ -80,7 +80,7 @@ class RuntimeUpgradeIntegrationTest {
                 "torn-marker" -> marker.writeText("ol")
                 "different-marker" -> marker.writeText("older")
                 "carry" -> write("home.carry/workspace/project", "carried user work")
-                "missing-root" -> assertTrue(File(base, "rootfs").deleteRecursively())
+                "missing-root" -> assertTrue(File(base, "rootfs").deleteRecursivelySafely())
             }
             val before = if (marker.exists()) marker.readText() else null
             val error = assertThrows(RuntimeUpgradeBlocked::class.java) { activate() }
@@ -117,7 +117,7 @@ class RuntimeUpgradeIntegrationTest {
 
     @Test fun anUnmarkedPublishedRootFinishesWithoutAnotherStagingTree() {
         for (layered in listOf(false, true)) {
-            base.deleteRecursively(); base.mkdirs()
+            base.deleteRecursivelySafely(); base.mkdirs()
             if (layered) next.put("schema", 2).put("baseCompatibility", layerDescriptor())
             stage()
             write("kept/root/.dsh/dsh-go/ui.json", "saved ui")
@@ -223,7 +223,7 @@ class RuntimeUpgradeIntegrationTest {
 
     @Test fun unfinishedResetRestoreIsRetriedBeforeCommittingTheReadyMarker() {
         for (layered in listOf(false, true)) {
-            base.deleteRecursively(); base.mkdirs()
+            base.deleteRecursivelySafely(); base.mkdirs()
             if (layered) next.put("schema", 2).put("baseCompatibility", layerDescriptor())
             stage()
             write("staging/root/.agents", "blocked parent")
@@ -281,12 +281,12 @@ class RuntimeUpgradeIntegrationTest {
 
     @Test fun engineOnlyStagingUsesTheSameTransactionForOldAndNewRuntimeMetadata() {
         for (hasUpgrade in listOf(false, true)) {
-            base.deleteRecursively(); base.mkdirs()
+            base.deleteRecursivelySafely(); base.mkdirs()
             installed(hasUpgrade)
             next.put("schema", 2).put("baseCompatibility", layerDescriptor())
             stage()
             for (path in listOf("etc/os-release", "opt/python", "usr/bin/gh", "var/lib/dpkg")) {
-                File(base, "staging/$path").deleteRecursively()
+                File(base, "staging/$path").deleteRecursivelySafely()
             }
             activate()
             assertEquals("new engine", File(base, "rootfs/opt/dsh/version").readText())

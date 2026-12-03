@@ -19,7 +19,7 @@ class LastKnownGoodTawcProfileTest {
     private val patch = File(dir, "cordis.patch.yml").apply { writeText(goodPatch) }
     private val lkg = File(base, "lkg/lkg.json")
 
-    @After fun cleanUp() { base.deleteRecursively() }
+    @After fun cleanUp() { base.deleteRecursivelySafely() }
 
     /** Disk layout after tawc successfully handles the first hard-link backup. */
     private fun opaque(file: File, token: String): File {

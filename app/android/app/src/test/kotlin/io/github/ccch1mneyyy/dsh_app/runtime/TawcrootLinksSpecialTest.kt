@@ -21,7 +21,7 @@ class TawcrootLinksSpecialTest {
         assumeTrue("the FIFO fixture uses Linux mkfifo", System.getProperty("os.name") == "Linux")
     }
 
-    @After fun cleanUp() { base.deleteRecursively() }
+    @After fun cleanUp() { base.deleteRecursivelySafely() }
 
     private fun name(path: String, token: String): File = File(root, path).apply {
         parentFile.mkdirs()

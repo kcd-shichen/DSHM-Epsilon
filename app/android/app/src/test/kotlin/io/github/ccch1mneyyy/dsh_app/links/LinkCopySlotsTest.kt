@@ -1,5 +1,6 @@
 package io.github.ccch1mneyyy.dsh_app.links
 
+import io.github.ccch1mneyyy.dsh_app.runtime.deleteRecursivelySafely
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -49,7 +50,7 @@ class LinkCopySlotsTest {
             resume.countDown()
             workers.shutdownNow()
             assertTrue(workers.awaitTermination(5, TimeUnit.SECONDS))
-            root.deleteRecursively()
+            root.deleteRecursivelySafely()
         }
     }
 
@@ -67,7 +68,7 @@ class LinkCopySlotsTest {
             }
             for (i in 1..7) shortCopy(root, i)
             assertFalse("finally must retire failed as well as successful copies", failed!!.exists())
-        } finally { root.deleteRecursively() }
+        } finally { root.deleteRecursivelySafely() }
     }
 
     private fun shortCopy(root: File, ordinal: Int) {

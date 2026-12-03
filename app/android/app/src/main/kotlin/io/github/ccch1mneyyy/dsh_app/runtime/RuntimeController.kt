@@ -599,7 +599,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 // 终端提示符上色（幂等；用户删掉标记段就不再写回）。
                 GuestSetup.ensurePrompt(installer.rootfs)
                 val storage = pendingPhoneStorage && PhoneStorage.isGranted(app) && PhoneStorage.binds().isNotEmpty()
-                PhoneStorage.syncShortcut(installer.rootfs, storage)
+                PhoneStorage.removeLegacyShortcut(installer.rootfs)
                 // Phone control: bridge up and guest files written before DSH starts; off in safe mode.
                 val phone = PhoneControl.get(app).prepareLaunch(installer.rootfs, safe) { log(it, "system") }
                 val searchOverlay = !safe && SessionSearchGuest.writeFiles(installer.rootfs)

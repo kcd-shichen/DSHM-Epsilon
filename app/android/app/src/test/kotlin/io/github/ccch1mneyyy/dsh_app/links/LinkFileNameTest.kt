@@ -1,5 +1,6 @@
 package io.github.ccch1mneyyy.dsh_app.links
 
+import io.github.ccch1mneyyy.dsh_app.runtime.deleteRecursivelySafely
 import java.io.File
 import java.nio.file.Files
 import org.junit.Assert.assertTrue
@@ -47,7 +48,7 @@ class LinkFileNameTest {
                 assertEquals(3L, file.length())
                 assertEquals(name, file.name)
             }
-        } finally { root.deleteRecursively() }
+        } finally { root.deleteRecursivelySafely() }
     }
 
 }

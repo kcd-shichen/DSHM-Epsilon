@@ -19,7 +19,7 @@ class LastKnownGoodReadTest {
     private val pkg = File(dir, "node_modules/$pluginName/package.json").apply { parentFile.mkdirs() }
     private val store = TawcrootLinks.storeOf(root)
 
-    @After fun cleanUp() { base.deleteRecursively() }
+    @After fun cleanUp() { base.deleteRecursivelySafely() }
 
     @Test fun ordinaryFilesAndRelativeSymlinksKeepTheirVersions() {
         val text = """{"version":"1.0.0"}"""

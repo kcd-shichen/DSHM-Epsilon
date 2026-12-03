@@ -1,5 +1,6 @@
 package io.github.ccch1mneyyy.dsh_app.media
 
+import io.github.ccch1mneyyy.dsh_app.runtime.deleteRecursivelySafely
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -59,6 +60,6 @@ class MediaVideoUniqueTest {
 
     private fun withDirectory(test: (File) -> Unit) {
         val dir = Files.createTempDirectory("media-video-unique-").toFile()
-        try { test(dir) } finally { dir.deleteRecursively() }
+        try { test(dir) } finally { dir.deleteRecursivelySafely() }
     }
 }

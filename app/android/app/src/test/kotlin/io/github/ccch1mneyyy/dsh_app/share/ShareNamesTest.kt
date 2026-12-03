@@ -1,5 +1,6 @@
 package io.github.ccch1mneyyy.dsh_app.share
 
+import io.github.ccch1mneyyy.dsh_app.runtime.deleteRecursivelySafely
 import java.io.File
 import java.nio.file.Files
 import org.junit.Assert.*
@@ -45,7 +46,7 @@ class ShareNamesTest {
             File(dir, "README").writeText("3")
             assertEquals("README (2)", ShareNames.unique(dir, "README").name)
         } finally {
-            dir.deleteRecursively()
+            dir.deleteRecursivelySafely()
         }
     }
 
@@ -74,7 +75,7 @@ class ShareNamesTest {
             assertTrue(image.name.toByteArray(Charsets.UTF_8).size <= 255)
             assertTrue(image.name.endsWith(".jpg"))
             image.writeBytes(byteArrayOf(42))
-        } finally { dir.deleteRecursively() }
+        } finally { dir.deleteRecursivelySafely() }
     }
 
     @Test fun replacingAnExtensionIsBudgetedAgainAtTheActualOutput() {
@@ -89,7 +90,7 @@ class ShareNamesTest {
             converted.writeBytes(byteArrayOf(2))
             assertArrayEquals(byteArrayOf(1), original.readBytes())
             assertArrayEquals(byteArrayOf(2), converted.readBytes())
-        } finally { dir.deleteRecursively() }
+        } finally { dir.deleteRecursivelySafely() }
     }
 
     @Test fun oversizedExtensionFallsBackWithoutSplittingCodePoints() {
@@ -106,7 +107,7 @@ class ShareNamesTest {
                 file.writeBytes(byteArrayOf(n.toByte()))
             }
             assertEquals(10, dir.listFiles()!!.size)
-        } finally { dir.deleteRecursively() }
+        } finally { dir.deleteRecursivelySafely() }
     }
 
     @Test fun fitKeepsTheAspectUnderTheLongSide() {

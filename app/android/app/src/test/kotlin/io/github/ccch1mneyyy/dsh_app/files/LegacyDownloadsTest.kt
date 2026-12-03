@@ -1,5 +1,6 @@
 package io.github.ccch1mneyyy.dsh_app.files
 
+import io.github.ccch1mneyyy.dsh_app.runtime.deleteRecursivelySafely
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
@@ -209,6 +210,6 @@ class LegacyDownloadsTest {
 
     private fun withDirectory(block: (File) -> Unit) {
         val dir = Files.createTempDirectory("legacy-downloads-").toFile()
-        try { block(dir) } finally { dir.deleteRecursively() }
+        try { block(dir) } finally { dir.deleteRecursivelySafely() }
     }
 }

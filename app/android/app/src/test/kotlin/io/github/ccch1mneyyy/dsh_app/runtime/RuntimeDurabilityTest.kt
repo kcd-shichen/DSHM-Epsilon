@@ -14,8 +14,8 @@ class RuntimeDurabilityTest {
     private val keep = File(base.parentFile, "${base.name}-keep")
 
     @After fun cleanup() {
-        base.deleteRecursively()
-        keep.deleteRecursively()
+        base.deleteRecursivelySafely()
+        keep.deleteRecursivelySafely()
     }
 
     private fun write(path: String, value: String) {

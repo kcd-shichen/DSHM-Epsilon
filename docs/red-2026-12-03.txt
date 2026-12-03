@@ -1,0 +1,73 @@
+# 2026-12-03 复盘红名单（本机 proot / sync-v1.4 + 防护）
+# 命令: gradle :app:testArm64DebugUnitTest
+# 结果: 2501 tests, 48 failed, 8 skipped
+
+## A. 环境：测试准备阶段 Files.createSymbolicLink -> EPERM（46 条）
+# 已用未改动的原版 TawcrootLinksTest 单测复现，同样红；与防护无关。
+[GuestFilesTest] 5
+  tawcRegularObjectsResolveOnlyAtRootfsLeaves
+  physicalRootfsInputsStillFollowGuestLinksAndTawcTokens
+  tawcStoredSymlinksKeepGuestTargetsAndTheExistingLinkLimit
+  tawcTokensFromSharedStorageDoNotResolvePrivateObjects
+  tawcInvalidMissingAndDirectoryObjectsAreRejected
+[GuestAgentsModeTest] 2
+  tawcUserOwnedInstructionsRemainUntouchedAcrossLaunchModes
+  tawcManagedInstructionsSkipIdenticalBytesAndKeepTheBackupOnUpdate
+[L2sMigrationTest] 3
+  anUnreadablePlaceholderOnTheWayToABindKeepsEveryStoredFile
+  anyOtherUnreadableDirectoryStillStopsTheMigrationAndChangesNothing
+  permissionBitsAndModificationTimeCarryOverToEveryName
+[LastKnownGoodReadTest] 2
+  unavailableOpaqueVersionsKeepTheExistingUnknownPolicy
+  opaquePackageVersionsReachThePlanWithoutConvertingFiles
+[LastKnownGoodTawcProfileTest] 4
+  aLaterAtomicSettingsEditDoesNotReplaceTheBootedTokenContentsInThePin
+  profileManifestAndSettingsTokensAreReadWithoutChangingTheirNamesOrObjects
+  captureBeforeProotMaterializationDoesNotEraseTheHealthySettingsLayer
+  ordinaryRelativeLinksAndUnreadableManifestKeepTheExistingCaptureContract
+[ManagedSkillInstallerTest] 2
+  tawcManagedFilesSkipIdenticalBytesAndReplaceOnlyTheUpdatedName
+  tawcUserOwnedMarkerLeavesTheSkillAndOtherFilesUntouched
+[RuntimeUpgradeTawcMetadataTest] 3
+  resolvingTheOldMetadataDoesNotRelaxAbiOrBaseCompatibility
+  missingOrMalformedTokenObjectsStillBlockBeforeAnyActivation
+  validTokenMetadataReachesNormalActivationAndTheBackupKeepsTheOldBytes
+[RuntimeUpgradeTawcOsReleaseTest] 3
+  changedMalformedOrMissingTokenIdentityStillBlocksBeforeActivation
+  anUnchangedTokenBackedTargetAllowsFullAndLayeredEngineUpgrades
+  aTokenBackedOsReleaseSymlinkStillResolvesFromItsOriginalParent
+[SafeTawcPreflightTest] 3
+  tokenContentsKeepTheExistingHomeProxyAndTrivialPatchRules
+  missingObjectsAndUnselectedPathsAreNotMoved
+  cwdEnvIsReportedAndConfirmedMoveKeepsBothCopiesBeforeMaterialization
+[TawcrootLinksSpecialTest] 3
+  keepConversionRejectsALinkedFifoWithoutChangingKeptFiles
+  fullConversionRejectsALinkedFifoAndKeepsBothNames
+  aFifoOutsideTheKeptPathsDoesNotBlockTheirConversion
+[TawcrootLinksTest] 16
+  firstNewBeforeTheObjectMoveIsRolledBackEvenWhenLinkDirectoryIsEmpty
+  anUnreadableOrdinaryDirectoryKeepsTheStore
+  anExternalNewIntentDoesNotBlockKeptResetOrTouchPhoneStorage
+  aLinkedSymlinkStaysASymlink
+  anExternalIntentParentDoesNotBlockFullConversionOrTouchItsTarget
+  notEnoughSpaceChangesNothing
+  interruptedNewRestoresTheMissingSourceBeforeConverting
+  leftoverCopiesFromAKilledRunAreRemoved
+  recoveryAndConversionCanResumeWithoutRecreatingAConsumedStage
+  newRecoveryDoesNotOverwriteOrDeleteALaterOccupant
+  aPartialConversionLeavesAddAndDelJournalsAndCountsForTawc
+  aResetOnlyConvertsWhatItKeeps
+  resetKeepsAnInterruptedNewSourceWhoseOtherNameIsOutsideKeep
+  unreadableBindMountPointsDoNotKeepTheStore
+  aMissingObjectKeepsTheStore
+  everyNameBecomesItsOwnFileAndTheStoreGoes
+
+## B. 分支自带的陈旧断言（2 条）
+[LauncherManifestTest]
+  thePhoneShowsTheAppAsDshGo  # 分支默认包名/标签是 DSH ε，测试仍断言 DSH Go
+[ProcessLaunchGuardTest]
+  nativeLaunchesOnlyUseTheReviewedJavaOwner
+  # 白名单缺: AndroidUtils.java:32, CodeBuddyProcess.kt:106, GuestProcess.kt:107
+
+## C. 防护自身
+[ProtectedDeleteTest] 2/2 通过（不是红）

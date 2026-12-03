@@ -52,7 +52,7 @@ class SpeechGuestTest {
             assertEquals(SpeechGuest.PATCH_YAML, file.readText())
             assertFalse(root.resolve("opt/dsh-app").listFiles()!!.any { it.name.endsWith(".tmp") })
         } finally {
-            root.deleteRecursively()
+            root.deleteRecursivelySafely()
         }
     }
 }

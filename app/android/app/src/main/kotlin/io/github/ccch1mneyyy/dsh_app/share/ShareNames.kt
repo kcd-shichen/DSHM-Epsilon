@@ -1,5 +1,6 @@
 package io.github.ccch1mneyyy.dsh_app.share
 
+import io.github.ccch1mneyyy.dsh_app.runtime.deleteRecursivelySafely
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -12,7 +13,7 @@ internal object ShareNames {
         val slots = dir.listFiles()?.filter {
             slotName.matches(it.name) && Files.isDirectory(it.toPath(), NOFOLLOW_LINKS)
         }?.sortedByDescending { it.lastModified() } ?: return
-        for (old in slots.drop(keep)) old.deleteRecursively()
+        for (old in slots.drop(keep)) old.deleteRecursivelySafely()
     }
 
     /** A share-code file (lib/share_code/share_codec.dart `shareFileExtension`). */
