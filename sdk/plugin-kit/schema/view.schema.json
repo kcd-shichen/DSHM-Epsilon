@@ -76,8 +76,7 @@
             "diagram", "plugin", "bot", "agent", "skill", "model", "tool", "workflow", "goal", "plan", "job",
             "automation", "command", "trajectory", "web", "web-search", "browser", "history", "time",
             "today", "timezone", "schedule", "repeat", "reminder", "user", "account", "group", "chats",
-            "mention", "invite", "announcement", "reaction", "poll", "notification", "send", "community",
-            "forum", "feedback", "wechat", "qq", "telegram", "discord", "phone", "computer", "cloud",
+            "mention", "invite", "announcement", "reaction", "poll", "notification", "send", "feedback", "wechat", "qq", "telegram", "discord", "phone", "computer", "cloud",
             "server", "power", "restart", "retry", "theme", "color", "text-size", "pet", "featured", "badge",
             "favorite", "settings"
           ]
