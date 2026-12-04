@@ -1,8 +1,9 @@
-# DSH-LSP 交接（2026-12-03 重建）
+# DSH-LSP 交接（2026-12-04 更新）
 
 > 基线：`sync/v1.4` @ `5113783`（versionName 1.4.1）。
 > 这份文档是事故后按 GitHub 提交、5 份对话导出和 12-03 的复盘记录重建的；旧《DSH-LSP-交接》《总账》《下次开工》已随 `/sdcard` 丢失。
 > 证据等级：提交与安装包信息是硬的；对话导出是当时的一手记录；推断会写明“推断”。
+> **§1–§10 主要是 12-03 的重建记录；最新状态以 §0 和 §11 为准。**
 
 ---
 
@@ -10,17 +11,14 @@
 
 | 项 | 现在 |
 |---|---|
-| 产品线 | GitHub `sync/v1.4`，HEAD `5113783`，1.4.1，4336 个提交 |
-| 本地产品克隆 | `/root/workspace/DSHM-Epsilon-product`，10,474 个条目，工作树与 HEAD 逐文件一致 |
-| 防护分支 | 本地 `fix/storage-delete-guard-sync14`，从 `5113783` 拉出，55 个文件改动 + 新增 `ProtectedDeleteTest` |
-| 防护验证 | Kotlin 主代码/测试代码编译通过；`ProtectedDeleteTest` 2/2 通过 |
-| 复盘 | 断档命令 2501 tests / 48 failed / 8 skipped；48 条均为环境或分支陈旧断言，见 `docs/red-2026-12-03.txt` |
-| 手机 DSH ε | 1.4.1 / `12020709` / 232,501,202 B，原产品包，未动 |
-| 手机 DSH Go | 1.0.16 / `12030515` / 316,213,354 B，12-03 的 guard debug 包（已覆盖官方包，数据还在） |
-| APK 备份 | `/storage/emulated/0/Download/DSH ε_1.4.1.apk`（232,501,202 B） |
-| 断档点 | 12-02 06:17 最后一次提交；07:09 装 1.4.1；08:12:56 跑单测；08:16:37–45 文件被删 |
+| 产品线 | GitHub `sync/v1.4` @ `5113783`，1.4.1 |
+| 工作分支 | `fix/storage-delete-guard-sync14` @ `bdbdd297a`，已推 `origin`，工作树干净 |
+| 分支内容 | 防护 + DSH/CodeBuddy 共用启动组装 + 回退 47 个测试 + 新增 `ProtectedDelete.kt` + 同步规范 + Epsilon 终端入口修复 |
+| 手机已装 | DSH ε `1.4.1+12041840`，232,505,210 B，sha256 `93519a6c…`（覆盖安装） |
+| 防护验收 | 四条全过；CodeBuddy 对称现场验过（见 §11） |
+| 同步规范 | `docs/同步上游.md`（285 行），已提交 |
+| 下一步 | **R7**（重置对话框一句话），然后 **S3** |
 
-**下一步只有一件：把防护合进产品线并出 ε 1.4.1+guard 的包，然后才继续 R7 → S3。**
 
 ---
 
@@ -80,8 +78,8 @@
 |---|---|
 | R4（两个空态改“打开网页版”） | **已撤回**（回到出包⑩） |
 | R5（登录 DeepSeek 不再拉 DSH） | **已撤回** |
-| R7（重置对话框说明 CodeBuddy CLI 会一起重置） | 未做，一句话文案 |
-| S3（垫片：端点表 → Tier 0 八端点+流 → 原生选路） | **未开始**，下一段主菜 |
+| R7（重置对话框说明 CodeBuddy CLI 会一起重置） | **下一件**，一句话文案 |
+| S3（垫片：端点表 → Tier 0 八端点+流 → 原生选路） | **R7 之后**，下一段主菜 |
 | S2（CI 红变绿） | 不排期；S1 → S3 之后再谈 |
 | R2b（引擎自崩不自动重启） | 单独记着，未做 |
 | R6（两个引擎同时跑是否停一个） | 等你发话 |
@@ -117,22 +115,26 @@
 ### 软件层（已编译、已过防护单测）
 
 1. **删掉 `PhoneStorage.syncShortcut()`**：不再创建 `/root/手机存储 -> /sdcard`。
-2. **新增 `removeLegacyShortcut()`**：升级后启动时主动删掉旧版本留下的这个 symlink。
-3. **`deleteRecursivelySafely()` 加固**：
+2. **旧链接清理**：`ProtectedDelete.removeLegacyShortcut()`，升级后启动时主动删掉旧版本留下的这个 symlink。
+3. **`ProtectedDelete.deleteRecursivelySafely()` 加固**（新文件 `runtime/ProtectedDelete.kt`）：
    - 遇到 symlink：只 unlink，不跟进去；
    - 路径落在 `/storage/emulated`、`/sdcard`、`/storage`、`/data/media` 等共享存储别名下：直接 `SecurityException`；
    - 返回值改为 `Boolean`，兼容原有 `assertTrue(...)`。
 4. **生产代码 4 处**不安全 `deleteRecursively()` 全部替换：`TarExtractor`、`LinkCopySlots`、`LinksPlugin`、`ShareNames`。
-5. **测试代码**：47 个文件、127 处清理全部换成 `deleteRecursivelySafely()`，并补 import。
+5. **测试代码：47 个上游测试文件的批量替换已回退**（`6ea73e01`）。测试清理恢复 `deleteRecursively()`，只保留新测试 `ProtectedDeleteTest`。
+   - 理由：测试文件也是上游文件；根因（`syncShortcut`）已移除，测试里没有指向 `/sdcard` 的链接，批量改 47 个只是给未来同步加 47 个冲突点。详见 `docs/同步上游.md` §5.1。
 6. **新增 `ProtectedDeleteTest`**：
    - 指向共享存储的 symlink 只被 unlink，目标文件不动；
    - `/storage/emulated/0`、`/sdcard`、`/storage`、`/data/media/0` 都被识别为受保护。
+
+**同步面**：防护逻辑全部在 `ProtectedDelete.kt`；`PhoneStorage` 只剩 `launchBinds` 8 行是我们的，`RuntimeInstaller` 只留调用点。
 
 ### 验证结果
 
 - `:app:compileArm64DebugUnitTestKotlin`：**BUILD SUCCESSFUL**（只有仓库原有警告）。
 - `ProtectedDeleteTest`：**tests=2, failures=0, errors=0**。
-- 全量 `:app:testArm64DebugUnitTest`：**2501 tests, 48 failed, 8 skipped**。
+- 全量 `:app:testArm64DebugUnitTest`（12-03，测试回退之前）：**2501 tests, 48 failed, 8 skipped**。
+- 12-04 回退测试、抽走 `ProtectedDelete.kt` 之后，只跑了定向测试（见 §11）；全量没有重跑。
 
 ### 复盘：断档命令的复跑结果（2026-12-03）
 
@@ -162,24 +164,23 @@
 | 位置 | 内容 |
 |---|---|
 | GitHub `sync/v1.4` | `5113783`，1.4.1，包名 `io.github.kcdshichen.dshmepsilon`。**产品线** |
-| GitHub `fix/storage-delete-guard-20261203` | `3cb36a1`，1.0.16，包名 `io.github.ccch1mneyyy.dsh_app`。`main` + 防护 + debug CI |
+| GitHub `fix/storage-delete-guard-sync14` | `bdbdd297a`，从 `sync/v1.4` 拉出，6 个提交，已推送；防护 + 对等 + 测试回退 + 同步文档 + 终端入口修复 |
+| GitHub `fix/storage-delete-guard-20261203` | `3cb36a1`，1.0.16，包名 `io.github.ccch1mneyyy.dsh_app`。旧 guard 分支，只作参考 |
 | GitHub `main` | `72da9aa`，1.0.16（上游） |
 | GitHub `Epsilon-MOD` | `2719d1d`，1.2.0 |
-| 本地 `DSHM-Epsilon-product` | 产品线完整克隆：4,715 个提交（所有分支）/ 10,474 个文件，工作树校验干净 |
-| 本地 `DSHM-Epsilon-product` 的 `fix/storage-delete-guard-sync14` | 本次移植分支 |
+| 本地 `DSHM-Epsilon-product` | 产品线完整克隆；当前在 `fix/storage-delete-guard-sync14` |
 | 本地 `dshm-full` | 旧的 guard 分支浅克隆（1.0.16 基线），只作参考 |
 | 本地 `dshm-epsilon` | `baseline` + 50 文件防护 WIP，无远端，不是完整树 |
 | 本地 `dsh-storage-guard` | Zygisk 模块源码 |
 
 **包名与版本：**
 
-- ε：`io.github.kcdshichen.dshmepsilon` / 1.4.1 / `12020709` / 232,501,202 B。
-- DSH Go：`io.github.ccch1mneyyy.dsh_app` / 1.0.16 / `12030515` / 316,213,354 B（guard debug）。
+- ε 已装：`io.github.kcdshichen.dshmepsilon` / 1.4.1 / `12041840` / 232,505,210 B / sha256 `93519a6c…`。
+- DSH Go：`io.github.ccch1mneyyy.dsh_app` / 1.0.16 / `12030515` / 316,213,354 B（旧 guard debug）。
 
 **签名：**
 
-- ε 现装包是旧机器的 debug 签名（`e03ef7…`）；本机 debug key 是 `3bdcbe…`，和 DSH Go 的证书一致。
-- 你的设备可以无签名/核心破解安装，所以签名不阻塞覆盖安装；但**不要卸载**，卸载会清 App 数据。
+- CI 每次构建都会生成新的 debug keystore，覆盖安装靠你的核心破解；**不要卸载**，卸载会清 App 数据。
 
 ---
 
@@ -192,13 +193,21 @@
 | Flutter | 3.47.7（`/root/workspace/flutter-sdk`） |
 | Android SDK | `/opt/android-sdk` |
 | NDK | 28.2.13676358 |
-| aapt2 | `/opt/android-sdk/arm64-tools/build-tools/aapt2`（必须覆盖，Maven 的 aapt2 是 x86_64） |
-| 代理 | v2rayNG SOCKS5 `127.0.0.1:10808`；Gradle 用 `-DsocksProxyHost/-DsocksProxyPort` |
+| aapt2 | `/opt/android-sdk/build-tools/36.0.0/aapt2`（arm64；Maven 下的是 x86_64，必须覆盖） |
+| 代理 | v2rayNG SOCKS5 `127.0.0.1:10808`；**12-04 时没有在监听**，需要时先启动 |
 
-本机跑 Gradle 需要临时改两处（**不要提交**）：
+本机跑 Gradle（不修改仓库文件）：
 
-- `app/android/gradle.properties` 加 `android.aapt2FromMavenOverride=…`；
-- 把 `disable-abi-filtering` 临时设为 `false`，只编 arm64，否则会去下 x64 的 sqlite3 资源。
+```bash
+cd app/android
+./gradlew :app:compileArm64DebugUnitTestKotlin \
+  -PskipDependencyChecks=true \
+  -Pandroid.aapt2FromMavenOverride=/opt/android-sdk/build-tools/36.0.0/aapt2
+```
+
+`gradle.properties` 里 `disable-abi-filtering=true` 已经是现状，不要再改回 false。
+
+**Flutter widget/golden 测试**：测试字体要求 `/usr/share/fonts/noto-cjk/NotoSansCJK-{Light,Regular,Bold}.ttc`，本机没有这个目录。12-04 用 `DSH_TEST_FONT_DIR=/tmp/testfonts` 指向 Roboto 顶替文件跑定向测试；**golden 会因为字形不同而红，不要提交新基线**。要跑 golden，需要真 CJK 字体。
 
 `app/android/local.properties` 被 gitignore，保留即可。
 
@@ -222,17 +231,14 @@
 
 ## §9 下一步（顺序固定，不跳）
 
-1. **合防护**：把 `fix/storage-delete-guard-sync14` 的 56 个文件改动提交到本地分支（不 push，等你发话）。
-2. **出 ε 包**：`sync/v1.4` + 防护，1.4.1，arm64，覆盖安装（不卸载）。
-3. **真机验四件**：
-   - 升级后 `rootfs/root/手机存储` 不存在；
-   - 老包留下的链接会被启动时清掉；
-   - 正常读写 `/sdcard/Download/DSH-Go` 不受影响；
-   - 递归删除一个含 symlink 的临时目录，目标不被删。
-4. **复盘断档命令（已完成）**：在克隆里跑 `:app:testArm64DebugUnitTest`，结果 2501 tests / 48 failed / 8 skipped；48 条全部是环境或分支陈旧断言，防护自身 2/2 通过。清单见 `docs/red-2026-12-03.txt`。
-5. **R7** 一句话文案。
-6. **S3**：枚举 App 真调的端点 → Tier 0 八端点+流 → 原生选路。
-7. **S2** 继续不排期。
+**已完成（2026-12-04）：** 防护合进分支、ε `1.4.1+12041840` 出包并覆盖安装、真机四条验收、CodeBuddy 对称现场验收、同步规范成文。细节见 §11。
+
+接下来：
+
+1. **R7**：重置对话框加一句说明——重置会连 CodeBuddy CLI 一起重置。只改文案，不动逻辑。
+2. **S3**：枚举 App 真调的端点 → Tier 0 八端点+流 → 原生选路。
+3. **同步到 1.6.1**：未排期。先看 `docs/同步上游.md` §8 的决策清单；**不要顺手 rebase**，那是一次 424 提交的同步。
+4. **S2** 继续不排期；R2b / R6 等你发话。
 
 ---
 
@@ -244,3 +250,62 @@
 - **危险删除只在克隆/临时目录跑**：不在手机 `/sdcard`、不在旧 `/root/up/up` 跑测试清理。
 - **不卸载 DSH ε**：覆盖安装；签名问题用你的核心破解解决。
 - **不把“网页还能打开”当进程还活着**：service worker 会缓存外壳；判进程看 `/proc`。
+- **同步面**：新逻辑放新文件/新目录，上游文件只留最小接线；**测试文件也算上游文件**，批量替换先停下来；单笔改到 10 个以上上游文件要先说明。全文见 `docs/同步上游.md`。
+- **同步规则以 `main` 上的 workflow 为准**：产品分支里的 `.github/workflows/` 副本可能更旧，不注册。
+
+---
+
+## §11 2026-12-04 这一轮（最新记录）
+
+### 分支与提交
+
+`fix/storage-delete-guard-sync14`，基线 `sync/v1.4` @ `5113783`，HEAD `bdbdd297a`，已推 `origin`，工作树干净。
+
+| 提交 | 内容 |
+|---|---|
+| `3d014b94f` | 防护：拆掉 `/root/手机存储` 链接、安全递归删除 |
+| `c441a0c63` | 对等：DSH/CodeBuddy 共用 `GuestLaunch`，CodeBuddy 拿到同一份 mounts |
+| `6ea73e015` | 回退 47 个上游测试文件的批量替换 |
+| `95e2fa223` | 防护逻辑抽到 `ProtectedDelete.kt`，`PhoneStorage`/`RuntimeInstaller` 只留调用点 |
+| `5ac72c20c` | `docs/同步上游.md`：测试文件口径 + 单笔同步面预算 |
+| `bdbdd297a` | Epsilon → 终端 回到完整设置页，主机顺序改为引擎 → 终端 |
+
+### 构建与安装
+
+- CI `47314622835`：`5ac72c20c`，success（不含最后的设置修复）。
+- CI `47317218553`：第一次 build 红在 Gradle 镜像（`HTTP 616`，`gradle-9.3.1-all.zip`）；rerun 后 success，job log 确认 checkout `bdbdd297a`。
+- APK：`/storage/emulated/0/DSHAE/DSH-epsilon-1.4.1-settings-12041840.apk`
+  - 232,505,210 B，sha256 `93519a6cb1b09b0e9ce2eebdb394143f4fa8ab7d7bc3fb9d05ffb08cea91c900`
+  - `1.4.1` / `12041840` / `io.github.kcdshichen.dshmepsilon` / tawcroot 在
+- 已覆盖安装；诊断页：App `1.4.1+12041840`，手机存储 `true`，启动方式 `tawcroot`。
+
+### 验收（全部通过）
+
+- `rootfs/root/手机存储` 不存在（guest `/root` 与 `/data/user/0/…/rootfs/root` 都没有）。
+- `/sdcard/Download/DSH-Go` 写入、读回、删除正常。
+- `ProtectedDeleteTest` 2/2；`GuestLaunchTest` 4/4；`epsilon_features_test.dart` 7/7。
+- CodeBuddy 引擎（`--serve --port 4604`，`DSH_GO_RUNTIME_ENGINE=codebuddy`）：
+  - `fs/list /sdcard` 看到真实目录；
+  - 从 CodeBuddy 写 `/sdcard/Download/DSH-Go/.cb-accept-*.txt`，DSH 侧读到同样内容，删除后 DSH 侧也消失；
+  - CodeBuddy 里 `/root/手机存储` 为 `NOT_FOUND`。
+
+### 同步规范
+
+- `docs/同步上游.md`，285 行，已提交（未合到 `main`）。
+- 当前分支相对 `sync/v1.4` 只碰 **10 个上游文件**；`3d014` 回退测试后从 55 降到 8。
+- 三条最常用：新逻辑进新文件；**测试文件也算上游文件**；单笔 >10 个上游文件先停下来。
+
+### 待办 / 决策
+
+- **R7**：`engine_screen.dart:443` 的 `_ResetRow` / `_ResetDialog`，文案在 `phoneResetDeletes*`；加一句“CodeBuddy CLI 也会一起重置”。
+- **S3**：端点表 → Tier 0 八端点+流 → 原生选路。
+- `sync/v1.4` → 1.6.1：落后 424 提交、231 冲突候选、没有推送路径；先定 `docs/同步上游.md` §8 的决策，不要顺手 rebase。
+- `UPSTREAM_APK_TAG` 仍 `v1.1.0`；B6 固定 keystore 未做；Zygisk 硬防护模块未刷入验证。
+- `/root/recovered` 的 21/22/25/26 号导出仍 `Permission denied`（root 也 EACCES），要读用手机原件。
+
+### 下个会话从这里开始
+
+1. 先读 §0 和 §11；不要从头读 §1–§10。
+2. 做 **R7**：只改文案，出包、真机看一眼。
+3. R7 过了再开 **S3**；S3 没验完不碰同步。
+
