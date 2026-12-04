@@ -21,7 +21,7 @@ class TawcrootLinksTest {
     private val store = File(base, "tawcroot")
     private var flushes = 0
 
-    @After fun cleanUp() { files.deleteRecursivelySafely() }
+    @After fun cleanUp() { files.deleteRecursively() }
 
     private fun obj(token: String, text: String, mode: String = "rwxr-x---"): File =
         File(store, "link/$token").apply {
@@ -291,7 +291,7 @@ class TawcrootLinksTest {
             assertArrayEquals(journal, File(store, "intent").readBytes())
             assertArrayEquals(counts, File(store, "link/$token.cnt").readBytes())
             assertEquals(TawcrootLinks.PREFIX + token, Files.readSymbolicLink(stage.toPath()).toString())
-            store.deleteRecursivelySafely() // independent ADD and DEL interruption fixtures
+            store.deleteRecursively() // independent ADD and DEL interruption fixtures
         }
     }
 

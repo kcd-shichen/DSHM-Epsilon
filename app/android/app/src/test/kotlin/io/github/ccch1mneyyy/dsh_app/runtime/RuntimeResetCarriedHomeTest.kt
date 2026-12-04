@@ -38,7 +38,7 @@ class RuntimeResetCarriedHomeTest {
                 assertFalse(File(keep, "root/workspace/private").exists())
                 assertFalse(retired.exists())
                 assertFalse(base.exists())
-            } finally { files.deleteRecursivelySafely() }
+            } finally { files.deleteRecursively() }
         }
     }
 
@@ -83,7 +83,7 @@ class RuntimeResetCarriedHomeTest {
                 activateRootfs(base, "r1", keep, sync = {})
                 for ((path, content) in contents) assertEquals(content, File(base, "rootfs/$path").readText())
                 assertFalse(keep.exists())
-            } finally { files.deleteRecursivelySafely() }
+            } finally { files.deleteRecursively() }
         }
     }
 
@@ -101,7 +101,7 @@ class RuntimeResetCarriedHomeTest {
             assertEquals("earlier kept skill", File(keep, skill).readText())
             assertEquals("user profile", File(keep, profile).readText())
             assertFalse(retired.exists())
-        } finally { files.deleteRecursivelySafely() }
+        } finally { files.deleteRecursively() }
     }
 
     @Test fun emptyChoiceStillDeletesCarryAndPreviouslyKeptData() {
@@ -116,7 +116,7 @@ class RuntimeResetCarriedHomeTest {
             assertFalse(base.exists())
             assertFalse(retired.exists())
             assertFalse(keep.exists())
-        } finally { files.deleteRecursivelySafely() }
+        } finally { files.deleteRecursively() }
     }
 
     @Test fun completedCarryUsesNormalRootfsHome() {
@@ -127,7 +127,7 @@ class RuntimeResetCarriedHomeTest {
             write(base, "rootfs/$skill", "restored user skill")
             retireRuntime(base, File(files, "runtime.reset"), keep, ResetKeep.UI_AND_SKILLS.paths)
             assertEquals("restored user skill", File(keep, skill).readText())
-        } finally { files.deleteRecursivelySafely() }
+        } finally { files.deleteRecursively() }
     }
     @Test fun missingCarriedPathDoesNotFallBackToFreshSkeleton() {
         val files = Files.createTempDirectory("reset-carried-missing").toFile()
@@ -138,7 +138,7 @@ class RuntimeResetCarriedHomeTest {
             write(base, "rootfs/$skill", "fresh skeleton is not user data")
             retireRuntime(base, File(files, "runtime.reset"), keep, ResetKeep.UI_AND_SKILLS.paths)
             assertFalse(File(keep, skill).exists())
-        } finally { files.deleteRecursivelySafely() }
+        } finally { files.deleteRecursively() }
     }
 
 }

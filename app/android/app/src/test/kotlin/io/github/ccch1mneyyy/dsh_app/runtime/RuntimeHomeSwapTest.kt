@@ -35,7 +35,7 @@ class RuntimeHomeSwapTest {
             activateRootfs(base, "r2", sync = {})
             assertActivated(base)
         } finally {
-            base.deleteRecursivelySafely()
+            base.deleteRecursively()
         }
     }
 
@@ -54,7 +54,7 @@ class RuntimeHomeSwapTest {
                 activateRootfs(base, "r2", sync = {})
                 assertActivated(base)
             } finally {
-                base.deleteRecursivelySafely()
+                base.deleteRecursively()
             }
         }
     }

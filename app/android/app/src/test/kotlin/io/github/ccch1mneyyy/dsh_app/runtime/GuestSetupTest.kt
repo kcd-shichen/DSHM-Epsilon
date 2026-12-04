@@ -21,7 +21,7 @@ class GuestSetupTest {
                 GuestSetup.writeDiagnostics(root, "# automatic next\n", safe = safe, manual = false)
                 assertEquals("# automatic next\n", file.readText())
                 assertEquals(listOf("diagnostics.md"), file.parentFile!!.list()!!.sorted())
-            } finally { root.deleteRecursivelySafely() }
+            } finally { root.deleteRecursively() }
         }
     }
 
@@ -46,7 +46,7 @@ class GuestSetupTest {
                 assertArrayEquals(previousMain, main.readBytes())
                 assertEquals("# next manual\n", manual.readText())
                 assertEquals(listOf("diagnostics-manual.md", "diagnostics.md"), main.parentFile!!.list()!!.sorted())
-            } finally { root.deleteRecursivelySafely() }
+            } finally { root.deleteRecursively() }
         }
     }
 
@@ -61,7 +61,7 @@ class GuestSetupTest {
                 }
                 assertEquals("# new capture\n", manual.readText())
                 assertFalse(mainFile(root, safe).exists())
-            } finally { root.deleteRecursivelySafely() }
+            } finally { root.deleteRecursively() }
         }
     }
 
@@ -80,7 +80,7 @@ class GuestSetupTest {
             assertEquals("# normal manual\n", normalManual.readText())
             assertEquals("# safe automatic\n", safe.readText())
             assertEquals("# next safe manual\n", safeManual.readText())
-        } finally { root.deleteRecursivelySafely() }
+        } finally { root.deleteRecursively() }
     }
 
     @Test fun aFailedManualWriteThrowsInsteadOfAcknowledgingAnUnpublishedCopy() {
@@ -101,7 +101,7 @@ class GuestSetupTest {
                     assertArrayEquals(previousMain, main.readBytes())
                     assertArrayEquals(previousManual, manual.readBytes())
                 }
-            } finally { root.deleteRecursivelySafely() }
+            } finally { root.deleteRecursively() }
         }
     }
 
@@ -121,7 +121,7 @@ class GuestSetupTest {
                 assertEquals("untouched", existing.readText())
                 assertFalse(File(main.parentFile, ".diagnostics-manual.md.dsh-tmp").exists())
             }
-        } finally { root.deleteRecursivelySafely() }
+        } finally { root.deleteRecursively() }
     }
 
     @Test fun diagnosticsGuidanceFindsTheManualSiblingWithoutChangingTheMainPath() {
@@ -137,6 +137,6 @@ class GuestSetupTest {
                 assertTrue(text.contains("后续自动快照不会覆盖它"))
                 assertTrue(text.contains("清除 App 内存证据不会撤回已发布文件"))
             }
-        } finally { root.deleteRecursivelySafely() }
+        } finally { root.deleteRecursively() }
     }
 }

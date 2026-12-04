@@ -24,7 +24,7 @@ class RuntimeInstallerRecoveryTest {
         override fun getFilesDir(): File = spaceFiles
     }
 
-    @After fun cleanup() { files.deleteRecursivelySafely() }
+    @After fun cleanup() { files.deleteRecursively() }
 
     private fun write(path: String, text: String) {
         val file = File(base, path)
@@ -39,7 +39,7 @@ class RuntimeInstallerRecoveryTest {
     }
 
     private fun installed(version: String) {
-        base.deleteRecursivelySafely()
+        base.deleteRecursively()
         tree("rootfs", version)
         write("rootfs.version", version)
         write("rootfs/root/workspace/notes.txt", "user notes")

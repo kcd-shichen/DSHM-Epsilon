@@ -1,6 +1,5 @@
 package io.github.ccch1mneyyy.dsh_app.links
 
-import io.github.ccch1mneyyy.dsh_app.runtime.deleteRecursivelySafely
 import java.io.File
 import java.nio.file.Files
 import org.junit.Assert.*
@@ -23,7 +22,7 @@ class LinkDirectoryNameTest {
                 assertTrue(target.isFile)
                 assertEquals(3L, target.length())
             }
-        } finally { slot.deleteRecursivelySafely() }
+        } finally { slot.deleteRecursively() }
     }
 
     @Test fun ordinaryDotsAndExtensionRoutingKeepTheirNames() {

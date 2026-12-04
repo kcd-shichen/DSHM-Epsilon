@@ -1,6 +1,5 @@
 package io.github.ccch1mneyyy.dsh_app.media
 
-import io.github.ccch1mneyyy.dsh_app.runtime.deleteRecursivelySafely
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.Callable
@@ -56,6 +55,6 @@ class MediaUniqueTest {
 
     private fun withDirectory(test: (File) -> Unit) {
         val dir = Files.createTempDirectory("media-unique-").toFile()
-        try { test(dir) } finally { dir.deleteRecursivelySafely() }
+        try { test(dir) } finally { dir.deleteRecursively() }
     }
 }

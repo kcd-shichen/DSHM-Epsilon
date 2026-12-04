@@ -39,7 +39,7 @@ class SafeDirectoryTest {
         } finally {
             parent.setWritable(true, true)
             Files.deleteIfExists(dir.toPath())
-            root.deleteRecursivelySafely()
+            root.deleteRecursively()
         }
     }
 
@@ -60,7 +60,7 @@ class SafeDirectoryTest {
             assertEquals("unchanged", File(target, "keep.txt").readText())
         } finally {
             if (Files.isSymbolicLink(dir.toPath())) Files.deleteIfExists(dir.toPath())
-            root.deleteRecursivelySafely()
+            root.deleteRecursively()
         }
     }
 }

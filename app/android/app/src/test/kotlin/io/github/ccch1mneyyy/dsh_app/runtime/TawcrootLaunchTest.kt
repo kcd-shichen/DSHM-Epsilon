@@ -74,7 +74,7 @@ class TawcrootLaunchTest {
             File(dir, TawcrootLaunch.LIBRARY).writeText("elf")
             assertNull(TawcrootLaunch.unavailable(dir.path, 36))
         } finally {
-            dir.deleteRecursivelySafely()
+            dir.deleteRecursively()
         }
     }
 
@@ -87,7 +87,7 @@ class TawcrootLaunchTest {
             assertEquals("/proc/self/fd", Files.readSymbolicLink(File(dir, "dev-view/fd").toPath()).toString())
             assertEquals("/dev/null", Files.readSymbolicLink(File(dir, "dev-view/null").toPath()).toString())
         } finally {
-            dir.deleteRecursivelySafely()
+            dir.deleteRecursively()
         }
     }
 }

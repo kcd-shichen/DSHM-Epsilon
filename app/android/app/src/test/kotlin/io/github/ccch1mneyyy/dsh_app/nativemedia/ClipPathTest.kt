@@ -1,6 +1,5 @@
 package io.github.ccch1mneyyy.dsh_app.nativemedia
 
-import io.github.ccch1mneyyy.dsh_app.runtime.deleteRecursivelySafely
 import java.io.File
 import java.nio.file.Files
 import org.junit.After
@@ -13,7 +12,7 @@ class ClipPathTest {
     private val owner = "0123456789abcdef0123456789abcdef"
 
     @After fun tearDown() {
-        cache.deleteRecursivelySafely()
+        cache.deleteRecursively()
     }
 
     private fun clip(owner: String = this.owner, bytes: Int = 4): File =

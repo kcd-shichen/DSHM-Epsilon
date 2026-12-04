@@ -12,7 +12,7 @@ class SafeTawcPreflightTest {
     private val base = Files.createTempDirectory("safe-tawc-preflight-").toFile()
     private val root = File(base, "rootfs").apply { File(this, "root/.dsh").mkdirs() }
 
-    @After fun cleanUp() { base.deleteRecursivelySafely() }
+    @After fun cleanUp() { base.deleteRecursively() }
 
     /** A completed tawc NEW leaves both original and backup as opaque names. */
     private fun linked(path: String, text: String, token: String): File {

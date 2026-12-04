@@ -24,7 +24,7 @@ class RuntimeLogsTest {
             writer.execute { entered.countDown(); release.await() }
             assertTrue(entered.await(2, TimeUnit.SECONDS)); return release
         }
-        override fun close() { writer.shutdownNow(); writer.awaitTermination(2, TimeUnit.SECONDS); dir.deleteRecursivelySafely() }
+        override fun close() { writer.shutdownNow(); writer.awaitTermination(2, TimeUnit.SECONDS); dir.deleteRecursively() }
     }
 
     @Test fun normalTenThousandRotatePreserveAllBytesAndOneMainPost() = Fixture().use { f ->
@@ -158,7 +158,7 @@ class RuntimeLogsTest {
 
     @Test fun resetBarrierDiscardsOldQueueKeepsNewAndSequence() = Fixture().use { f ->
         val hold = f.hold(); f.logs.accept("old", "stdout")
-        assertTrue(f.logs.pauseDisk()); f.file.parentFile!!.deleteRecursivelySafely()
+        assertTrue(f.logs.pauseDisk()); f.file.parentFile!!.deleteRecursively()
         f.logs.accept("during-reset", "stdout"); hold.countDown()
         Thread.sleep(130); assertFalse(f.file.exists())
         f.logs.resumeDisk(); f.flush(); assertEquals(listOf("during-reset"), f.saved())
@@ -187,7 +187,7 @@ class RuntimeLogsTest {
         val reader = thread { FileInputStream(f.file).use { it.readBytes() } }
         pauser.join(2000); reader.join(2000); assertFalse(pauser.isAlive); assertTrue(paused)
         val retired = File(f.dir, "retired")
-        assertTrue(f.file.parentFile!!.renameTo(retired)); retired.deleteRecursivelySafely()
+        assertTrue(f.file.parentFile!!.renameTo(retired)); retired.deleteRecursively()
         f.logs.accept("new directory", "stdout"); f.logs.resumeDisk(); f.flush()
         assertEquals(listOf("new directory"), f.saved()); assertFalse(retired.exists())
     }

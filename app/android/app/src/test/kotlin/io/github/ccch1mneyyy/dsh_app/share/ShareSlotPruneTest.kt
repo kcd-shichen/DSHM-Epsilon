@@ -1,6 +1,5 @@
 package io.github.ccch1mneyyy.dsh_app.share
 
-import io.github.ccch1mneyyy.dsh_app.runtime.deleteRecursivelySafely
 import java.io.File
 import java.nio.file.Files
 import org.junit.Assert.*
@@ -30,7 +29,7 @@ class ShareSlotPruneTest {
             assertEquals("export", export.readText())
             assertEquals("other", File(unknown, "keep.txt").readText())
             assertEquals("not a directory", namedFile.readText())
-        } finally { root.deleteRecursivelySafely() }
+        } finally { root.deleteRecursively() }
     }
 
     @Test fun matchingSymlinkIsNotAnIncomingSlot() {
@@ -44,6 +43,6 @@ class ShareSlotPruneTest {
             assertTrue(Files.isSymbolicLink(link.toPath()))
             assertEquals("outside", File(outside, "keep.txt").readText())
             Files.delete(link.toPath())
-        } finally { root.deleteRecursivelySafely(); outside.deleteRecursivelySafely() }
+        } finally { root.deleteRecursively(); outside.deleteRecursively() }
     }
 }

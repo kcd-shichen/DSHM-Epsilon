@@ -20,7 +20,7 @@ class ParallelXZInputStreamTest {
         }
         fun factory(): SeekableInputStream = Tracked(SeekableFileInputStream(file)).also { readers.add(it) }
         fun allClosed() { assertTrue(readers.isNotEmpty()); assertTrue(readers.all { it.closes == 1 }) }
-        override fun close() { dir.deleteRecursivelySafely() }
+        override fun close() { dir.deleteRecursively() }
     }
     private class Tracked(private val input: SeekableInputStream) : SeekableInputStream() {
         var closes = 0

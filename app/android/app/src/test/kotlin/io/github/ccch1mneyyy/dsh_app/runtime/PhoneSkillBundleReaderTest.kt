@@ -37,7 +37,7 @@ class PhoneSkillBundleReaderTest {
     private inline fun withRoot(block: (File, File) -> Unit) {
         val root = Files.createTempDirectory("phone-skill-bundle-").toFile()
         val dir = File(root, "root/.dsh/skills/$name").apply { mkdirs() }
-        try { block(root, dir) } finally { root.deleteRecursivelySafely() }
+        try { block(root, dir) } finally { root.deleteRecursively() }
     }
     private fun publish(dir: File, md: ByteArray = markdown, rt: ByteArray = route, mf: ByteArray = manifest(md, rt)) {
         File(dir, "route.json").writeBytes(rt)
@@ -130,12 +130,12 @@ class PhoneSkillBundleReaderTest {
             rejected(PhoneSkillBundleReader.Reason.UNAVAILABLE, read(root))
             assertArrayEquals(markdown, foreign.readBytes())
             Files.delete(File(dir, "SKILL.md").toPath())
-            dir.deleteRecursivelySafely()
+            dir.deleteRecursively()
             publish(outside)
             Files.createSymbolicLink(dir.toPath(), outside.toPath())
             rejected(PhoneSkillBundleReader.Reason.PATH, read(root))
             Files.delete(dir.toPath())
-        } finally { outside.deleteRecursivelySafely() }
+        } finally { outside.deleteRecursively() }
     }
 
     @Test fun outsideHomeAndArbitraryNamesCannotSelectAFile() = withRoot { root, _ ->
@@ -144,12 +144,12 @@ class PhoneSkillBundleReaderTest {
         val outside = Files.createTempDirectory("phone-skill-home-outside-").toFile()
         try {
             val home = File(root, "root/.dsh")
-            home.deleteRecursivelySafely()
+            home.deleteRecursively()
             Files.createSymbolicLink(home.toPath(), outside.toPath())
             rejected(PhoneSkillBundleReader.Reason.PATH, read(root))
             assertTrue(outside.list()!!.isEmpty())
             Files.delete(home.toPath())
-        } finally { outside.deleteRecursivelySafely() }
+        } finally { outside.deleteRecursively() }
     }
 
     @Test fun returnedRouteAndDigestsDoNotRetainCallerMutableBytes() {

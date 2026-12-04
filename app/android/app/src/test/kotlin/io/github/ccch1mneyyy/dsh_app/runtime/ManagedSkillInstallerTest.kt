@@ -21,7 +21,7 @@ class ManagedSkillInstallerTest {
         ManagedSkillRequest.parse(args(root, id, files, name))!!
     private fun dir(root: File, name: String = "dsh-go-ui") = File(root, "root/.dsh/skills/$name")
     private fun noTemps(root: File) = assertFalse(root.walkTopDown().any { it.name.endsWith(".dsh-go-tmp") })
-    private inline fun withRoot(test: (File) -> Unit) { val root = root(); try { test(root) } finally { root.deleteRecursivelySafely() } }
+    private inline fun withRoot(test: (File) -> Unit) { val root = root(); try { test(root) } finally { root.deleteRecursively() } }
 
     /** Completed tawc NEW: both names point to the same sibling-store regular object. */
     private fun tawcBackup(root: File, file: File, token: String): File {
@@ -155,7 +155,7 @@ class ManagedSkillInstallerTest {
     }
 
     @Test fun absentDshHomeCreatesNothing() = withRoot { root ->
-        File(root, "root").deleteRecursivelySafely()
+        File(root, "root").deleteRecursively()
         assertEquals("noHome", ManagedSkillInstaller.install(root, request(root)) { true }.result)
         assertFalse(File(root, "root").exists())
     }
@@ -418,7 +418,7 @@ class ManagedSkillInstallerTest {
             noTemps(root)
             synchronized(results) { assertEquals(false, results.single()["current"]) }
         } finally {
-            resume.countDown(); worker.shutdown(); worker.awaitTermination(5, TimeUnit.SECONDS); base.deleteRecursivelySafely()
+            resume.countDown(); worker.shutdown(); worker.awaitTermination(5, TimeUnit.SECONDS); base.deleteRecursively()
         }
     }
 }

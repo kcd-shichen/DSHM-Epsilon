@@ -14,7 +14,7 @@ class EngineUpgradeTest {
     private val users = listOf("usr/bin/gh", "usr/local/bin/custom", "var/lib/dpkg/status", "etc/apt/sources.list",
         "usr/local/lib/node_modules/custom/index.js", "opt/python/lib/site-packages/custom.py", "root/.config/gh/config.yml")
 
-    @After fun cleanup() { base.deleteRecursivelySafely() }
+    @After fun cleanup() { base.deleteRecursively() }
 
     private fun write(path: String, text: String = path): File = File(base, path).apply {
         parentFile!!.mkdirs(); writeText(text)
@@ -62,7 +62,7 @@ class EngineUpgradeTest {
         val steps = listOf("journal", "retired", "data", "marker", "committed") +
             ENGINE_PATHS.flatMap { listOf("backup:$it", "activate:$it") }
         for (step in steps) {
-            base.deleteRecursivelySafely(); base.mkdirs(); installed()
+            base.deleteRecursively(); base.mkdirs(); installed()
             var hit = false
             val transaction = EngineUpgrade(base, sync = {}, afterStep = {
                 if (!hit && it == step) { hit = true; throw IOException("simulated kill") }
@@ -71,7 +71,7 @@ class EngineUpgradeTest {
             assertTrue("step not exercised: $step", hit)
             // install() discards staging on every retry. The durable payload must
             // be sufficient without either the old APK asset or staging.
-            File(base, "staging").deleteRecursivelySafely()
+            File(base, "staging").deleteRecursively()
             EngineUpgrade(base, sync = {}).recover()
             assertCurrent()
         }
@@ -94,7 +94,7 @@ class EngineUpgradeTest {
 
     @Test fun committedCleanupRemovesInterruptedOldPayloadWithoutFollowingLinks() {
         for (partial in listOf(false, true)) {
-            base.deleteRecursivelySafely(); base.mkdirs(); installed()
+            base.deleteRecursively(); base.mkdirs(); installed()
             assertThrows(IOException::class.java) {
                 EngineUpgrade(base, sync = {}, afterStep = { if (it == "committed") throw IOException("kill") })
                     .activate("new", spec)
@@ -102,7 +102,7 @@ class EngineUpgradeTest {
             assertCurrent()
             val done = File(base, "engine.done")
             for (path in ENGINE_PATHS) assertEquals("old", entry("engine.done/old", path).readText())
-            if (partial) assertTrue(File(done, "old/opt/node").deleteRecursivelySafely())
+            if (partial) assertTrue(File(done, "old/opt/node").deleteRecursively())
             val user = File(base, "rootfs/usr/bin/gh")
             Files.createSymbolicLink(File(done, "old/user-link").toPath(), user.toPath())
             val transaction = EngineUpgrade(base, sync = {})
@@ -117,7 +117,7 @@ class EngineUpgradeTest {
 
     @Test fun committedCleanupLeavesUnfinishedTransactionsForTheInstaller() {
         for (step in listOf("prepared", "journal", "marker")) {
-            base.deleteRecursivelySafely(); base.mkdirs(); installed()
+            base.deleteRecursively(); base.mkdirs(); installed()
             assertThrows(IOException::class.java) {
                 EngineUpgrade(base, sync = {}, afterStep = { if (it == step) throw IOException("kill") })
                     .activate("new", spec)
@@ -159,7 +159,7 @@ class EngineUpgradeTest {
     @Test fun symlinkedParentsCannotRedirectAnUpgradeAndLeafLinksAreNotFollowed() {
         installed()
         val outside = File(base, "outside").apply { mkdirs() }
-        File(base, "rootfs/etc").deleteRecursivelySafely()
+        File(base, "rootfs/etc").deleteRecursively()
         Files.createSymbolicLink(File(base, "rootfs/etc").toPath(), outside.toPath())
         assertThrows(RuntimeUpgradeBlocked::class.java) { EngineUpgrade(base, sync = {}).activate("new", spec) }
         assertTrue(outside.list()!!.isEmpty())
@@ -183,7 +183,7 @@ class EngineUpgradeTest {
         var calls = 0
         EngineUpgrade(base, sync = {}, syncDirectory = { calls++ }).activate("new", spec)
         for (failureAt in 1..calls) {
-            base.deleteRecursivelySafely(); base.mkdirs(); installed()
+            base.deleteRecursively(); base.mkdirs(); installed()
             var observed = 0
             assertThrows(IOException::class.java) {
                 EngineUpgrade(base, sync = {}, syncDirectory = {

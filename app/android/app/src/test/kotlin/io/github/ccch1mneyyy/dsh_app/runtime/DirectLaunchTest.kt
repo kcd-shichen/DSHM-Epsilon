@@ -56,7 +56,7 @@ class DirectLaunchTest {
             File(root, "opt/dsh-go/direct/dns.mjs").writeText("R1 fixture")
             assertEquals("runtimeUpdateRequired", DirectLaunch.unavailable(root, "x86_64"))
         }
-        finally { root.deleteRecursivelySafely() }
+        finally { root.deleteRecursively() }
     }
 
     @Test fun compatibleSelectionKeepsPreferenceSeparateFromActualModeAndSafeRecovery() {
@@ -73,7 +73,7 @@ class DirectLaunchTest {
             assertEquals("incompatibleFiles", selection.fallbackReason)
             assertEquals("kept", backing.readText())
             assertNull(DirectLaunch.select(root, requested = true, safe = true).fallbackReason)
-        } finally { root.deleteRecursivelySafely() }
+        } finally { root.deleteRecursively() }
     }
 
     @Test fun directIsOffUntilChosenAndNeedsARuntimeThatSupportsIt() {
@@ -107,7 +107,7 @@ class DirectLaunchTest {
             assertEquals(DirectLaunch.Selection(false), DirectLaunch.select(root, requested = true, safe = true, failed = true))
             assertEquals(DirectLaunch.Selection(false), DirectLaunch.select(root, requested = false, safe = false, failed = true))
             assertTrue(DirectLaunch.select(root, requested = true, safe = false, failed = false).direct)
-        } finally { root.deleteRecursivelySafely() }
+        } finally { root.deleteRecursively() }
     }
 
     @Test fun symlinkedBackingDirectoryCannotLookEmptyAndEnableDirect() {
@@ -117,7 +117,7 @@ class DirectLaunchTest {
             val empty = File(root, "empty").apply { mkdirs() }
             java.nio.file.Files.createSymbolicLink(File(root, "root/.l2s").toPath(), empty.toPath())
             assertEquals("incompatibleFiles", DirectLaunch.compatibilityReason(root))
-        } finally { root.deleteRecursivelySafely() }
+        } finally { root.deleteRecursively() }
     }
 
     @Test fun bindMappingUsesActualLaunchAndSpecificOverrides() {
@@ -141,7 +141,7 @@ class DirectLaunchTest {
             val direct = DirectLaunch.prootArguments(root, argv, direct = true)
             assertEquals(1, direct.take(direct.indexOf("/usr/bin/env")).count { it == same })
             assertEquals(tail, direct.takeLast(tail.size))
-        } finally { root.deleteRecursivelySafely() }
+        } finally { root.deleteRecursively() }
     }
 
     @Test fun priorGeneratedConfigRetainsAliasForDefaultAndIsIdempotent() {
@@ -153,7 +153,7 @@ class DirectLaunchTest {
             val once = DirectLaunch.prootArguments(root, argv, direct = false)
             assertTrue(once.contains(DirectLaunch.samePathBind(root)))
             assertEquals(once, DirectLaunch.prootArguments(root, once, direct = false))
-        } finally { root.deleteRecursivelySafely() }
+        } finally { root.deleteRecursively() }
     }
 
     @Test fun symlinkedGeneratedDirectoryDoesNotEnableAliasForDefault() {
@@ -166,7 +166,7 @@ class DirectLaunchTest {
             java.nio.file.Files.createSymbolicLink(File(root, "opt/dsh-app").toPath(), other.toPath())
             val argv = listOf("proot", "/usr/bin/env", "-i", "/bin/sh", "-c", "exit 0")
             assertEquals(argv, DirectLaunch.prootArguments(root, argv, direct = false))
-        } finally { root.deleteRecursivelySafely() }
+        } finally { root.deleteRecursively() }
     }
 
     @Test fun danglingBackingSymlinkIsIncompatibleWithoutFollowingIt() {
@@ -175,7 +175,7 @@ class DirectLaunchTest {
             File(root, "root").mkdirs()
             java.nio.file.Files.createSymbolicLink(File(root, "root/.l2s").toPath(), File(root, "missing").toPath())
             assertEquals("incompatibleFiles", DirectLaunch.compatibilityReason(root))
-        } finally { root.deleteRecursivelySafely() }
+        } finally { root.deleteRecursively() }
     }
 
     @Test fun elfAuditDistinguishesStaticPieAndInterpreter() {
@@ -247,6 +247,6 @@ class DirectLaunchTest {
             assertEquals("2", plan.environment["UV_THREADPOOL_SIZE"])
             assertTrue(plan.argv.contains("--import=$path/${DirectLaunch.PRELOAD}"))
             assertTrue(plan.environment.keys.none { it.startsWith("PROOT_") })
-        } finally { root.deleteRecursivelySafely() }
+        } finally { root.deleteRecursively() }
     }
 }

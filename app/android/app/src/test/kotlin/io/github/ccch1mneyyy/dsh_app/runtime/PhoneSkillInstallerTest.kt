@@ -26,7 +26,7 @@ class PhoneSkillInstallerTest {
     private inline fun withRoot(block: (File) -> Unit) {
         val root = Files.createTempDirectory("phone-skill-").toFile()
         File(root, "root/.dsh").mkdirs()
-        try { block(root) } finally { root.deleteRecursivelySafely() }
+        try { block(root) } finally { root.deleteRecursively() }
     }
     private fun directory(root: File) = File(root, "root/.dsh/skills/$name")
     private fun install(root: File, write: PhoneSkillWrite) = PhoneSkillInstaller.install(
@@ -109,7 +109,7 @@ class PhoneSkillInstallerTest {
     }
 
     @Test fun missingHomeCreatesNothing() = withRoot { root ->
-        File(root, "root").deleteRecursivelySafely()
+        File(root, "root").deleteRecursively()
         assertEquals(PhoneSkillInstallResult.Refused.NO_HOME, install(root, PhoneSkillWrite(document())))
         assertFalse(File(root, "root").exists())
     }
@@ -120,7 +120,7 @@ class PhoneSkillInstallerTest {
             Files.createSymbolicLink(File(root, "root/.dsh/skills").toPath(), outside.toPath())
             assertEquals(PhoneSkillInstallResult.Refused.NO_HOME, install(root, PhoneSkillWrite(document())))
             assertEquals(0, outside.list()!!.size)
-        } finally { outside.deleteRecursivelySafely() }
+        } finally { outside.deleteRecursively() }
     }
 
     @Test fun homeSymlinkCannotRedirectTheWriteOutsideTheRuntime() = withRoot { root ->
@@ -130,7 +130,7 @@ class PhoneSkillInstallerTest {
             Files.createSymbolicLink(File(root, "root/.dsh").toPath(), outside.toPath())
             assertEquals(PhoneSkillInstallResult.Refused.NO_HOME, install(root, PhoneSkillWrite(document())))
             assertEquals(0, outside.list()!!.size)
-        } finally { outside.deleteRecursivelySafely() }
+        } finally { outside.deleteRecursively() }
     }
 
     @Test fun concurrentSameNameHasExactlyOnePublisher() = withRoot { root ->

@@ -22,7 +22,7 @@ class L2sMigrationTest {
     private val root = File(base, "rootfs").apply { mkdirs() }.canonicalFile
     private val store = File(root, "root/.l2s").apply { mkdirs() }.toPath()
 
-    @After fun cleanUp() { base.deleteRecursivelySafely() }
+    @After fun cleanUp() { base.deleteRecursively() }
 
     private fun file(path: String, text: String, mode: String = "rw-r--r--"): File =
         File(root, path).apply {
@@ -300,7 +300,7 @@ class L2sMigrationTest {
 
     @Test fun limitedCopiesResumeAfterFlushOrPublicationInterruption() {
         for (duringFlush in listOf(true, false)) {
-            base.listFiles()!!.forEach { it.deleteRecursivelySafely() }
+            base.listFiles()!!.forEach { it.deleteRecursively() }
             Files.createDirectories(store)
             file("root/source", "original")
             link("root/source", "root/kept/a")
@@ -387,7 +387,7 @@ class L2sMigrationTest {
         migrate(beforeRename = { steps++ })
         assertEquals(6, steps)
         for (stop in 0 until steps) {
-            base.listFiles()!!.forEach { it.deleteRecursivelySafely() }
+            base.listFiles()!!.forEach { it.deleteRecursively() }
             Files.createDirectories(store)
             val contents = fixture()
             var at = 0

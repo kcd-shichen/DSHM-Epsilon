@@ -18,7 +18,7 @@ class RuntimeResetKeepTest {
 
     @After fun cleanUp() {
         locked.forEach { it.setWritable(true) }
-        files.deleteRecursivelySafely()
+        files.deleteRecursively()
     }
 
     private val ui = ResetKeep.UI_AND_SKILLS.paths
@@ -253,7 +253,7 @@ class RuntimeResetKeepTest {
 
     @Test fun anAlreadyMissingProotFirstHopDoesNotBlockAnotherKeepReset() {
         for (withNewStore in listOf(false, true)) {
-            files.listFiles()!!.forEach { it.deleteRecursivelySafely() }
+            files.listFiles()!!.forEach { it.deleteRecursively() }
             installed()
             val missing = "root/.dsh/skills/mine/SKILL.md"
             val ordinary = "root/.dsh/skills/mine/notes.txt"
@@ -265,7 +265,7 @@ class RuntimeResetKeepTest {
             val selected = File(base, "rootfs/root/.dsh/skills")
             val oldKeep = File(files, "old-kept-skills")
             assertTrue(selected.renameTo(oldKeep))
-            assertTrue(File(base, "rootfs/root/.l2s").deleteRecursivelySafely())
+            assertTrue(File(base, "rootfs/root/.l2s").deleteRecursively())
             assertTrue(oldKeep.renameTo(selected))
             if (withNewStore) {
                 write(base, "rootfs/$readable")
