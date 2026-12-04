@@ -18,7 +18,7 @@ enum FeatureKind {
   automation,
   models,
   phone,
-  community,
+  people,
 }
 
 /// A colour role of a tile, resolved from the theme by `TilePalette`.
@@ -244,7 +244,7 @@ abstract final class DuotoneTiles {
       ]),
   ]);
 
-  static final community = TileArt([
+  static final people = TileArt([
     TileLayer([
         TileShape(TileTone.wash, Path()
           ..moveTo(50, 29)
@@ -303,7 +303,7 @@ abstract final class DuotoneTiles {
     FeatureKind.automation => automation,
     FeatureKind.models => models,
     FeatureKind.phone => phone,
-    FeatureKind.community => community,
+    FeatureKind.people => people,
   };
 }
 
@@ -413,7 +413,7 @@ abstract final class GeometricTiles {
       ]),
   ]);
 
-  static final community = TileArt([
+  static final people = TileArt([
     TileLayer([
         TileShape(TileTone.mid, Path()
           ..moveTo(50, 11)
@@ -453,6 +453,6 @@ abstract final class GeometricTiles {
     FeatureKind.automation => automation,
     FeatureKind.models => models,
     FeatureKind.phone => phone,
-    FeatureKind.community => community,
+    FeatureKind.people => people,
   };
 }

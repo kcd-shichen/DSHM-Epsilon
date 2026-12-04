@@ -123,14 +123,14 @@ void main() {
     expect(tester.getRect(find.text('行 0-0')).top, lessThan(400), reason: 'stays at the top');
   });
 
-  testWidgets('a row link opens the hub near its end', (tester) async {
+  testWidgets('a row link opens the hub at its spot', (tester) async {
     usePhoneSurface(tester);
     final page = pageForId('chat-text-size', null);
     expect(page, isA<SpotFocus>());
     // The hub's last group, by its spot.
     await tester.pumpWidget(
       goldenApp(
-        home: spotPage(Spots.community),
+        home: spotPage(Spots.chatTextSize),
         brightness: Brightness.light,
         overrides: [
           localRuntimeProvider.overrideWith(
@@ -144,10 +144,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(find.byType(SettingsScreen), findsOneWidget);
-    final rect = tester.getRect(find.byKey(SpotKey(Spots.community.id)));
+    final rect = tester.getRect(find.byKey(SpotKey(Spots.chatTextSize.id)));
     expect(rect.top, greaterThan(0));
     expect(rect.bottom, lessThan(844));
-    expect(find.text(appL10n.hubSettingsCommunity), findsOneWidget);
+    expect(find.text(appL10n.hubSettingsChatTextSize), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
   });
 }
