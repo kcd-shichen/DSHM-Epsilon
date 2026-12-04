@@ -14,6 +14,7 @@ import '../theme/app_icons.dart';
 import 'our_rows.dart';
 import 'settings_screen.dart' show SettingsHues;
 import 'settings_widgets.dart';
+import 'terminal_settings_page.dart';
 
 /// 索引页：按外侧的分组摆，每一条点进去只列我们加的那些项。
 class EpsilonFeaturesPage extends StatelessWidget {
@@ -50,18 +51,10 @@ class EpsilonFeaturesPage extends StatelessWidget {
             ),
           ],
         ),
-        // 主机那一类：终端是我们整块加的（Termux 引擎那一套），照外侧的图标与色相。
+        // 主机那一类：顺序和主设置页一致——先引擎，再终端。
         SettingsSection(
           title: context.l10n.hubGroupHosts,
           children: [
-            SettingsTile(
-              key: const ValueKey('epsilon-terminal'),
-              icon: AppIcons.terminal,
-              tint: SettingsHues.hosts,
-              title: context.l10n.terminalSettingsTitle,
-              subtitle: '终端引擎、键栏与手势', // l10n:keep developer-only
-              onTap: () => _push(context, const EpsilonTerminalPage()),
-            ),
             // 本机引擎是整块的：引擎选择、启动、运行环境、日志、更多连在一起，
             // 拆不开「我们加的那几栏」，所以这里只有一条，动作就是过去（He 2026-12-01）。
             SettingsTile(
@@ -72,26 +65,16 @@ class EpsilonFeaturesPage extends StatelessWidget {
               subtitle: '引擎选择、启停与运行环境', // l10n:keep developer-only
               onTap: () => _push(context, const EngineScreen()),
             ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// 主机 → 终端：只列我们加到终端设置里的项（顶部羽化总开关）。
-class EpsilonTerminalPage extends StatelessWidget {
-  const EpsilonTerminalPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return AppPage.list(
-      title: context.l10n.terminalSettingsTitle,
-      children: [
-        SettingsSection(
-          title: context.l10n.terminalSectionAppearance,
-          children: [
-            OurRows.terminalTopFade(key: const ValueKey('epsilon-terminal-top-fade')),
+            // 终端整页都是我们新增的（Termux 引擎那一套），所以直接进完整设置页；
+            // 这里不按"过滤官方项"处理，否则字号、光标这些原有项会消失。
+            SettingsTile(
+              key: const ValueKey('epsilon-terminal'),
+              icon: AppIcons.terminal,
+              tint: SettingsHues.hosts,
+              title: context.l10n.terminalSettingsTitle,
+              subtitle: '终端引擎、键栏与手势', // l10n:keep developer-only
+              onTap: () => _push(context, const TerminalSettingsPage()),
+            ),
           ],
         ),
       ],

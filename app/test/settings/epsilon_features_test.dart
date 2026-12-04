@@ -21,6 +21,22 @@ void main() {
     expect(find.byKey(const ValueKey('epsilon-performance')), findsOneWidget);
     expect(find.byKey(const ValueKey('epsilon-terminal')), findsOneWidget);
     expect(find.byKey(const ValueKey('epsilon-engine')), findsOneWidget);
+    // 顺序照主设置页：引擎在前，终端在后。
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('epsilon-engine'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(const ValueKey('epsilon-terminal'))).dy),
+    );
+  });
+
+  testWidgets('终端那一条进的是完整终端设置页，不是只剩羽化的副本', (tester) async {
+    usePhoneView(tester);
+    await tester.pumpWidget(testApp(const EpsilonFeaturesPage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('epsilon-terminal')));
+    await tester.pumpAndSettle();
+    // 完整页用 `terminal-top-fade`；被删掉的分流页用的是 `epsilon-terminal-top-fade`。
+    expect(find.byKey(const ValueKey('terminal-top-fade')), findsOneWidget);
+    expect(find.byKey(const ValueKey('epsilon-terminal-top-fade')), findsNothing);
   });
 
   testWidgets('本机引擎那一条是「转到其设置」，点进去就是引擎页本身', (tester) async {
