@@ -24096,6 +24096,12 @@ abstract class L10n {
   /// **'家目录（/root）里没有保留的内容也会一起删除，包括工作区里的文件、AGENTS.md，以及插件自己存的数据（比如记忆）。'**
   String get phoneResetAlsoDeletes;
 
+  /// No description provided for @phoneResetAlsoDeletesCodeBuddy.
+  ///
+  /// In zh, this message translates to:
+  /// **'CodeBuddy CLI 也装在运行环境里，会一起删除，重新安装后回来。'**
+  String get phoneResetAlsoDeletesCodeBuddy;
+
   /// No description provided for @phoneEngineKeepUiSkills.
   ///
   /// In zh, this message translates to:

@@ -12950,6 +12950,9 @@ class L10nZh extends L10n {
   String get phoneResetAlsoDeletes => '家目录（/root）里没有保留的内容也会一起删除，包括工作区里的文件、AGENTS.md，以及插件自己存的数据（比如记忆）。';
 
   @override
+  String get phoneResetAlsoDeletesCodeBuddy => 'CodeBuddy CLI 也装在运行环境里，会一起删除，重新安装后回来。';
+
+  @override
   String get phoneEngineKeepUiSkills => '保留界面配置和技能';
 
   @override

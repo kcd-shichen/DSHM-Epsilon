@@ -525,6 +525,8 @@ class _ResetDialogState extends State<_ResetDialog> {
           }),
           const SizedBox(height: 8),
           Text(l10n.phoneResetAlsoDeletes),
+          const SizedBox(height: 8),
+          Text(l10n.phoneResetAlsoDeletesCodeBuddy),
           if (widget.harmony) ...[const SizedBox(height: 8), Text(l10n.harmonyResetKept)],
           const SizedBox(height: 12),
           _KeepOption(

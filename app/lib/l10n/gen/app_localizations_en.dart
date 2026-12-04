@@ -13665,6 +13665,10 @@ class L10nEn extends L10n {
       'Anything else in the home folder (/root) goes too, including files in your workspaces, AGENTS.md and data that plugins store themselves, such as memories.';
 
   @override
+  String get phoneResetAlsoDeletesCodeBuddy =>
+      'CodeBuddy CLI lives in the runtime as well, so it is deleted too and comes back after reinstalling.';
+
+  @override
   String get phoneEngineKeepUiSkills => 'Keep interface settings and skills';
 
   @override
