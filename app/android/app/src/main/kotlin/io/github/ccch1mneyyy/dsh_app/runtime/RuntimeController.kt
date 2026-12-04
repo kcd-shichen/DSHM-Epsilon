@@ -600,7 +600,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 GuestSetup.ensurePrompt(installer.rootfs)
                 val storageBinds = PhoneStorage.launchBinds(app, pendingPhoneStorage)
                 val storage = storageBinds.isNotEmpty()
-                PhoneStorage.removeLegacyShortcut(installer.rootfs)
+                ProtectedDelete.removeLegacyShortcut(installer.rootfs)
                 // Phone control: bridge up and guest files written before DSH starts; off in safe mode.
                 val phone = PhoneControl.get(app).prepareLaunch(installer.rootfs, safe) { log(it, "system") }
                 val searchOverlay = !safe && SessionSearchGuest.writeFiles(installer.rootfs)

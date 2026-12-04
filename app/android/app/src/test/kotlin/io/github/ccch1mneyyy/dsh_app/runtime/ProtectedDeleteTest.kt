@@ -36,11 +36,11 @@ class ProtectedDeleteTest {
             "/storage",
             "/data/media/0",
         )) {
-            assertTrue(path, PhoneStorage.isProtectedPath(File(path)))
+            assertTrue(path, ProtectedDelete.isProtectedPath(File(path)))
         }
         val temp = Files.createTempDirectory("protected-delete-temp").toFile()
         try {
-            assertFalse(PhoneStorage.isProtectedPath(temp))
+            assertFalse(ProtectedDelete.isProtectedPath(temp))
         } finally {
             temp.deleteRecursivelySafely()
         }
