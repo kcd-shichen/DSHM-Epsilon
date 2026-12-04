@@ -17,7 +17,7 @@ import '../../tavern/tavern_cache_break.dart';
 import '../../tavern/tavern_provider.dart';
 import '../../tavern/tavern_session_usage.dart';
 import '../../tavern/tavern_usage_summary.dart';
-import '../bots/bot_format.dart' show shortTime;
+import '../common/short_time.dart' show shortTime;
 import '../common/smooth_size.dart';
 import '../features/feature_kit.dart';
 import '../settings/settings_widgets.dart';

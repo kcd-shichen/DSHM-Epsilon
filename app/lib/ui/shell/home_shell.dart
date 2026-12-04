@@ -20,7 +20,6 @@ import '../../state/drawer_view_state.dart' show drawerSelectionProvider;
 import '../../state/quick_panel_state.dart';
 import '../../state/sessions_state.dart' show currentSessionProvider;
 import '../../state/swipe_guard.dart' show swipeGuard;
-import '../bots/bot_alerts.dart';
 import '../chat/chat_screen.dart';
 import '../chat/widgets/message_selection_area.dart';
 import '../chat/composer_toast.dart' show composerToastGap;
@@ -414,8 +413,6 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
                         const TavernIntakeHost(),
                         // Share sheet, launcher shortcuts, the tile: into the chat (draws nothing).
                         SystemEntryHost(onReveal: _revealChat),
-                        // DS Bot: keeps its feed and notifications alive with the shell.
-                        const BotAlertsHost(),
                         ExcludeSemantics(
                           excluding: _open || _quickPanelOpen,
                           child: _SideParallax(

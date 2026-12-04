@@ -59,7 +59,7 @@ Future<ProviderContainer> _pump(
     goldenApp(
       brightness: Brightness.light,
       overrides: [
-        drawerScopeProvider.overrideWithValue(DrawerScope(sessions: sessions, bots: const [], scoped: false)),
+        drawerScopeProvider.overrideWithValue(DrawerScope(sessions: sessions, scoped: false)),
         workspacesProvider.overrideWith(() => workspaces ?? _Workspaces()),
         currentSessionProvider.overrideWith(() => FakeCurrentSession(null)),
         pendingInteractionsProvider.overrideWith(() => FixedPending(const {})),
@@ -81,7 +81,6 @@ Future<ProviderContainer> _pump(
                     if (!ref.watch(drawerViewProvider).loaded) return const SizedBox.shrink();
                     return DrawerConversationList(
                       now: sampleNow,
-                      leading: const SizedBox(height: 44),
                       onOpen: onOpen ?? (_) {},
                       onLongPress: onLongPress ?? (_) {},
                     );

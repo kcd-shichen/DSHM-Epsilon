@@ -51,7 +51,6 @@ const _allowed = {
   'share_code/settings_sanitizer.dart -> ui/chat/secret_mask.dart',
   'state/access_state.dart -> ui/chat/voice/voice_bridge.dart',
   'state/appearance_state.dart -> ui/theme/accent.dart',
-  'state/bots_state.dart -> ui/chat/secret_mask.dart',
   'state/media_catalog.dart -> ui/chat/media/generate_header.dart',
   'state/media_generation.dart -> ui/chat/media/generate_header.dart',
   'state/media_settings.dart -> ui/chat/media/generate_header.dart',

@@ -12,7 +12,7 @@ import '../../l10n/l10n.dart';
 import '../../tavern/tavern_bookmarks.dart';
 import '../../tavern/tavern_jump.dart';
 import '../../tavern/tavern_provider.dart';
-import '../bots/bot_format.dart' show shortTime;
+import '../common/short_time.dart' show shortTime;
 import '../common/brief_notice.dart';
 import '../features/feature_kit.dart';
 import '../settings/settings_widgets.dart';

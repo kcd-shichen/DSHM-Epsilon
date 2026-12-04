@@ -13,7 +13,7 @@ import '../../state/provider_keys.dart';
 import '../../state/providers_state.dart';
 import '../../tavern/tavern_channels.dart';
 import '../../tavern/tavern_settings.dart';
-import '../bots/bot_sheets.dart' show confirmDelete;
+import '../common/confirm_delete.dart' show confirmDelete;
 import '../common/app_sheet.dart';
 import '../common/discard_guard.dart';
 import '../common/sheet_title_bar.dart';

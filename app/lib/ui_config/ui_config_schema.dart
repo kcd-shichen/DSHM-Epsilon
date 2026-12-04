@@ -149,7 +149,6 @@ abstract final class UiSchema {
     'agent-team',
     'cot-translation',
     'voice-input',
-    'ds-bot',
     'share-profile',
     'search',
     'notifications',

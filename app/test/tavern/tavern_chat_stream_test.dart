@@ -1,6 +1,6 @@
 import 'package:dsh_app/tavern/tavern_preview.dart';
 import 'package:dsh_app/tavern/tavern_provider.dart';
-import 'package:dsh_app/ui/bots/bot_chat_kit.dart';
+import 'package:dsh_app/ui/chat/chat_chrome.dart';
 import 'package:dsh_app/ui/tavern/tavern_chat_page.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
@@ -75,7 +75,7 @@ void main() {
   testWidgets('a reply that grows past the top shades the header, though nothing was scrolled', (tester) async {
     // Short enough that the reply outgrows it; the list stays at its newest end.
     await _open(tester, _Counted(), size: const Size(390, 420));
-    double shade() => tester.widget<BotChatHeader>(find.byType(BotChatHeader)).scrolledUnder!.value;
+    double shade() => tester.widget<ChatHeader>(find.byType(ChatHeader)).scrolledUnder!.value;
     expect(shade(), 0);
 
     await _sendCountingRows(tester);

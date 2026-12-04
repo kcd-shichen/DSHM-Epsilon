@@ -27,7 +27,6 @@ class DrawerConversationList extends ConsumerWidget {
     required this.onOpen,
     required this.onLongPress,
     this.onNewChat,
-    this.leading,
     this.now,
     this.readOnly = false,
   });
@@ -40,9 +39,6 @@ class DrawerConversationList extends ConsumerWidget {
 
   /// A conversation's actions.
   final void Function(SessionSummary session) onLongPress;
-
-  /// Above everything when nothing is filtered or chosen (DS Bot's row).
-  final Widget? leading;
 
   /// Clock override for the day groups (tests).
   final DateTime? now;
@@ -109,11 +105,6 @@ class DrawerConversationList extends ConsumerWidget {
       }
     }
 
-    final showLeading = leading != null && filter == DrawerFilter.all && !selecting;
-    if (showLeading) {
-      const key = ValueKey('leading');
-      add(key, (_) => KeyedSubtree(key: key, child: leading!));
-    }
     var foldersLabelled = false;
     for (final block in blocks) {
       switch (block) {
@@ -160,8 +151,8 @@ class DrawerConversationList extends ConsumerWidget {
           addSessions(items);
       }
     }
-    // Preserve keyed row/folder state when pinning, sorting or hiding the
-    // leading row changes indices. A new filter still starts at the top.
+    // Preserve keyed row/folder state when pinning, sorting or hiding a row
+    // changes indices. A new filter still starts at the top.
     final indices = {for (var i = 0; i < rows.length; i++) rows[i].key: i};
     return ListView.builder(
       key: ValueKey(filter),

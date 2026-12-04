@@ -51,7 +51,11 @@
 > 涉及删除/改版页面的 golden 留到最终在有完整 CJK 字体的机器上统一重生成；本轮的 golden 红不算回归。
 
 - [x] 组 1 社区 + 论坛（2026-12-04，golden 待统一重生成）
-- [ ] 组 2 DSbot
+- [x] 组 2 DSbot（2026-12-05，golden 待统一重生成）
+  - 删除 `lib/ui/bots`（29 文件）、`lib/state/bots_state.dart`、`test/bots`（64 文件）
+  - 共用件抽到 `ui/chat/chat_chrome.dart`、`ui/common/short_time.dart`、`ui/common/confirm_delete.dart`，tavern/pets/phone 改用新位置
+  - 深链、ui.json 页面 id、全部功能/抽屉/通知/会话缓存里的 DSbot 接线一并删除
+  - 法务与来源注释保留：`third_party_licenses.dart` 的 DS Bot 声明、`GuestSetup.kt` 的 show_view 来源、`dsh_ui_model_test.dart` 的测试来源
 - [ ] 组 3 宠物
 - [ ] 组 4 主题包与工坊
 - [ ] 组 5 匿名统计

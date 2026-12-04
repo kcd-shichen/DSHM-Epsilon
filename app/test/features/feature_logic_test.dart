@@ -152,7 +152,6 @@ void main() {
           'cot-translation',
           'voice-input',
           'account',
-          'ds-bot',
           'share-profile',
         ]),
       );

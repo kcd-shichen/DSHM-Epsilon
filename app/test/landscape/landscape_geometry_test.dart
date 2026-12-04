@@ -12,7 +12,7 @@ import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/session_search.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
-import 'package:dsh_app/ui/bots/bot_sheets.dart' show confirmDelete;
+import 'package:dsh_app/ui/common/confirm_delete.dart' show confirmDelete;
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/composer.dart';
 import 'package:dsh_app/ui/chat/dock/dock_stack.dart';
@@ -126,7 +126,9 @@ void main() {
         // 8 above the keyboard plus the composer's own 8.
         expect(composer.bottom, _near(win.size.height - 200 - 16));
         // Folded to nothing toward the composer (still mounted, unseen).
-        final fold = tester.widget<Align>(find.ancestor(of: find.byType(DockStack), matching: find.byType(Align)).first);
+        final fold = tester.widget<Align>(
+          find.ancestor(of: find.byType(DockStack), matching: find.byType(Align)).first,
+        );
         expect(fold.heightFactor, 0);
         final fade = tester.widget<Opacity>(
           find.ancestor(of: find.byType(DockStack), matching: find.byType(Opacity)).first,
@@ -296,7 +298,6 @@ void main() {
       expect(tile.left, _near((1280 - AppSpace.readingWidth) / 2 + 12));
       expect(tile.right, _near(1280 - (1280 - AppSpace.readingWidth) / 2 - 12));
     });
-
 
     testWidgets('a dialog keeps Material\'s 560', (tester) async {
       useWin(tester, w1280);

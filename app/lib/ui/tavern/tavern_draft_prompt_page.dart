@@ -13,7 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../tavern/tavern_provider.dart';
 import '../../tavern/tavern_tool_turns.dart' show tavernNewId;
-import '../bots/bot_format.dart' show shortTime;
+import '../common/short_time.dart' show shortTime;
 import '../features/feature_kit.dart' show QuietSpinner;
 import '../providers/provider_widgets.dart' show FormFieldBlock, FormFieldGroup;
 import '../settings/settings_widgets.dart';

@@ -36,7 +36,7 @@ import 'package:dsh_app/ui/remote/remote_screen.dart';
 import 'package:dsh_app/state/session_search.dart';
 import 'package:dsh_app/state/update_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
-import 'package:dsh_app/ui/bots/bot_sheets.dart' show confirmDelete;
+import 'package:dsh_app/ui/common/confirm_delete.dart' show confirmDelete;
 import 'package:dsh_app/ui/replay/replay_page.dart';
 import 'package:dsh_app/ui/share/share_panel.dart';
 import 'package:dsh_app/ui/shell/session_search_page.dart';
@@ -237,9 +237,7 @@ void main() {
   capture('share_panel', (_) {
     final state = shareChatState();
     return testApp(
-      _Launcher(
-        (context) => showSharePanel(context, ConversationSubject(sessionId: 's1', reply: firstReply(state))),
-      ),
+      _Launcher((context) => showSharePanel(context, ConversationSubject(sessionId: 's1', reply: firstReply(state)))),
       overrides: [chatProvider.overrideWith2((id) => FakeChatController(id, state))],
     );
   }, before: _tapOpen);

@@ -14,7 +14,7 @@ import '../../state/app_mode_state.dart';
 import '../../tavern/tavern_provider.dart';
 import '../../tavern/tavern_shelf.dart';
 import '../../tavern/tavern_quick_replies.dart';
-import '../bots/bot_format.dart' show shortTime;
+import '../common/short_time.dart' show shortTime;
 import '../common/app_sheet.dart';
 import '../common/capsule_chip.dart';
 import '../common/search_capsule.dart';

@@ -4,12 +4,10 @@
 
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/state/android_features.dart';
-import 'package:dsh_app/state/bots_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/media_generation.dart';
 import 'package:dsh_app/state/plugins_state.dart';
 import 'package:dsh_app/state/runtime_capabilities_state.dart';
-import 'package:dsh_app/ui/bots/install_card.dart';
 import 'package:dsh_app/ui/plugins/plugin_detail_sheet.dart';
 import 'package:dsh_app/ui/plugins/plugins_screen.dart';
 import 'package:dsh_app/ui/settings/media_settings_page.dart';
@@ -187,23 +185,6 @@ void main() {
       await pump(tester, const PluginsScreen(), host());
       expect(find.text(_zh.marketInstallRefused), findsWidgets);
       expect(find.text(_zh.pluginsRelayToggleOnly('本机')), findsNothing);
-    });
-  });
-
-  group('DS Bot', () {
-    const status = DsBotStatus(availability: DsBotAvailability.missing);
-
-    testWidgets('no install, and no command to copy for an engine that refuses it', (tester) async {
-      await pump(tester, const Scaffold(body: DsBotInstallCard(status: status)), host());
-      expect(find.text(_zh.commonInstall), findsNothing);
-      expect(find.text(dsBotInstallCommand), findsNothing);
-      expect(find.text(_zh.marketInstallRefused), findsOneWidget);
-    });
-
-    testWidgets('where installs work: install', (tester) async {
-      await pump(tester, const Scaffold(body: DsBotInstallCard(status: status)), host(refused: false));
-      expect(find.text(_zh.commonInstall), findsOneWidget);
-      expect(find.text(_zh.marketInstallRefused), findsNothing);
     });
   });
 }

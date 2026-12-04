@@ -1,6 +1,6 @@
 // Native session tasks finish from the exact host run-end receipt. Legacy engines retain
 // the original single-candidate association. Both paths retain return preference,
-// foreground/bot routing and the existing native return/notification fallback.
+// foreground routing and the existing native return/notification fallback.
 
 import 'dart:async';
 
@@ -14,7 +14,6 @@ import '../notify/chat_alerts.dart';
 import '../notify/notify_channel.dart';
 import '../l10n/l10n.dart';
 import 'app_info.dart';
-import 'bots_state.dart';
 import 'chat_reveal.dart';
 import 'connection_state.dart';
 import 'hosts_state.dart';
@@ -239,7 +238,11 @@ class PhoneTurnEndController extends Notifier<void> {
       }
       for (final task in status.tasks) {
         final id = task.id, run = task.endedRunId, generation = task.endedGeneration;
-        if (id != null && id > 0 && task.sessionId != null && run != null && generation != null &&
+        if (id != null &&
+            id > 0 &&
+            task.sessionId != null &&
+            run != null &&
+            generation != null &&
             _nativeEnds.add((id, run, generation))) {
           unawaited(_nativeEnded(task));
         }
@@ -255,9 +258,7 @@ class PhoneTurnEndController extends Notifier<void> {
       if (reading != null) _retireRead(reading);
       return;
     }
-    _trace(
-      'task=${legacy.id} event=status active=${legacy.active} stopped=${legacy.stopped} paused=${legacy.paused}',
-    );
+    _trace('task=${legacy.id} event=status active=${legacy.active} stopped=${legacy.stopped} paused=${legacy.paused}');
     if (link.onStatus(legacy)) {
       final reading = _reading;
       if (reading != null) _retireRead(reading, invalidate: false);
@@ -291,31 +292,55 @@ class PhoneTurnEndController extends Notifier<void> {
     // Asked for from her floating self or her notification, it was outside the
     // app: the person stays where the task left them, her reply in her bubble.
     final companion = companionPhoneWindow(session);
-    final reopen = ref.read(phoneReturnPrefProvider) && !ref.read(appForegroundProvider) &&
+    final reopen =
+        ref.read(phoneReturnPrefProvider) &&
+        !ref.read(appForegroundProvider) &&
         (companion == null || companion == 'room');
-    final bot = companion == null && ref.read(dsBotSessionFilterProvider)(HostRef.local, session);
-    final result = await ref.read(phoneChannelProvider).finishTask(
-      taskId: id, sessionId: session, host: HostRef.local.encode(), reopen: reopen,
-      runId: task.endedRunId, generation: task.endedGeneration, appOnly: bot,
-    );
+    final result = await ref
+        .read(phoneChannelProvider)
+        .finishTask(
+          taskId: id,
+          sessionId: session,
+          host: HostRef.local.encode(),
+          reopen: reopen,
+          runId: task.endedRunId,
+          generation: task.endedGeneration,
+          appOnly: false,
+        );
     // No conversation to reveal, and a chat notification would open none.
     if (companion != null) return;
-    if (!ref.mounted || !identical(_lifetime, lifetime) || !result.current ||
+    if (!ref.mounted ||
+        !identical(_lifetime, lifetime) ||
+        !result.current ||
         _nativeLatest[session] != id ||
         !identical(ref.read(localConnectionProvider).value?.client, client) ||
         !identical(client?.mux.generation, generation)) {
       return;
     }
-    if (result.opened && result.launched && !bot) ref.read(chatRevealProvider.notifier).reveal(session);
-    if (result.closed && reopen && !result.opened && !result.notified && !bot && !ref.read(appForegroundProvider)) {
-      await ref.read(notifyChannelProvider).tryShow(
-        NotifyPost(group: notifyGroup(HostRef.local, session), key: 'phone-$id', attention: true,
-          title: AppInfo.name, text: task.completion == 'completed' ? appL10n.phoneTaskResultReady : appL10n.phoneTaskEndedResult, publicText: appL10n.phoneTaskEndedResult,
-          sessionId: session, host: HostRef.local, kind: 'phone-result'),
-        stillCurrent: () => ref.mounted && identical(_lifetime, lifetime) && _nativeLatest[session] == id &&
-          !ref.read(appForegroundProvider) && identical(ref.read(localConnectionProvider).value?.client, client) &&
-          identical(client?.mux.generation, generation),
-      );
+    if (result.opened && result.launched) ref.read(chatRevealProvider.notifier).reveal(session);
+    if (result.closed && reopen && !result.opened && !result.notified && !ref.read(appForegroundProvider)) {
+      await ref
+          .read(notifyChannelProvider)
+          .tryShow(
+            NotifyPost(
+              group: notifyGroup(HostRef.local, session),
+              key: 'phone-$id',
+              attention: true,
+              title: AppInfo.name,
+              text: task.completion == 'completed' ? appL10n.phoneTaskResultReady : appL10n.phoneTaskEndedResult,
+              publicText: appL10n.phoneTaskEndedResult,
+              sessionId: session,
+              host: HostRef.local,
+              kind: 'phone-result',
+            ),
+            stillCurrent: () =>
+                ref.mounted &&
+                identical(_lifetime, lifetime) &&
+                _nativeLatest[session] == id &&
+                !ref.read(appForegroundProvider) &&
+                identical(ref.read(localConnectionProvider).value?.client, client) &&
+                identical(client?.mux.generation, generation),
+          );
     }
   }
 
@@ -441,13 +466,11 @@ class PhoneTurnEndController extends Notifier<void> {
     }
     final taskId = link.taskId!;
     final reopen = ref.read(phoneReturnPrefProvider) && !ref.read(appForegroundProvider);
-    // DS Bot's conversations live in their room, not the chat: just the app.
-    final bot = ref.read(dsBotSessionFilterProvider)(alert.host, alert.sessionId);
     final channel = ref.read(phoneChannelProvider);
     return () async {
       final result = await channel.finishTask(
         taskId: taskId,
-        sessionId: bot ? null : alert.sessionId,
+        sessionId: alert.sessionId,
         host: alert.host.encode(),
         reopen: reopen,
       );
@@ -463,10 +486,10 @@ class PhoneTurnEndController extends Notifier<void> {
         return result.retired();
       }
       if (result.busy) link.refused(alert.sessionId, taskId);
-      if (result.opened && result.launched && !bot && ref.mounted && link.taskId == taskId) {
+      if (result.opened && result.launched && ref.mounted && link.taskId == taskId) {
         ref.read(chatRevealProvider.notifier).reveal(alert.sessionId);
       }
-      if (result.closed && reopen && !result.opened && !result.notified && !bot && !scope.read(appForegroundProvider)) {
+      if (result.closed && reopen && !result.opened && !result.notified && !scope.read(appForegroundProvider)) {
         // Return is an explicit phone-control preference. This operational
         // fallback also works with ordinary chat turn notifications off.
         final notified = await scope

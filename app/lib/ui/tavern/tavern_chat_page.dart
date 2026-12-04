@@ -46,7 +46,7 @@ import '../../tavern/tavern_tool_turns.dart';
 import '../../tavern/tavern_slash.dart';
 import '../../tavern/tavern_sprites.dart';
 import '../../usage/usage_stats.dart';
-import '../bots/bot_chat_kit.dart';
+import '../chat/chat_chrome.dart';
 import '../chat/composer.dart';
 import '../chat/render/markdown_body.dart';
 import '../chat/voice/voice_controller.dart';
@@ -1671,7 +1671,7 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
       _ when _pinned != null => (_pinned!, StatusTone.ok),
       _ => (l10n.tavernReady, StatusTone.ok),
     };
-    final topInset = BotChatHeader.heightOf(context);
+    final topInset = ChatHeader.heightOf(context);
     final lastCharacter = messages?.lastWhere((m) => m.role == TavernRole.character, orElse: () => _none).nodeId;
 
     final shown = messages ?? const <TavernMessage>[];
@@ -1852,7 +1852,7 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
     );
     return _IslandsScope(
       islands: islands,
-      child: BotChatFrame(
+      child: ChatFrame(
         // The chat's picture, when it has one; the page's gradient otherwise.
         backdrop: (child) => WallpaperBackdrop.scene(picture: scene, child: child),
         scaffoldKey: _scaffold,
@@ -1868,7 +1868,7 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
           key: const ValueKey('tavern-chrome-top'),
           hidden: _immersive,
           top: true,
-          child: BotChatHeader(
+          child: ChatHeader(
             face: ClipOval(
               child: TavernPortrait(name: name, path: character?.avatarPath, radius: 0, initialSize: 16),
             ),

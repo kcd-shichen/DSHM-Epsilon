@@ -17,7 +17,6 @@ import '../../state/android_features.dart';
 import '../../state/plugins_state.dart';
 import '../common/feature_tile.dart';
 import '../agents/team_page.dart';
-import '../bots/bots_page.dart';
 import '../cordis/cordis_page.dart';
 import '../files/files_page.dart';
 import '../phone/phone_control_screen.dart';
@@ -317,13 +316,6 @@ final featureSections = <FeatureSection>[
     ),
   ]),
   FeatureSection.localized((l10n) => l10n.catalogSharingSection, [
-    FeatureItem.localized(
-      id: 'ds-bot',
-      title: (_) => 'DS Bot',
-      summary: (l10n) => l10n.catalogBotSummary,
-      icon: AppIcons.bot,
-      native: (_) => const BotsPage(),
-    ),
     FeatureItem.localized(
       id: 'share-profile',
       title: (l10n) => l10n.catalogShareProfile,

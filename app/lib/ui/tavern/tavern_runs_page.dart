@@ -12,7 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../tavern/tavern_agent_runs.dart';
 import '../../tavern/tavern_provider.dart';
-import '../bots/bot_format.dart' show shortTime;
+import '../common/short_time.dart' show shortTime;
 import '../common/app_sheet.dart';
 import '../common/empty_view.dart';
 import '../common/sheet_title_bar.dart';

@@ -11,7 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../phone/ios_phone_link.dart';
 import '../../state/ios_phone_link_state.dart';
-import '../bots/bot_sheets.dart' show confirmDelete;
+import '../common/confirm_delete.dart' show confirmDelete;
 import '../common/list_page_row.dart';
 import '../session/workspace_files.dart' show formatBytes;
 import '../theme/app_icons.dart';
