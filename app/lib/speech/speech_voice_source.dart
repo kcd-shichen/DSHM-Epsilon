@@ -345,8 +345,7 @@ class SpeechVoiceSettings {
   }
 }
 
-/// Where one set of voice settings is kept: her voice (伙伴小屋) and the
-/// app's 朗读 voice (speech_settings.dart) each have their own.
+/// Where the 朗读 voice settings are kept (speech_settings.dart).
 class VoiceSettingsKeys {
   const VoiceSettingsKeys({
     required this.on,
