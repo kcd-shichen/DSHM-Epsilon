@@ -141,13 +141,13 @@ class CompanionStage extends StatefulWidget {
   final CompanionStageController controller;
   final CompanionStageEvents events;
 
-  /// The model alone on a see-through page, without her room around it (the
-  /// tavern's visual novel draws its own scene behind).
+  /// The model alone on a see-through page, without her room around it (a
+  /// visual novel draws its own scene behind).
   final bool bare;
 
   /// Her room's own: the size and place the person pinches her to are kept
   /// under this key (her character) and come back next visit. Null elsewhere
-  /// (a call's backdrop, the tavern, a cover), which frame her their own way.
+  /// (a call's backdrop, a visual novel, a cover), which frame her their own way.
   final String? viewKey;
 
   @override

@@ -3481,7 +3481,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
         title: l10n.companionPanelMore,
         margin: groupMargin,
         children: [
-          // 模式: 工作 or 酒馆 from here, and which one a launch opens.
+          // 模式: 工作 or 伙伴 from here, and which one a launch opens.
           SettingsTile(
             key: const ValueKey('companion-mode'),
             icon: AppIcons.modes,

@@ -219,13 +219,13 @@ void main() {
         ),
       ),
     );
-    final route = DistortionWaveRoute<void>(builder: (_) => screen('tavern', Colors.brown));
+    final route = DistortionWaveRoute<void>(builder: (_) => screen('伙伴', Colors.brown));
     navigator.push(route);
     await tester.pump();
     expect(route.transitionDuration, const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 320));
     expect(route.animation!.isCompleted, isTrue);
-    expect(find.text('tavern').hitTestable(), findsOneWidget);
+    expect(find.text('伙伴').hitTestable(), findsOneWidget);
   });
 
   testWidgets('reduced motion turned on while the page is up makes the way back a crossfade', (tester) async {
@@ -249,7 +249,7 @@ void main() {
         ),
       ),
     );
-    final route = DistortionWaveRoute<void>(builder: (_) => screen('tavern', Colors.brown));
+    final route = DistortionWaveRoute<void>(builder: (_) => screen('伙伴', Colors.brown));
     navigator.push(route);
     await tester.pumpAndSettle();
     expect(route.transitionDuration, seconds(DistortionWaveStyle.vertical.duration));
@@ -260,7 +260,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 320));
     expect(route.animation!.isDismissed, isTrue);
-    expect(find.text('tavern'), findsNothing);
+    expect(find.text('伙伴'), findsNothing);
   });
 
   testWidgets('the outgoing side keeps its mask until the front has crossed, swell or not', (tester) async {

@@ -5,7 +5,7 @@
 //
 // On the page: a frame is painted the way the bake draws the still (same framing, blur and
 // tone), and an animated wallpaper plays over that bake unless motion is reduced. A scene's
-// picture (a tavern chat's) never plays. A new frame repaints the backdrop's own layers only.
+// picture (a page's own) never plays. A new frame repaints the backdrop's own layers only.
 
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -270,7 +270,7 @@ void main() {
   });
 
   testWidgets('a scene\'s picture never plays and is always guarded, whatever it says of itself', (tester) async {
-    // A tavern chat's GIF as the import hands it over, and unguarded besides: its page has no
+    // A page's own GIF as the import hands it over, and unguarded besides: its page has no
     // switch for either.
     const w = CustomWallpaper(path: gifFixture, width: 120, height: 200, blur: 0, dim: 0, guard: false, animated: true);
     tester.view.devicePixelRatio = 2;

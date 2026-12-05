@@ -11,7 +11,7 @@
 // frame, each frame painted by the backdrop's own painter. It doesn't with motion reduced, the
 // animation switched off, or this page covered by another; the bake alone shows then.
 //
-// [WallpaperBackdrop.scene] does the same for a page's own picture (a tavern chat's background)
+// [WallpaperBackdrop.scene] does the same for a page's own picture (a page's background)
 // in place of the app's wallpaper: the gradient when it has none. A scene is always the guarded
 // bake of its first frame.
 

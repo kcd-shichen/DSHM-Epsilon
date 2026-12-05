@@ -431,14 +431,6 @@ abstract final class AppIcons {
   /// 设置 › 宠物.
   static const pet = DshGlyphs.smiley;
 
-  /// 模式 › 酒馆 (role play).
-  static const tavern = DshGlyphs.bookOpen;
-  static const lorebook = DshGlyphs.globe;
-  static const textSpeed = DshGlyphs.cursorText;
-  static const tavernContext = DshGlyphs.clockCounterClockwise;
-  static const tavernReplyLength = DshGlyphs.textAlignLeft;
-  static const tavernTemperature = DshGlyphs.slidersHorizontal;
-
   /// The drawer's key to 模式.
   static const modes = DshGlyphs.stack;
 
@@ -529,7 +521,7 @@ abstract final class AppIcons {
   static const telegram = DshGlyphs.paperPlaneRight;
   static const discord = DshGlyphs.headset;
 
-  /// 酒馆设置 › 省电渲染.
+  /// 省电渲染.
   static const lowPower = DshGlyphs.batteryPlus;
   static const edgeGlow = DshGlyphs.sparkle;
 

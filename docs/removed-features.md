@@ -61,7 +61,19 @@
   - 共用件抽到 `ui/chat/chat_chrome.dart`、`ui/common/short_time.dart`、`ui/common/confirm_delete.dart`，tavern/pets/phone 改用新位置
   - 深链、ui.json 页面 id、全部功能/抽屉/通知/会话缓存里的 DSbot 接线一并删除
   - 法务与来源注释保留：`third_party_licenses.dart` 的 DS Bot 声明、`GuestSetup.kt` 的 show_view 来源、`dsh_ui_model_test.dart` 的测试来源
-- [ ] 第二刀 A：酒馆（`lib/tavern` + `ui/tavern` 38k 行、111 文件、117 个测试、`assets/tavern` 736K、`dsh_tavern` 包）
+- [x] 第二刀 A：酒馆（2026-12-05）
+  - 删除 `app/lib/tavern`（45 文件）、`app/lib/ui/tavern`（65 文件）、`app/test/tavern`（117 文件）、`app/assets/tavern`、`packages/dsh_tavern`（607 文件 13 MB）
+  - `pubspec.yaml`：去掉 `dsh_tavern` path 依赖与 `assets/tavern/`；`pubspec.lock` 同时去掉 json5 / math_expressions / yaml_edit
+  - 入口：`main.dart` 的 `registerPageLink(tavernPageLink…)` 与 `page_links.dart` 的 `tavernPageLink`，随后 `registerPageLink` 机制整体已无人使用，一并删除
+  - 模式：`AppMode` 只剩 work/companion；`mode_switch` 的页面/标签/图标/副标题/短标签分支；已存 `'tavern'` 的启动偏好回退到 work
+  - 首启：`root_gate._chooseTavern`、`OnboardingFlow.onTavern`、`RuntimeSetupPage.onTavern`、`RuntimeChoiceView` 的第三张卡与 `RuntimeOption.tavern`；标题固定为「DSH 在哪里运行？」
+  - 系统入口：`TavernIntakeHost`、`SystemEntryHost` 的角色卡/DeepSeek 导出分支、`isDeepSeekExport` 依赖
+  - 图标：`AppIcons.tavern*` 四个与 `lorebook`/`textSpeed`（只被酒馆用）
+  - 文案：删 `tavern_*.arb` 六个分片；共享分片删 `modeTavernSubtitle`、`localEnvTavernTitle/Detail`、`localEnvChooseUseTitle`；`usageStatsFooter` 去掉酒馆消息
+  - 指南：删 `docs/guide/{zh,en}/13-tavern.md`，README/SKILL/01/03/10/11 与 harmony 对应页去掉酒馆行，`guide_sync.py` 重建 34 个文件
+  - 法务：删 SillyTavern 条目与 jQuery/Lodash/Zod/YAML 四个画布库（连同 `assets/licenses/` 四个许可文件与测断言、`assets/licenses/*` 的 pubspec 条目）
+  - 顺手：`THIRD_PARTY_NOTICES.md` 与 `third_party_licenses_test.dart` 里组 1 遗留的 discourse-emojis 条目（`app/lib/forum` 已删，注册早没了）；`ci.yml` 的 `dsh_tavern` 包测试
+  - 保留未删：`UsageCount.tavern`、`UsageTokenSource.tavern`、`UsageOperation.onboardingTavern` 是上报契约/本地账本的线上键，组 5 删上报时一起清；`MarkdownPatterns`、`WallpaperBackdrop.scene`、`Composer.sendWhenEmpty` 等通用件已无调用方，随伙伴（第二刀 C）一并回收
 - [ ] 第二刀 B：创意工坊（`lib/workshop` 2k 行、`ui/workshop`、与主题包共用的工坊 UI）
 - [ ] 第二刀 C：伙伴小屋/陪伴模式/语音（`lib/companion` 23.6k 行、`ui/companion` 504K、`assets/companion` 148K、`assets/whale` 184K、202 个 Kotlin 文件牵连）
 - [ ] 组 3 宠物（在第二刀之后：`ui/pets`、`lib/pets`、`assets/pets` 2.7M、聊天浮层、设置入口、桌面浮窗、快捷方式）
