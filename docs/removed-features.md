@@ -99,7 +99,7 @@
   - 验证：`flutter analyze` 0 error；`test/speech`、`test/pets`、`test/notify`、`test/system_entry`、`test/themes`、`test/usage`、`test/arch` 等定向跑过；已知红是 golden（字体环境）、聊天头/输入条几何（本机字体度量）与两条既有 theme seams；Android `:app:compileX64DebugKotlin`、`processX64DebugMainManifest`、`processX64DebugResources` 通过
   - 0 命中（按伙伴功能词/路径）：`app/lib` 只剩上面 5 处持久化/外部键（`grep -ri companion`）；`app/assets` 为 0；`app/android/app/src/main` 的伙伴包/资源/服务为 0——Kotlin `companion object` 与手机技能 API `prepareCompanionAuxiliaryCall` 不算
   - 遗留（不影响功能）：`iosSpeechCallEndNoRecognizerSignedIn` 无引用键；`speech_audio` 通话 API 与 ohos `OhosSpeechCall` 无调用方；iOS/ohos 小组件与 `IOSCompanionVoice` 类名暂留
-- [ ] 组 3 宠物（在第二刀之后：`ui/pets`、`lib/pets`、`assets/pets` 2.7M、聊天浮层、设置入口、桌面浮窗、快捷方式）
+- [ ] 组 3 宠物（实现完成，待 CI/真机验收；`ui/pets`、宠物库/资源、聊天浮层、设置入口、Android 桌面浮窗、快捷方式截图已删；实时活动保留文字/计时，去掉宠物图；见 §4.5）
 - [ ] 组 4 主题包与工坊（只删社区主题与投稿，保留本地主题/壁纸）
 - [ ] 组 5 匿名统计（只删上报，保留本地用量）
 - [ ] 组 6 托管分享链接（`HostedLinksPage`，不动导出会话）
@@ -283,3 +283,33 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 4. P4 删文案/资源/指南/测试，`l10n_merge.py`、`guide_sync.py`。
 5. P5 按决定处理实时活动与 iOS PiP。
 6. 全量测试、CI 出包、真机验收（清单见新交接）。
+
+
+### 4.5 组 3 实施记录（2026-12-06）
+
+**Dart**
+
+- 删 `lib/ui/pets/` 整目录、`lib/pets/` 的宠物包/导入/浮窗/预置/表缓存/语音弹窗/Codex 转换；`lib/dev/pet_actions_probe_main.dart`。
+- 保留 `pet_pack.dart`、`pet_pack_validator.dart`、`pet_pack_rules.g.dart`、`pet_archive.dart`、`pet_json.dart`、`pet_png.dart`、`pet_name_alias.dart`、`pet_unicode_data.g.dart`（组 4 主题包校验仍用）。
+- **实时活动拆分**：保留 `pet_mood.dart` / `pet_state.dart` / `pet_signals.dart` 作为状态引擎（暂名 `pet_*`），去掉 `pet_prefs`/`petPackProvider`/`petSheets`/浮窗依赖；`live_activity_state.dart` 不再送 `packId`/宠物图，`live_art.dart` 删除；`lib/ui/chat/live_focus_reporter.dart` 替代原来的宠物层上报聊天焦点。设置里的实时活动开关与原生协议不变。
+- 删聊天/输入条/dock/活动条/空态的 `PetPerch`/`PetStage`/`PetBubble`/`PetAvoid`/`PetCover`/`petHeadroom`；设置页 `SettingsPageId.pets`、宠物 spots/入口；访问引导的 `AccessFeature.pet`/`AccessItem.overlay`/桌宠风险提示；星标提示改用 `ChatState.running`/`approvals`/`questions`；通知去掉宠物气泡投递（`AlertDelivery.pet`/`answerFromPet`/`petOnScreen`），保留状态引擎的 alert 事件。
+- 快捷方式去掉 `ScreenshotEntry`/`screenshot` 类型（截图来自桌面浮窗，随宠物删）；native/网页入口同步删。
+
+**Android**
+
+- 删 `pet/` 下 18 个原生文件（保留 `EdgeSnap.kt`，已移到 `phone/a11y/EdgeSnap.kt`，手机操控共用）；删 `pet/` 16 个单测、`shortcuts/ScreenshotFiles.kt`、`ScreenshotEntry.kt` 与截图测试。
+- 清 `AndroidManifest` 的 `SYSTEM_ALERT_WINDOW`、`PetOverlayService`；`DshFlutterEngine` 的 `PetOverlayPlugin`；`ChatNotifier` 的 `ResultSilence`；`LiveActivity` 的 `PetOverlay.portrait`（现在只显示手机操控的目标 App 图标，无宠物图）；`PhoneA11yService.hideControlOverlayForPetScreenshot`。
+- 删 `res/drawable/ic_pet_*`、`values*/i18n_strings.xml` 的 pet 段；`ManagedSkillInstaller` 白名单去掉 `pet-theme`。
+
+**文案 / 资源 / 指南 / 法务**
+
+- 删 `lib/l10n/parts/pet_actions_*`；清 `botsPet*`/`searchKwPet*`/`harmonyKwPets`/`riskPetOverlay*`/`accessFeaturePet*`/`iosPetPip*`/`viewTipPet*`；`liveIosSubtitle`、`performanceChoiceHint` 去掉宠物措辞。`l10n_merge.py` 重建。
+- 删 `assets/pets/` 2.7M、`assets/skills/pet-theme/`，`pubspec.yaml` 对应 4 条；`tool/` 的宠物打包/转换/探针工具；`06-pets` 四份指南与相关链接/段落，`guide_sync.py` 重建 32 文件。
+- `THIRD_PARTY_NOTICES.md` 去掉 `ic_pet_*` 与 Codex Pet 转换说明（Unicode 表仍用于包名校验）。
+
+**保留 / 延后**
+
+- `lib/pets` 只剩状态引擎 + 组 4 共享的包校验层；不是宠物 UI。实时活动仍是宠物状态名驱动，但不再有宠物图；后续可把 `pet_*` 引擎改名为 `live_*`。
+- iOS/ohos 的 PiP/宠物小组件原生暂留（Dart 入口/PiP 设置已删）；整平台删除按用户决定另开一刀，不影响本刀 Android 包。
+- `iosSpeechCallEndNoRecognizerSignedIn` 等语音通话死文案仍待 l10n 清理（不影响本刀）。
+- 本机 `flutter analyze` 0 error，剩 6 条既有 unused import 警告；Android `compileX64DebugKotlin`、`processX64DebugMainManifest`、`processX64DebugResources` 通过。本机测试仍受 Noto CJK Light/Bold 缺失限制，未复跑全量。

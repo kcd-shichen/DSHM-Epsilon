@@ -34,7 +34,7 @@ Shows your DeepSeek account or API key and balance; tap it to open your account.
 
 ## Appearance
 
-**Theme**, **Chat text size** and **Collapse steps when done**: see [Appearance](09-appearance.md). **Pets**: see [Pets](06-pets.md).
+**Theme**, **Chat text size** and **Collapse steps when done**: see [Appearance](09-appearance.md).
 
 ## General
 
