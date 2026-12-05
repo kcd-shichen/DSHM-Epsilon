@@ -148,3 +148,68 @@
 
 - `exportZip`（三个 library 的导出）：工坊没有以后没有调用方，但伙伴/宠物那两刀会把宿主一起删，暂不单独清。
 - 本地主题导入/导出、Theme Studio、本地宠物包导入、伙伴从文件导入。
+
+### 4.3 伙伴逐文件清单（2026-12-05 盘点）
+
+**范围与保留**
+
+- 删：伙伴小屋、陪伴/完整模式、桌面浮窗里的她、她的通知/实时活动/提醒/小组件/数字助理、语音通话、伙伴包导入导出、伙伴记忆/适配/主动性/提醒。
+- 留：聊天里的**朗读**（DeepSeek TTS 与系统 TTS 引擎）、语音输入/识别、像素宠物与它的悬浮窗（组 3 再删）、主题/宠物包导入导出。
+- `assets/whale`（聊天鲸尾、星标）与 `assets/pets/whale-girl`（星标）**不是**伙伴专用，保留。
+- 旧伙伴会话不删数据：去掉会话过滤后会作为普通会话出现在列表里。旧 `app_mode.startup=companion` 回退到工作。
+- iOS / HarmonyOS 的伙伴小组件不在本刀删除范围内（0 命中门槛只覆盖 `app/lib`、`app/android/app/src/main`、`app/assets`）；但 TTS 通道改名后要同步改两边的通道名，否则朗读在两端失效。
+
+**Dart**
+
+| 面 | 数量 | 位置 |
+|---|---|---|
+| 伙伴逻辑 | 62 文件 23,594 行 | `app/lib/companion/` |
+| 伙伴页面 | 16 文件 12,141 行 | `app/lib/ui/companion/`；其中 `companion_voice_page.dart`（617 行）的 `shared: true` 分支是**朗读设置**，要移到 `ui/speech/` |
+| 状态 | 1 文件 67 行 | `app/lib/state/companion_agent_state.dart` |
+| 语音通话 UI | 5 文件 2,694 行 | `app/lib/ui/speech/voice_call_page.dart`、`ui/speech/call/`（`speech_ui.dart` 保留：聊天朗读在用） |
+| 测试 | 74 文件 42,225 行 | `app/test/companion/` |
+| 测试（目录外） | 25 文件提及、7 文件导入 | 见下 |
+
+目录外需要改/删的测试：`test/chat/companion_initial_budget_test.dart`、`test/notify/companion_signal_alerts_test.dart`、`test/ui_config/companion_adapt_skill_test.dart`、`test/speech/voice_call*`（2）、`test/support/companion_*`（5）、`test/pets/overlay/*`（companion renderer 用例）、`test/modes/mode_switch_test.dart`、`test/system_entry/launcher_entries_test.dart`、`test/usage/usage_v4_ledger_test.dart`、`test/arch/import_direction_test.dart`、`test/fixtures/companion_initiative_c212.json`。其余为 l10n/注释提及。
+
+**Dart 接线（目录外，全部要清）**
+
+`app.dart`（4 个 provider）、`state/sessions_state.dart`（会话过滤）、`state/notify_state.dart`（她的信号/连接）、`state/phone_turn_end.dart`（回小屋）、`state/new_chat_modes.dart`（隐藏预设）、`state/app_mode_state.dart` + `ui/modes/mode_switch.dart` + `ui/settings/interface_page.dart`（模式系统只剩「工作」，整个删）、`ui/shell/system_entry_host.dart`、`ui/shell/sessions_drawer.dart`（固定行）、`ui/remote/host_switcher.dart`、`ui/web/web_home.dart`、`ui/chat/chat_list.dart`（她的会话标记）、`ui/chat/chat_rows.dart`（只改注释）、`ui/chat/empty_state.dart`、`ui/settings/index/settings_pages.dart`、`ui/settings/voice_settings_page.dart`（去通话/她的背景）、`ui/theme/app_icons.dart`、`links/launcher_entries.dart`（3 个 entry + forCompanion）、`links/page_links.dart`、`notify/chat_alerts.dart`（32 处信号投递）、`notify/live_art.dart`（只改注释）、`phone/phone_channel.dart`（setCompanionSessions）、`pets/pet_prefs.dart`、`pets/pet_signals.dart`、`pets/pet_overlay_bridge.dart`、`pets/overlay_channel.dart`、`ui/pets/overlay_settings_tile.dart`、`ui_config/ui_skill.dart`、`usage/*`（持久化键保留）。
+
+**原生 Android**
+
+| 面 | 数量 | 位置 |
+|---|---|---|
+| 伙伴逻辑 | 26 文件 3,532 行 | `android/.../dsh_app/companion/` |
+| 伙伴浮窗 | 2 文件 382 行 | `pet/CompanionFloatPolicy.kt`、`pet/CompanionFloatView.kt` |
+| 手机桥 | 4 文件 1,169 行 | `phone/CompanionEngineSessions.kt`、`CompanionPhoneBridge.kt`、`CompanionScreenBridge.kt`、`CompanionScreenProjectionActivity/Service.kt` |
+| 无障碍 | 2 文件 211 行 | `phone/a11y/CompanionScreenChange.kt`、`CompanionScreenSampler.kt` |
+| 悬浮窗宿主 | 2,463 行、158 处 | `pet/PetOverlay.kt` 去掉她的渲染，**保留像素宠物** |
+| 手机操控 | 25 处 | `phone/PhoneControl.kt` 去掉 companion 会话/调用准入；保留普通手机操控 |
+| 清单/插件 | 各 6–27 处 | `AndroidManifest.xml`、`MainActivity.kt`、`DshFlutterEngine.kt`、`PhonePlugin.kt`、`PhoneA11yService.kt`、`shortcuts/*`、`VoiceDiagnostics.kt`、`ManagedSkillInstaller.kt` |
+| 资源 | 12 文件 | `res/layout/companion_widget.xml`、`res/drawable*/companion_widget*`、`res/values*/companion_*`、`res/xml/companion_*`、`i18n_strings.xml` 条目 |
+
+**资源 / 文案 / 指南**
+
+- `app/assets/companion/` 7 文件 148K、`app/assets/skills/companion-adapt/` 3 文件 20K；`pubspec.yaml` 两条资源。
+- `lib/l10n/parts/companion_zh.arb` 821 键、`companion_en.arb` 827 键；朗读设置还在用的键迁到 `speech_*.arb`（键名改成 `speechVoice*`）。
+- 指南 18 份提及：`README`/`SKILL`、`01-chat`（语音通话段）、`06-pets`（伙伴小屋整节 + 悬浮窗里的她）、`10-settings`（模式/语音段）、`11-faq`、Harmony 对应页。
+- `docs/design/companion*.md` 8 份设计文档暂留作历史（不在 0 命中门槛内）。
+- 工具：`tool/companion/`、`tool/companion_agent_a3.dart`、`tool/companion_memory_replay_test.dart`、`tool/bundle_tests.py` 的清单。
+
+**先抽公共层：语音**
+
+`lib/companion/companion_voice.dart`（629 行）与 `companion_voice_source.dart`（788 行）不是伙伴专用的：聊天**朗读**与语音输入都在用。做法：
+
+1. 移到 `lib/speech/`，符号 `CompanionVoice*` → `SpeechVoice*`、`CompanionSpeaker` → `SpeechSpeaker`；`companionSpeakerProvider` 删除，`speechSpeakerProvider` 保留。
+2. 原生通道 `dsh/companion_voice` → `dsh/speech_voice`，Android `CompanionVoicePlugin` 移到 `voice/SpeechVoicePlugin.kt`；iOS/ohos 只改通道字符串，文件名/类名留在原地（不在本刀门槛内）。
+3. `companion_voice_page.dart` 的 `shared: true` 分支移到 `ui/speech/voice_reading_page.dart`（`SpeechVoicePage`）；非 shared 分支随伙伴页删除。
+4. 持久化键不变（`speech_voice_v1` 等），旧朗读设置照常读。
+
+**顺序**
+
+1. C1 抽语音公共层（单独可编译、单测过）。
+2. C2 删 Dart 伙伴目录与接线，`flutter analyze` 到 0 error。
+3. C3 删 Android 伙伴原生，保留像素宠物；Gradle 编译。
+4. C4 删文案/资源/指南/工具，`l10n_merge.py`、`guide_sync.py` 检查。
+5. 全量测试、CI 出包、真机验收（清单见新交接）。
