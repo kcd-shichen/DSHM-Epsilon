@@ -1,5 +1,5 @@
 // What an imported pack archive may hold, and the shape of the pictures a
-// page accepts for a cover. Shared by the theme, pet and companion libraries;
+// page accepts for a cover. Shared by the theme and pet libraries;
 // nothing here touches the network, preferences or a widget tree.
 
 /// An archive file as handed to the installer.

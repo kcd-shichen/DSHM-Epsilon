@@ -1,27 +1,23 @@
-// Her voice. Off until the person turns it on (Pro C205/C309: first silent).
-// The source is theirs to pick (companion_voice_source.dart): the phone's own
+// The app's voice: the phone's own text-to-speech, DeepSeek's, or a fetched
+// external one, played sentence by sentence.
+// The source is theirs to pick (speech_voice_source.dart): the phone's own
 // text-to-speech, or an external speech API whose audio the app fetches
 // sentence by sentence and plays in order. Both play through the native side
-// (android CompanionVoicePlugin.kt, channel `dsh/speech_voice`); the app
+// (android SpeechVoicePlugin.kt, channel `dsh/speech_voice`); the app
 // keeps no audio once a sentence has played.
 
 import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
-import 'dart:math';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
-import '../phone/phone_channel.dart';
 import 'deepseek_speech.dart';
 import 'speech_audio.dart';
 import 'speech_out.dart';
-import '../state/android_features.dart';
-import '../companion/companion_agent_phone_tools.dart' show companionPhoneWindow;
 import 'speech_voice_source.dart';
 
 enum SpeechVoiceEventType {
@@ -59,7 +55,7 @@ class SpeechVoice {
   final MethodChannel _channel;
   final _events = StreamController<SpeechVoiceEvent>.broadcast();
 
-  /// Her pitch and pace in the phone's own voice: a little higher than its default.
+  /// Pitch and pace in the phone's own voice: a little higher than its default.
   static const pitch = 1.12;
   static const rate = 1.0;
 
@@ -133,21 +129,6 @@ final speechVoiceEngineProvider = Provider<SpeechVoice>((ref) {
 final speechVoiceClientProvider = Provider<http.Client Function()>((ref) => http.Client.new);
 final speechVoiceFolderProvider = Provider<Future<Directory> Function()>((ref) => getTemporaryDirectory);
 
-/// Where the recording to clone her voice from is kept (it outlives the cache).
-final speechVoiceSampleFolderProvider = Provider<Future<Directory> Function()>(
-  (ref) =>
-      () async => Directory('${(await getApplicationSupportDirectory()).path}/companion'),
-);
-
-/// Picks a recording: its bytes and, when the system says, its size. Null when cancelled.
-final speechVoicePickerProvider = Provider<Future<(Stream<List<int>>, int?)?> Function()>(
-  (ref) => () async {
-    final picked = await FilePicker.pickFile(type: FileType.audio);
-    if (picked == null) return null;
-    return (picked.readAsByteStream(), picked.lengthSync());
-  },
-);
-
 class _Line {
   _Line(this.id, this.text, this.generation, this.audio);
 
@@ -157,7 +138,7 @@ class _Line {
   final Future<SpeechVoiceAudio?> audio;
 }
 
-/// Her lines, in whichever voice is chosen, in order. External sentences are
+/// Lines, in whichever voice is chosen, in order. External sentences are
 /// fetched as soon as they are queued, so the next is ready while one plays; a
 /// sentence that can't be fetched or played is read in the phone's own voice
 /// when it has one. Events carry the loudness of fetched WAV audio for her mouth.
@@ -184,7 +165,7 @@ class SpeechSpeaker {
   // native payload remains unchanged; this optional route is only wired on OH.
   final bool Function()? _ohosCall;
   final Object? Function()? _ohosOutput;
-  // OH's ordinary companion uses system TTS; fetched files have no player.
+  // OH's ordinary playback uses system TTS; fetched files have no player.
   final bool _ohos;
   late final StreamSubscription<SpeechVoiceEvent> _native;
   final _events = StreamController<SpeechVoiceEvent>.broadcast();
@@ -193,10 +174,10 @@ class SpeechSpeaker {
   bool _phoneReady = false;
   Future<void> _phoneLines = Future.value();
   int _generation = 0;
-  // The room and shared voice settings use the same native player and cache.
+  // Voice settings share the native player and cache.
   static int _previews = 0;
   // Private native receipts distinguish the parts of a single failed external line.
-  static const _fallbackPrefix = 'companion-fallback-';
+  static const _fallbackPrefix = 'speech-fallback-';
   static int _fallbackSerial = 0;
   void Function(SpeechVoiceEvent)? _fallbackReceipt;
   bool _pumping = false;
@@ -331,7 +312,7 @@ class SpeechSpeaker {
   }
 
   Future<File> _write(String id, SpeechVoiceAudio audio) async {
-    final file = File('${(await _folder()).path}/companion-voice-$id.${audio.ext}');
+    final file = File('${(await _folder()).path}/speech-voice-$id.${audio.ext}');
     await file.writeAsBytes(audio.bytes, flush: true);
     return file;
   }
@@ -497,20 +478,6 @@ class SpeechSpeaker {
   }
 }
 
-final companionSpeakerProvider = Provider<SpeechSpeaker>((ref) {
-  final speaker = SpeechSpeaker(
-    ref.watch(speechVoiceEngineProvider),
-    ref.watch(speechVoiceClientProvider),
-    ref.watch(speechVoiceFolderProvider),
-    ref.watch(deepSeekSpeechProvider),
-    null,
-    null,
-    ref.watch(operatingSystemProvider) == 'ohos',
-  );
-  ref.onDispose(speaker.dispose);
-  return speaker;
-});
-
 /// The same kind of speaker for 朗读 and 语音通话 when their voice isn't
 /// DeepSeek's (that one streams: speech_out.dart). Its own queue: reading a
 /// reply aloud never cuts into her lines' bookkeeping.
@@ -574,56 +541,4 @@ Iterable<String> systemSpeechParts(String text, {int limit = _systemSpeechLimit}
   final end = RegExp(r'[。！？!?…~～\n]').allMatches(rest).lastOrNull?.end;
   if (end == null) return ('', from);
   return (rest.substring(0, end).trim(), from + end);
-}
-
-/// One reply's words while she works on the phone, line by line as she goes:
-/// the [line] since her last step for her bubble, and what to [say] now. Whole
-/// sentences as they come; the rest once she starts a step (what she said
-/// before it is done) or the reply is in.
-class CompanionPhoneLines {
-  int _steps = 0;
-  int _said = 0;
-  int _lineFrom = 0;
-  String _words = '';
-
-  ({String line, String say}) read(String words, {required int steps, required bool running}) {
-    final stepped = steps > _steps;
-    _steps = steps;
-    // What was read holds up to the first change. A retry can take words
-    // back, and what was said stays said; the Host's saved reply can rewrite
-    // them ("东。" saved as "西。"), and that is read again from the change.
-    final read = min(max(_said, _lineFrom), min(words.length, _words.length));
-    var same = 0;
-    while (same < read && words.codeUnitAt(same) == _words.codeUnitAt(same)) {
-      same++;
-    }
-    // Never between an emoji's two halves: "😀" rewritten as "😁" shares the first.
-    if (same > 0 && words.codeUnitAt(same - 1) & 0xFC00 == 0xD800) same--;
-    _words = words;
-    final (say, said) = speechSpeakable(words, min(_said, same), final_: !running || stepped);
-    _said = said;
-    final line = words.substring(min(_lineFrom, same)).trim();
-    if (stepped) _lineFrom = words.length;
-    return (line: line, say: say);
-  }
-}
-
-/// Each time the person stops her phone work from outside her room (the
-/// island, the pill, the notification): a task of hers seen running, now
-/// stopped by them. Her voice stops with it.
-Stream<void> companionPhoneUserStops(Stream<PhoneStatus> statuses) {
-  final running = <String>{};
-  return statuses.expand((status) {
-    var stopped = false;
-    for (final task in status.tasks) {
-      final id = task.sessionId;
-      if (id == null || companionPhoneWindow(id) == null) continue;
-      if (!task.stopped) {
-        running.add(id);
-      } else if (running.remove(id) && task.stopSource == 'USER') {
-        stopped = true;
-      }
-    }
-    return [if (stopped) null];
-  });
 }

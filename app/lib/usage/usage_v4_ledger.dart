@@ -7,6 +7,7 @@ String usageV4Day(DateTime at) => usageDay(at.toUtc().add(const Duration(hours: 
 
 int? _token(Object? v) => v is int && v >= 0 && v <= 9007199254740991 ? v : null;
 
+// `tavern` and `companion` stay as stored keys for old ledgers.
 enum UsageTokenSource { chatLog, tavern, companion, engine }
 
 enum UsageOperation {

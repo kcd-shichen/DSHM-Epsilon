@@ -5,7 +5,7 @@
 //
 // DeepSeek's voice streams PCM into one native stream (speech_audio.dart), so
 // pieces join without gaps. Any other voice goes sentence by sentence through
-// the same speaker as her voice in 伙伴小屋 (companion_voice.dart).
+// the same speaker as the app voice in speech_voice.dart.
 
 import 'dart:async';
 import 'dart:collection';

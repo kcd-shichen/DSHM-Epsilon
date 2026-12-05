@@ -25,12 +25,12 @@ enum UsageCount {
   /// Generation requests sent.
   gen,
 
-  /// v3: messages the person sent in the tavern (typed, a quick reply, or
+  /// v3 (legacy key): messages sent in the tavern (typed, a quick reply, or
   /// calling on a character in a group). Regenerating, continuing and
   /// 帮我写 are not messages.
   tavern,
 
-  /// v3: times the companion room was opened.
+  /// v3 (legacy key): times the companion room was opened.
   room,
 
   /// v3: voice calls that got through (the microphone was on).

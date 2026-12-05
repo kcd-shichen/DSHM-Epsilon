@@ -33,7 +33,7 @@ Future<File> packExportTarget(File destination) async {
 
 Future<void> _exportTail = Future<void>.value();
 
-/// Pet, theme and companion export call this on the owning App isolate,
+/// Pet and theme export call this on the owning App isolate,
 /// before compute starts. One queue covers every kind and destination,
 /// including different spellings that the filesystem treats as the same
 /// target. Distinct targets also wait; this is not a cross-isolate or

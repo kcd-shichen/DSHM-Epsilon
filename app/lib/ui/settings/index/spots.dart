@@ -928,20 +928,6 @@ abstract final class Spots {
     androidOnly: true,
     iosToo: true,
   );
-  static final petOverlayShows = SettingSpot(
-    'pet-overlay-shows',
-    page: SettingsPageId.pets,
-    title: (l) => l.botsPetOverlayShows,
-    keywords: (l) => l.searchKwPetOverlayShows,
-    androidOnly: true,
-  );
-  static final petOverlayFraming = SettingSpot(
-    'pet-overlay-framing',
-    page: SettingsPageId.pets,
-    title: (l) => l.botsPetOverlayFraming,
-    keywords: (l) => l.searchKwPetOverlayFraming,
-    androidOnly: true,
-  );
   static final petMake = SettingSpot(
     'pet-make',
     page: SettingsPageId.pets,
@@ -1337,8 +1323,6 @@ final _rows = <SettingSpot>[
   Spots.petQuiet,
   Spots.petOutsideApp,
   Spots.petDisplayWhen,
-  Spots.petOverlayShows,
-  Spots.petOverlayFraming,
   Spots.petMake,
   Spots.uiMode,
   Spots.hardwareEnterSends,

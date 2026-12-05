@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:dsh_app/speech/call/voice_call.dart';
 import 'package:dsh_app/speech/deepseek_speech.dart';
 import 'package:dsh_app/speech/speech_audio.dart';
 import 'package:dsh_app/speech/speech_out.dart';
@@ -10,9 +9,7 @@ import 'package:flutter/services.dart';
 /// The native side, played by the test: records what was asked, plays back
 /// the events the test emits.
 class FakeAudio extends SpeechAudio {
-  FakeAudio({this.start = CallStart.ok}) : super(const MethodChannel('test/speech'));
-
-  CallStart start;
+  FakeAudio() : super(const MethodChannel('test/speech'));
   final calls = <String>[];
   final written = <String, List<int>>{};
   final _events = StreamController<SpeechAudioEvent>.broadcast(sync: true);
@@ -47,30 +44,6 @@ class FakeAudio extends SpeechAudio {
   @override
   Future<void> duck(String id, bool on) async => calls.add('duck:$id:$on');
 
-  @override
-  Future<CallStart> startCall({required bool bargeIn, CallPause pause = CallPause.normal}) async {
-    calls.add('callStart:bargeIn=$bargeIn');
-    calls.add('callStart:pause=${pause.name}');
-    return start;
-  }
-
-  @override
-  Future<void> callPause(CallPause pause) async => calls.add('callPause:${pause.name}');
-
-  @override
-  Future<void> stopCall() async => calls.add('callStop');
-
-  @override
-  Future<void> mute(bool on) async => calls.add('mute:$on');
-
-  @override
-  Future<bool> speaker(bool on) async {
-    calls.add('speaker:$on');
-    return on;
-  }
-
-  @override
-  Future<void> playing(bool on) async => calls.add('playing:$on');
 }
 
 /// DeepSeek, answering with the bytes of each text's UTF-8 (so order shows).
@@ -163,32 +136,7 @@ class FakeOut implements SpeechOut {
   bool get ended => stopped;
 }
 
-class FakeConversation implements CallConversation {
-  final sent = <String>[];
-  int interrupts = 0;
-  bool accept = true;
-  final _replies = StreamController<CallReply>.broadcast(sync: true);
 
-  void reply(String text, {bool done = false}) => _replies.add(CallReply(text, done: done));
-
-  @override
-  Future<bool> send(String text) async {
-    sent.add(text);
-    return accept;
-  }
-
-  @override
-  Stream<CallReply> get replies => _replies.stream;
-
-  @override
-  Future<void> interrupt() async => interrupts++;
-
-  @override
-  bool get waiting => false;
-
-  @override
-  void dispose() {}
-}
 
 class FakeCloud implements VoiceCloud {
   FakeCloud([this.text = '今天天气怎么样']);

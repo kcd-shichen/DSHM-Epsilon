@@ -62,7 +62,6 @@ class ChatHeader extends ConsumerStatefulWidget {
     this.onOpenDrawer,
     this.onTitleTap,
     this.onNewChat,
-    this.onCall,
     this.scrolledUnder,
   });
 
@@ -82,9 +81,6 @@ class ChatHeader extends ConsumerStatefulWidget {
   final VoidCallback? onOpenDrawer;
   final VoidCallback? onTitleTap;
   final VoidCallback? onNewChat;
-
-  /// 「语音通话」 with this conversation; the key sits before 新对话's.
-  final VoidCallback? onCall;
 
   /// Whether content has scrolled under the bar, 0..1. Drives the top fade:
   /// at rest the page is one clean surface, the fade only appears once there is
@@ -292,32 +288,11 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
                       null => null,
                     },
                   ),
-                  // 语音通话, then 新对话: it mirrors the menu key and is gone on
-                  // the new-chat screen. On a wide window the key that unfolds
-                  // 对话详情 follows them.
+                  // 新对话, gone on the new-chat screen. On a wide window the
+                  // key that unfolds 对话详情 follows it.
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (widget.onCall case final onCall?)
-                        Padding(
-                          padding: const EdgeInsets.only(left: HeaderTrailingSlot.gap),
-                          child: SizedBox.square(
-                            key: const ValueKey('chat-call'),
-                            dimension: 44,
-                            child: GlassSurface(
-                              tier: GlassTier.chrome,
-                              style: headerButtonStyle,
-                              circle: true,
-                              grouped: true,
-                              blur: devNoHeaderBlur.value ? false : null,
-                              onTap: onCall,
-                              child: Tooltip(
-                                message: l10n.speechCallTile,
-                                child: Center(child: Icon(AppIcons.call, size: 21, color: colors.onSurface)),
-                              ),
-                            ),
-                          ),
-                        ),
                       SmoothSize(
                         duration: AppMotion.of(context, AppMotion.quick),
                         child: widget.onNewChat == null

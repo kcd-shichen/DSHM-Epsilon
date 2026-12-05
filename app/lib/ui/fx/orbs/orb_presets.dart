@@ -58,7 +58,7 @@ enum OrbSize {
   final double px;
 }
 
-/// The engine's geometry builders, one per look (`ModeKey`).
+/// The engine's geometry builders, one per look.
 enum OrbMode { orbits, globe, rubik, wave, web, braid, ribbon, ring, morph }
 
 /// A (state, size) pair resolved to its mode, baked speed and scaled options.

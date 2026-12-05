@@ -215,8 +215,7 @@ List<ChatRow> deriveRows({
   bool compactTools = false,
 }) {
   debugDeriveRowsCount++;
-  // Her conversation (伙伴小屋): what she used is folded away, one call or many,
-  // and so is every ended turn's process, however it ended.
+  // 工具调用和已结束回合的过程都折叠起来，无论这一轮是怎么结束的。
   final groupAt = compactTools ? 1 : toolGroupThreshold;
   final rows = <ChatRow>[];
   final attached = <String>{};

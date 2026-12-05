@@ -2,7 +2,7 @@
 // compatible speech API (OpenAI, SiliconFlow, and most self-hosted GPT-SoVITS /
 // CosyVoice / Fish-Speech / edge-tts servers), or any HTTP API the person
 // describes. Settings, fetching one sentence's audio, and the audio's loudness
-// for her mouth. Playback and the queue are companion_voice.dart's.
+// Playback and the queue are speech_voice.dart's.
 
 import 'dart:async';
 import 'dart:convert';
@@ -26,7 +26,7 @@ enum SpeechVoiceSource { deepseek, system, preset, openai, custom }
 const speechVoiceStyleDefault = '用自然、温柔、带一点俏皮的少女语气说，像在陪朋友聊天。';
 
 /// A voice a preset offers: its id at the service, and what kind it is.
-typedef CompanionPresetVoice = ({String id, String? kind});
+typedef SpeechPresetVoice = ({String id, String? kind});
 
 /// A service the person only needs a key for. [build] turns the key, voice and
 /// style into an ordinary OpenAI-compatible or custom request; nothing of it is
@@ -48,7 +48,7 @@ class SpeechVoicePreset {
 
   /// Where to get a key.
   final String site;
-  final List<CompanionPresetVoice> voices;
+  final List<SpeechPresetVoice> voices;
 
   /// Whether the service takes a speaking style.
   final bool styled;
@@ -183,15 +183,12 @@ SpeechVoicePreset speechVoicePreset(String id) =>
 class SpeechVoiceSettings {
   const SpeechVoiceSettings({
     this.on = false,
-    this.follow = false,
     this.source = SpeechVoiceSource.system,
     this.deepseekVoice = 'stella',
     this.preset = 'mimo',
     this.presetKeys = const {},
     this.presetVoices = const {},
     this.presetStyle = '',
-    this.cloneOn = false,
-    this.cloneSample = '',
     this.openaiBase = 'https://api.openai.com/v1',
     this.openaiKey = '',
     this.openaiModel = 'gpt-4o-mini-tts',
@@ -206,9 +203,6 @@ class SpeechVoiceSettings {
 
   final bool on;
 
-  /// Her voice is whatever 设置 › 语音 › 朗读 uses (speech_settings.dart);
-  /// the rest of these settings wait for when she has her own again.
-  final bool follow;
   final SpeechVoiceSource source;
 
   /// [deepSeekVoices]: stella (海星) or tide (暗潮).
@@ -221,14 +215,7 @@ class SpeechVoiceSettings {
   final Map<String, String> presetVoices;
   final String presetStyle;
 
-  /// Speak in a voice cloned from [cloneSample] (a file this app keeps), for
-  /// presets that can.
-  final bool cloneOn;
-  final String cloneSample;
-
   /// Whether the current preset speaks in the cloned voice.
-  bool get cloning => source == SpeechVoiceSource.preset && presetInfo.clones && cloneOn;
-
   final String openaiBase;
   final String openaiKey;
   final String openaiModel;
@@ -266,22 +253,19 @@ class SpeechVoiceSettings {
     // Who pays is only known when asking (deepseek_speech.dart).
     SpeechVoiceSource.deepseek || SpeechVoiceSource.system => true,
     SpeechVoiceSource.preset =>
-      presetKey.trim().isNotEmpty && (cloning ? cloneSample.isNotEmpty : presetVoice.trim().isNotEmpty),
+      presetKey.trim().isNotEmpty && presetVoice.trim().isNotEmpty,
     SpeechVoiceSource.openai => openaiBase.trim().isNotEmpty && openaiVoice.trim().isNotEmpty,
     SpeechVoiceSource.custom => customUrl.trim().isNotEmpty,
   };
 
   SpeechVoiceSettings copyWith({
     bool? on,
-    bool? follow,
     SpeechVoiceSource? source,
     String? deepseekVoice,
     String? preset,
     Map<String, String>? presetKeys,
     Map<String, String>? presetVoices,
     String? presetStyle,
-    bool? cloneOn,
-    String? cloneSample,
     String? openaiBase,
     String? openaiKey,
     String? openaiModel,
@@ -294,15 +278,12 @@ class SpeechVoiceSettings {
     String? customField,
   }) => SpeechVoiceSettings(
     on: on ?? this.on,
-    follow: follow ?? this.follow,
     source: source ?? this.source,
     deepseekVoice: deepseekVoice ?? this.deepseekVoice,
     preset: preset ?? this.preset,
     presetKeys: presetKeys ?? this.presetKeys,
     presetVoices: presetVoices ?? this.presetVoices,
     presetStyle: presetStyle ?? this.presetStyle,
-    cloneOn: cloneOn ?? this.cloneOn,
-    cloneSample: cloneSample ?? this.cloneSample,
     openaiBase: openaiBase ?? this.openaiBase,
     openaiKey: openaiKey ?? this.openaiKey,
     openaiModel: openaiModel ?? this.openaiModel,
@@ -317,14 +298,11 @@ class SpeechVoiceSettings {
 
   /// The part kept in plain preferences: no keys, no headers.
   Map<String, Object?> plain() => {
-    'follow': follow,
     'source': source.name,
     'deepseekVoice': deepseekVoice,
     'preset': preset,
     'presetVoices': presetVoices,
     'presetStyle': presetStyle,
-    'cloneOn': cloneOn,
-    'cloneSample': cloneSample,
     'openaiBase': openaiBase,
     'openaiModel': openaiModel,
     'openaiVoice': openaiVoice,
@@ -334,8 +312,7 @@ class SpeechVoiceSettings {
     'customField': customField,
   };
 
-  /// Settings as kept; [defaults] for what was never saved. Settings saved
-  /// before [follow] existed keep their own voice.
+  /// Settings as kept; [defaults] for what was never saved.
   static SpeechVoiceSettings fromPlain(
     Object? json, {
     bool on = false,
@@ -348,7 +325,6 @@ class SpeechVoiceSettings {
     final d = defaults;
     return SpeechVoiceSettings(
       on: on,
-      follow: map['follow'] == true,
       source: SpeechVoiceSource.values.asNameMap()[map['source']] ?? d.source,
       deepseekVoice: deepSeekVoices.contains(map['deepseekVoice']) ? map['deepseekVoice'] as String : d.deepseekVoice,
       preset: text('preset', d.preset),
@@ -358,8 +334,6 @@ class SpeechVoiceSettings {
             if (key is String && value is String) key: value,
       },
       presetStyle: text('presetStyle', d.presetStyle),
-      cloneOn: map['cloneOn'] == true,
-      cloneSample: text('cloneSample', d.cloneSample),
       openaiBase: text('openaiBase', d.openaiBase),
       openaiModel: text('openaiModel', d.openaiModel),
       openaiVoice: text('openaiVoice', d.openaiVoice),
@@ -388,14 +362,6 @@ class VoiceSettingsKeys {
   final String headers;
   final String presetKeys;
 }
-
-const companionVoiceKeys = VoiceSettingsKeys(
-  on: 'companion_voice_enabled',
-  plain: 'companion_voice_v1',
-  openaiKey: 'companion_voice_openai_key',
-  headers: 'companion_voice_custom_headers',
-  presetKeys: 'companion_voice_preset_keys',
-);
 
 /// One set of voice settings; null until read (then nothing speaks).
 abstract class VoiceOutputSettingsController extends Notifier<SpeechVoiceSettings?> {
@@ -474,19 +440,6 @@ abstract class VoiceOutputSettingsController extends Notifier<SpeechVoiceSetting
   }
 }
 
-/// Her voice: off, and the same as 朗读's, until the person says otherwise.
-class CompanionVoiceSettingsController extends VoiceOutputSettingsController {
-  @override
-  VoiceSettingsKeys get keys => companionVoiceKeys;
-
-  @override
-  SpeechVoiceSettings get defaults => const SpeechVoiceSettings(follow: true);
-}
-
-final companionVoiceSettingsProvider = NotifierProvider<CompanionVoiceSettingsController, SpeechVoiceSettings?>(
-  CompanionVoiceSettingsController.new,
-);
-
 // ── Fetching ───────────────────────────────────────────────────────────────
 
 class SpeechVoiceError implements Exception {
@@ -510,7 +463,7 @@ class SpeechVoiceAudio {
 }
 
 /// The format [bytes] are in, by their first bytes.
-String companionAudioKind(Uint8List bytes) {
+String speechAudioKind(Uint8List bytes) {
   bool at(int i, List<int> magic) =>
       bytes.length >= i + magic.length && Iterable<int>.generate(magic.length).every((k) => bytes[i + k] == magic[k]);
   if (at(0, ascii.encode('RIFF')) && at(8, ascii.encode('WAVE'))) return 'wav';
@@ -530,10 +483,6 @@ Future<SpeechVoiceAudio> fetchSpeechVoice(
   DeepSeekSpeechResolver? deepseek,
 }) async {
   if (settings.source == SpeechVoiceSource.deepseek) return _deepseek(settings, text, deepseek, timeout);
-  if (settings.cloning) {
-    final voice = await companionCloneVoice(settings.cloneSample);
-    settings = settings.copyWith(presetVoices: {...settings.presetVoices, settings.preset: voice});
-  }
   settings = settings.resolved();
   final http.Response response;
   try {
@@ -572,7 +521,7 @@ Future<SpeechVoiceAudio> fetchSpeechVoice(
   var bytes = response.bodyBytes;
   final field = settings.source == SpeechVoiceSource.custom ? settings.customField.trim() : '';
   if (field.isNotEmpty) bytes = await _fromJson(bytes, field, client, timeout);
-  final kind = companionAudioKind(bytes);
+  final kind = speechAudioKind(bytes);
   // A JSON or HTML error page that came back as 200.
   if (kind == 'bin' && bytes.isNotEmpty && (bytes.first == 0x7B || bytes.first == 0x3C)) {
     throw const SpeechVoiceError('not audio');
@@ -658,87 +607,13 @@ Future<Uint8List> _fromJson(Uint8List body, String path, http.Client client, Dur
   }
 }
 
-// ── Cloning ────────────────────────────────────────────────────────────────
-
-/// The largest recording kept for cloning: MiMo takes at most 10 MB of base64.
-const companionCloneMaxBytes = 7 * 1024 * 1024;
-
-String? _cloneKey;
-String? _cloneUri;
-
-/// The recording at [path] as the `data:` URI a cloning request carries. Kept
-/// in memory while the file is unchanged: every sentence sends it.
-Future<String> companionCloneVoice(String path) async {
-  final file = File(path);
-  final FileStat stat;
-  try {
-    stat = await file.stat();
-  } on FileSystemException {
-    throw const SpeechVoiceError('recording missing');
-  }
-  if (stat.type != FileSystemEntityType.file) throw const SpeechVoiceError('recording missing');
-  final key = '$path:${stat.size}:${stat.modified.millisecondsSinceEpoch}';
-  if (key == _cloneKey && _cloneUri != null) return _cloneUri!;
-  final bytes = await file.readAsBytes();
-  final mime = switch (companionAudioKind(bytes)) {
-    'wav' => 'audio/wav',
-    'mp3' => 'audio/mpeg',
-    _ => throw const SpeechVoiceError('recording is not mp3 or wav'),
-  };
-  _cloneKey = key;
-  return _cloneUri = 'data:$mime;base64,${base64.encode(bytes)}';
-}
-
-/// Keeps a picked recording in [folder] as the one to clone from, replacing
-/// the one before. Checks its size as it arrives and its format once it has.
-Future<File> companionKeepRecording(Stream<List<int>> bytes, Directory folder) async {
-  await folder.create(recursive: true);
-  final incoming = File('${folder.path}/voice-sample.part');
-  try {
-    final sink = incoming.openWrite();
-    var size = 0;
-    try {
-      await for (final chunk in bytes) {
-        size += chunk.length;
-        if (size > companionCloneMaxBytes) throw const SpeechVoiceError('too-large');
-        sink.add(chunk);
-      }
-    } finally {
-      await sink.close();
-    }
-    final head = await incoming.openRead(0, 16).fold<List<int>>([], (all, part) => all..addAll(part));
-    final ext = switch (companionAudioKind(Uint8List.fromList(head))) {
-      'wav' => 'wav',
-      'mp3' => 'mp3',
-      _ => throw const SpeechVoiceError('not-audio'),
-    };
-    for (final old in ['wav', 'mp3']) {
-      final previous = File('${folder.path}/voice-sample.$old');
-      if (await previous.exists()) await previous.delete();
-    }
-    return await incoming.rename('${folder.path}/voice-sample.$ext');
-  } finally {
-    // Refused or failed: nothing half-written stays. (Once renamed, it is gone from here.)
-    if (await incoming.exists()) await incoming.delete();
-  }
-}
-
-/// How long a WAV recording lasts; null for other formats.
-Duration? companionRecordingLength(Uint8List head, int size) {
-  if (companionAudioKind(head) != 'wav' || head.length < 32) return null;
-  final data = ByteData.sublistView(head);
-  final byteRate = data.getUint32(28, Endian.little);
-  if (byteRate == 0) return null;
-  return Duration(milliseconds: (size - 44) * 1000 ~/ byteRate);
-}
-
 // ── Loudness ───────────────────────────────────────────────────────────────
 
 /// How open her mouth should be every [frameMs] while a WAV plays (0–1), from
 /// its loudness against its own loudest moment; null for anything that isn't
 /// 16-bit PCM WAV.
 List<double>? speechLoudness(Uint8List wav, {int frameMs = 40}) {
-  if (companionAudioKind(wav) != 'wav') return null;
+  if (speechAudioKind(wav) != 'wav') return null;
   final data = ByteData.sublistView(wav);
   int? channels;
   int? rate;
