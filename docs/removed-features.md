@@ -87,7 +87,7 @@
   - 文案：删 4 个 `workshop_*.arb` 分片（325 键）+ `searchNeedsWorkshop`/`searchKwWorkshop`/`companionSetupWorkshop`；桌面/设置标题改「主题包」、主题创作器改「主题创作器」
   - 指南：`06-pets` 四份（zh/en × 普通/鸿蒙）删「创意工坊」整节，README/SKILL 去索引与关键词；`guide_sync.py` 重建
   - 保留：本地主题导入/导出（「导出主题包 (.zip)」）、主题创作器、本地宠物包导入、伙伴从文件导入
-- [x] 第二刀 C：伙伴小屋/陪伴模式/语音通话（2026-12-06，本机验证过，待 CI 出包真机验收）
+- [x] 第二刀 C：伙伴小屋/陪伴模式/语音通话（2026-12-06；CI run `47544080622` 成功，包 `simplify5-12060049`，待真机验收）
   - Dart：删 `lib/companion`（62 文件 23,594 行）、`lib/ui/companion`（15 文件 11,524 行）、`lib/state/companion_agent_state.dart`、`lib/ui/speech/voice_call_page.dart` + `ui/speech/call/`（5 文件 2,694 行）、`test/companion`（74 文件 42,225 行）与目录外 11 个伙伴测试/support/fixture
   - 接线：`app.dart` 4 个 owner、会话/通知/手机回合/新对话隐藏预设、系统入口/抽屉/主机切换/网页首页、`launcher_entries` 3 个 entry + `forCompanion`、`page_links`、`chat_list` 她的标记、`mode_switch`/`app_mode_state`/界面「启动时进入」、`notify` 她的信号、`pets` 渲染器/悬浮窗、`ui_config` 的 `companion-adapt` 技能
   - 语音公共层（先抽）：`companion_voice{,_source}.dart` → `lib/speech/speech_voice{,_source}.dart`，符号 `CompanionVoice*`/`CompanionSpeaker` → `SpeechVoice*`/`SpeechSpeaker`；`CompanionVoicePage` → `ui/speech/voice_reading_page.dart`（只保留朗读）；原生通道 `dsh/companion_voice` → `dsh/speech_voice`，Android 插件移到 `voice/SpeechVoicePlugin.kt`；iOS/ohos 只改通道字符串。**保留**朗读与语音输入，删语音通话
