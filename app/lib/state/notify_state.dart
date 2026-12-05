@@ -509,6 +509,15 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
   void _attach(HostRef host, HostConnection? connection) {
     final current = _trackers[host];
     if (current != null && identical(current.$1, connection)) return;
+    if (current != null &&
+        connection != null &&
+        identical(current.$1.client, connection.client) &&
+        current.$2.updateConnection(previous: current.$1, next: connection)) {
+      // A name/cwd refresh wraps the same live client. Keep its pending scopes,
+      // phone card and alert history; future metadata uses the new wrapper.
+      _trackers[host] = (connection, current.$2);
+      return;
+    }
     if (current != null) {
       _cancelPhonePrompt(host: host);
       _trackers.remove(host);
@@ -526,6 +535,7 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
     tracker = HostAlertTracker(
       host: host,
       source: ref.read(alertSourceFactoryProvider)(connection),
+      connection: connection,
       onAlert: (alert) {
         if (attached()) _onAlert(alert);
       },

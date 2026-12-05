@@ -176,8 +176,8 @@ class _SpeechVoicePageState extends ConsumerState<SpeechVoicePage> {
   String _why(String reason) {
     final l10n = context.l10n;
     return switch (reason) {
-      'no-phone-voice' => l10n.companionVoiceUnavailable,
-      'not-set-up' => l10n.companionVoiceNotSetUp,
+      'no-phone-voice' => l10n.speechVoiceUnavailable,
+      'not-set-up' => l10n.speechVoiceNotSetUp,
       'no-deepseek' => ref.read(accountProvider).signedIn ? l10n.speechAccountUnusable : l10n.speechNoCredential,
       _ when reason.startsWith('deepseek ') => switch (reason.split(' ')[1]) {
         'noCredential' => l10n.speechNoCredential,
@@ -188,9 +188,9 @@ class _SpeechVoicePageState extends ConsumerState<SpeechVoicePage> {
         'rateLimited' => l10n.speechRateLimited,
         'busy' => l10n.speechBusy,
         'network' => l10n.speechNetwork,
-        _ => l10n.companionVoicePreviewFailed(reason),
+        _ => l10n.speechVoicePreviewFailed(reason),
       },
-      _ => l10n.companionVoicePreviewFailed(reason),
+      _ => l10n.speechVoicePreviewFailed(reason),
     };
   }
 
@@ -245,9 +245,9 @@ class _SpeechVoicePageState extends ConsumerState<SpeechVoicePage> {
     final busy = _preview == '';
     final status = switch (_preview) {
       null => null,
-      '' => Text(l10n.companionVoicePreviewing, style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary)),
+      '' => Text(l10n.speechVoicePreviewing, style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary)),
       'ok' => Text(
-        l10n.companionVoicePreviewOk,
+        l10n.speechVoicePreviewOk,
         style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary),
       ),
       final reason => Text(_why(reason), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
@@ -257,15 +257,15 @@ class _SpeechVoicePageState extends ConsumerState<SpeechVoicePage> {
       title: title,
       children: [
         SettingsSection(
-          title: l10n.companionVoiceSource,
+          title: l10n.speechVoiceSource,
           children: [
             for (final (source, title, hint) in [
               (SpeechVoiceSource.deepseek, l10n.speechVoiceDeepseek, l10n.speechVoiceDeepseekHint),
-              (SpeechVoiceSource.system, l10n.companionVoiceSystem, l10n.companionVoiceSystemHint),
+              (SpeechVoiceSource.system, l10n.speechVoiceSystem, l10n.speechVoiceSystemHint),
               if (!ohos) ...[
-                (SpeechVoiceSource.preset, l10n.companionVoicePreset, l10n.companionVoicePresetHint),
-                (SpeechVoiceSource.openai, l10n.companionVoiceOpenai, l10n.companionVoiceOpenaiHint),
-                (SpeechVoiceSource.custom, l10n.companionVoiceCustom, l10n.companionVoiceCustomHint),
+                (SpeechVoiceSource.preset, l10n.speechVoicePreset, l10n.speechVoicePresetHint),
+                (SpeechVoiceSource.openai, l10n.speechVoiceOpenai, l10n.speechVoiceOpenaiHint),
+                (SpeechVoiceSource.custom, l10n.speechVoiceCustom, l10n.speechVoiceCustomHint),
               ],
             ])
               SettingsTile(
@@ -283,7 +283,7 @@ class _SpeechVoicePageState extends ConsumerState<SpeechVoicePage> {
         ),
         if (chosen == SpeechVoiceSource.deepseek)
           SettingsSection(
-            title: l10n.companionVoiceVoice,
+            title: l10n.speechVoiceVoice,
             footer: Text(l10n.speechVoiceDeepseekFooter),
             children: [
               for (final voice in deepSeekVoices)
@@ -304,7 +304,7 @@ class _SpeechVoicePageState extends ConsumerState<SpeechVoicePage> {
           ),
         if (chosen == SpeechVoiceSource.preset) ...[
           SettingsSection(
-            title: l10n.companionVoiceService,
+            title: l10n.speechVoiceService,
             children: [
               for (final preset in speechVoicePresets)
                 SettingsTile(
@@ -317,18 +317,18 @@ class _SpeechVoicePageState extends ConsumerState<SpeechVoicePage> {
             ],
           ),
           SettingsSection(
-            footer: Text(l10n.companionVoicePrivacy),
+            footer: Text(l10n.speechVoicePrivacy),
             children: [
               FormFieldGroup(
                 children: [
                   FormFieldBlock(
                     label: 'API Key',
-                    helper: l10n.companionVoiceKeyWhere(s.presetInfo.site),
+                    helper: l10n.speechVoiceKeyWhere(s.presetInfo.site),
                     child: _text(_presetKey, hint: 'sk-…', secret: true),
                   ),
                   FormFieldBlock(
-                    label: l10n.companionVoiceVoice,
-                    helper: l10n.companionVoiceVoiceCustomHelper,
+                    label: l10n.speechVoiceVoice,
+                    helper: l10n.speechVoiceVoiceCustomHelper,
                     below: Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -336,8 +336,8 @@ class _SpeechVoicePageState extends ConsumerState<SpeechVoicePage> {
                         for (final voice in s.presetInfo.voices)
                           ChoiceChip(
                             label: Text(switch (voice.kind) {
-                              'f' => '${voice.id} · ${l10n.companionVoiceFemale}',
-                              'm' => '${voice.id} · ${l10n.companionVoiceMale}',
+                              'f' => '${voice.id} · ${l10n.speechVoiceFemale}',
+                              'm' => '${voice.id} · ${l10n.speechVoiceMale}',
                               _ => voice.id,
                             }),
                             selected: _presetVoice.text.trim() == voice.id,
@@ -352,8 +352,8 @@ class _SpeechVoicePageState extends ConsumerState<SpeechVoicePage> {
                   ),
                   if (s.presetInfo.styled)
                     FormFieldBlock(
-                      label: l10n.companionVoiceStyle,
-                      helper: l10n.companionVoiceStyleHelper,
+                      label: l10n.speechVoiceStyle,
+                      helper: l10n.speechVoiceStyleHelper,
                       child: _text(_presetStyle, hint: speechVoiceStyleDefault, lines: 2),
                     ),
                 ],
@@ -363,28 +363,28 @@ class _SpeechVoicePageState extends ConsumerState<SpeechVoicePage> {
         ],
         if (chosen == SpeechVoiceSource.openai)
           SettingsSection(
-            title: l10n.companionVoiceApi,
-            footer: Text(l10n.companionVoicePrivacy),
+            title: l10n.speechVoiceApi,
+            footer: Text(l10n.speechVoicePrivacy),
             children: [
               FormFieldGroup(
                 children: [
                   FormFieldBlock(
-                    label: l10n.companionVoiceBase,
-                    helper: l10n.companionVoiceBaseHelper,
+                    label: l10n.speechVoiceBase,
+                    helper: l10n.speechVoiceBaseHelper,
                     child: _text(_base, hint: 'https://api.openai.com/v1', url: true),
                   ),
                   FormFieldBlock(
                     label: 'API Key',
-                    helper: l10n.companionVoiceKeyHelper,
+                    helper: l10n.speechVoiceKeyHelper,
                     child: _text(_key, hint: 'sk-…', secret: true),
                   ),
                   FormFieldBlock(
-                    label: l10n.companionVoiceModel,
+                    label: l10n.speechVoiceModel,
                     child: _text(_model, hint: 'gpt-4o-mini-tts'),
                   ),
                   FormFieldBlock(
-                    label: l10n.companionVoiceVoice,
-                    helper: l10n.companionVoiceVoiceHelper,
+                    label: l10n.speechVoiceVoice,
+                    helper: l10n.speechVoiceVoiceHelper,
                     child: _text(_voice, hint: 'alloy'),
                   ),
                 ],
@@ -393,18 +393,18 @@ class _SpeechVoicePageState extends ConsumerState<SpeechVoicePage> {
           ),
         if (chosen == SpeechVoiceSource.custom)
           SettingsSection(
-            title: l10n.companionVoiceRequest,
-            footer: Text(l10n.companionVoicePrivacy),
+            title: l10n.speechVoiceRequest,
+            footer: Text(l10n.speechVoicePrivacy),
             children: [
               FormFieldGroup(
                 children: [
                   FormFieldBlock(
-                    label: l10n.companionVoiceUrl,
-                    helper: l10n.companionVoiceUrlHelper,
+                    label: l10n.speechVoiceUrl,
+                    helper: l10n.speechVoiceUrlHelper,
                     child: _text(_url, hint: 'https://tts.example.com/speak', url: true),
                   ),
                   FormFieldBlock(
-                    label: l10n.companionVoiceMethod,
+                    label: l10n.speechVoiceMethod,
                     child: SegmentedPill<bool>(
                       segments: const [PillSegment(true, 'POST'), PillSegment(false, 'GET')],
                       selected: s.customPost,
@@ -412,19 +412,19 @@ class _SpeechVoicePageState extends ConsumerState<SpeechVoicePage> {
                     ),
                   ),
                   FormFieldBlock(
-                    label: l10n.companionVoiceHeaders,
-                    helper: l10n.companionVoiceHeadersHelper,
+                    label: l10n.speechVoiceHeaders,
+                    helper: l10n.speechVoiceHeadersHelper,
                     child: _text(_headers, hint: 'Authorization: Bearer sk-…', lines: 2),
                   ),
                   if (s.customPost)
                     FormFieldBlock(
-                      label: l10n.companionVoiceBody,
-                      helper: l10n.companionVoiceBodyHelper,
+                      label: l10n.speechVoiceBody,
+                      helper: l10n.speechVoiceBodyHelper,
                       child: _text(_body, hint: '{"text": "{text}"}', lines: 3),
                     ),
                   FormFieldBlock(
-                    label: l10n.companionVoiceField,
-                    helper: l10n.companionVoiceFieldHelper,
+                    label: l10n.speechVoiceField,
+                    helper: l10n.speechVoiceFieldHelper,
                     child: _text(_field, hint: 'data.audio'),
                   ),
                 ],
@@ -437,7 +437,7 @@ class _SpeechVoicePageState extends ConsumerState<SpeechVoicePage> {
             children: [
               FilledButton.tonal(
                 onPressed: busy ? null : () => unawaited(_try(s)),
-                child: Text(l10n.companionVoicePreview),
+                child: Text(l10n.speechVoicePreview),
               ),
               const SizedBox(width: 12),
               if (status != null) Expanded(child: status),

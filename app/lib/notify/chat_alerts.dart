@@ -460,9 +460,10 @@ class HostAlertTracker {
     this.skipApproval,
     this.onReannounce,
     this.onRequestEpochChanged,
+    Object? connection,
     this.announceDelay = const Duration(milliseconds: 800),
     this.reconcileDelay = const Duration(seconds: 3),
-  });
+  }) : _connection = connection;
 
   final HostRef host;
   final AlertSource source;
@@ -480,6 +481,17 @@ class HostAlertTracker {
   /// native card identity, without duplicating ordinary chat alerts.
   final void Function(ChatAlert alert)? onReannounce;
   final void Function(HostRef host)? onRequestEpochChanged;
+  Object? _connection;
+
+  /// The attachment owner may refresh display metadata for the same Host and
+  /// actual client. This does not replace [source] or any request history.
+  /// Existing receipts keep their old wrapper and retire immediately.
+  bool updateConnection({required Object previous, required Object next}) {
+    if (_disposed || !identical(_connection, previous)) return false;
+    _connection = next;
+    return true;
+  }
+
   /// Requests wait this long before alerting, so one that is answered at once
   /// (auto-approve on this or another device) never pops up.
   final Duration announceDelay;

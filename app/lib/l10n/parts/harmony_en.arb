@@ -100,7 +100,7 @@
   "harmonyLaunchEmbedded": "Inside the app",
   "harmonyLaunchNodeExited": "The engine exited",
   "harmonyKwAccent": "color,colour,accent,palette",
-  "harmonyKwPets": "pet,pets,companion,whale",
+  "harmonyKwPets": "pet,pets,whale",
   "harmonyKwVoice": "speech recognition,dictation,microphone,mic,voice",
   "harmonyBackgroundSubtitleLong": "A running conversation tries to keep going after the app leaves the screen",
   "harmonyBackgroundLocalLong": "This version can ask for a long-running task: the conversation goes on in the background, with a notice in the notification bar. If the system says no or takes it back, it pauses with the app, and tries to pick up when you come back",
@@ -116,7 +116,13 @@
   "harmonySafeReopenNote": "Replies in progress stop, and the app reopens.",
   "harmonyRestoredReopening": "Restored the last good configuration. The app is reopening",
   "harmonySafeRepairPrompt": "My DSH has a problem in normal mode ({what}). It's in Safe mode now, on the default configuration that comes with the app, and my own configuration is untouched. Find the cause, and tell me what you'd change before changing it.",
-  "@harmonySafeRepairPrompt": {"placeholders": {"what": {"type": "String"}}},
+  "@harmonySafeRepairPrompt": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
   "harmonyRemindersTitle": "Alarms and timers",
   "harmonyRemindersCanHint": "The system reminds you when it's time; the engine doesn't run for it. The system can still say no, and the AI is told",
   "harmonyRemindersNoBuild": "This version doesn't have system reminders",

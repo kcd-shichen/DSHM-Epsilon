@@ -78,7 +78,7 @@ class _Home extends StatelessWidget {
   }
 }
 
-/// The companion's room: a soft field, her, a line of hers.
+/// A full page over the home: a soft field, a line of text.
 class _Room extends StatelessWidget {
   const _Room();
 

@@ -87,7 +87,17 @@
   - 文案：删 4 个 `workshop_*.arb` 分片（325 键）+ `searchNeedsWorkshop`/`searchKwWorkshop`/`companionSetupWorkshop`；桌面/设置标题改「主题包」、主题创作器改「主题创作器」
   - 指南：`06-pets` 四份（zh/en × 普通/鸿蒙）删「创意工坊」整节，README/SKILL 去索引与关键词；`guide_sync.py` 重建
   - 保留：本地主题导入/导出（「导出主题包 (.zip)」）、主题创作器、本地宠物包导入、伙伴从文件导入
-- [ ] 第二刀 C：伙伴小屋/陪伴模式/语音（`lib/companion` 23.6k 行、`ui/companion` 504K、`assets/companion` 148K、`assets/whale` 184K、202 个 Kotlin 文件牵连）
+- [x] 第二刀 C：伙伴小屋/陪伴模式/语音通话（2026-12-06，本机验证过，待 CI 出包真机验收）
+  - Dart：删 `lib/companion`（62 文件 23,594 行）、`lib/ui/companion`（15 文件 11,524 行）、`lib/state/companion_agent_state.dart`、`lib/ui/speech/voice_call_page.dart` + `ui/speech/call/`（5 文件 2,694 行）、`test/companion`（74 文件 42,225 行）与目录外 11 个伙伴测试/support/fixture
+  - 接线：`app.dart` 4 个 owner、会话/通知/手机回合/新对话隐藏预设、系统入口/抽屉/主机切换/网页首页、`launcher_entries` 3 个 entry + `forCompanion`、`page_links`、`chat_list` 她的标记、`mode_switch`/`app_mode_state`/界面「启动时进入」、`notify` 她的信号、`pets` 渲染器/悬浮窗、`ui_config` 的 `companion-adapt` 技能
+  - 语音公共层（先抽）：`companion_voice{,_source}.dart` → `lib/speech/speech_voice{,_source}.dart`，符号 `CompanionVoice*`/`CompanionSpeaker` → `SpeechVoice*`/`SpeechSpeaker`；`CompanionVoicePage` → `ui/speech/voice_reading_page.dart`（只保留朗读）；原生通道 `dsh/companion_voice` → `dsh/speech_voice`，Android 插件移到 `voice/SpeechVoicePlugin.kt`；iOS/ohos 只改通道字符串。**保留**朗读与语音输入，删语音通话
+  - Android 原生：删 `companion/`（26 文件 3,532 行）、`pet/CompanionFloat*`（382 行）、`phone/Companion*`（4 文件 1,169 行）、`phone/a11y/Companion*`（211 行）；`PetOverlay`/`PetView` 去掉她的网页渲染与取景，保留像素宠物；清单/服务/小组件/提醒/数字助理/通知监听/常驻/屏幕投影/快捷方式类型/无障碍采样/`VoiceDiagnostics`/`ManagedSkillInstaller` 一并清；`res` 12 个伙伴资源与 `i18n_strings.xml` 伙伴串删除；Android 单测删伙伴 4 + 浮窗策略/屏幕采样/会话登记，`PetActionsTest`/`ManagedSkillInstallerTest`/`ImageReadSourcesTest` 同步
+  - 文案：删 `companion_{zh,en}.arb`（821/827 键）；朗读还在用的 40 个 `companionVoice*` 键迁进 `speech_*.arb` 并改名 `speechVoice*`；删 `modes_*.arb`、`viewTipCompanion`、`botsPetOverlay*`、`speechCall*`/`speechBackdrop*`、`iosSpeechCallEndNoRecognizer`、`searchKwPetOverlayShows`；`harmonyKwPets`/`searchKwPets`/`searchKwVoice`/`speechReadFooter`/`usageStatsFooter` 改词
+  - 资源：删 `assets/companion/` 148K、`assets/skills/companion-adapt/` 20K 与 pubspec 两条；`assets/whale` 保留（聊天鲸尾/星标）
+  - 指南：`06-pets` 四份删「伙伴小屋」整节与悬浮窗里的她；`01-chat` 四份删语音通话段、保留朗读；`10-settings` 四份删模式与通话设置；`11-faq` 删小屋/通话计数；README/SKILL（普通 + 鸿蒙）去伙伴索引；`guide_sync.py` 重建 34 文件
+  - 例外（保留的持久化/外部契约，与酒馆同类）：`UsageTokenSource.companion`、`UsageCount.room/call` 是本地账本/上报旧键；`hiddenNewChatPresets` 继续藏着旧主机的 `dsh-go-companion-full`；iOS / HarmonyOS 的伙伴小组件不在本刀 0 命中门槛内，暂留，TTS 通道已同步改名；`docs/design/companion*.md` 留作历史
+  - 验证：`flutter analyze` 0 error；`test/speech`、`test/pets`、`test/notify`、`test/system_entry`、`test/themes`、`test/usage`、`test/arch` 等定向跑过；已知红是 golden（字体环境）、聊天头/输入条几何（本机字体度量）与两条既有 theme seams；Android `:app:compileX64DebugKotlin`、`processX64DebugMainManifest`、`processX64DebugResources` 通过
+  - 0 命中：`app/lib` 只剩上面 5 处持久化/外部键（`grep -ri companion`），`app/android/app/src/main` 与 `app/assets` 为 0
 - [ ] 组 3 宠物（在第二刀之后：`ui/pets`、`lib/pets`、`assets/pets` 2.7M、聊天浮层、设置入口、桌面浮窗、快捷方式）
 - [ ] 组 4 主题包与工坊（只删社区主题与投稿，保留本地主题/壁纸）
 - [ ] 组 5 匿名统计（只删上报，保留本地用量）
@@ -106,7 +116,7 @@
 | `ui/pets/pet_perch` / `pet_stage` / `petHeadroom` | 聊天列表、聊天页、输入框、dock、活动条 | 删宠物时一并改 chat 布局与测试 |
 | `assets/pets` | 内置宠物包、设置预览、伙伴可能引用 | 确认伙伴/工坊不依赖后再删 |
 
-**判定**：第二刀做完后，`grep -rn "pets/" app/lib app/test` 应只剩宠物自身；那时再按组 3 清单一次删干净。
+**判定**：第二刀（含 C）已经做完，伙伴/工坊不再引用宠物件；`grep -rn "pets/" app/lib app/test` 只剩宠物自身与聊天浮层，按组 3 清单一次删干净。
 
 ### 4.2 工坊逐文件清单（2026-12-05 盘点）
 
