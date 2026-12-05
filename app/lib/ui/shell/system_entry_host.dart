@@ -120,18 +120,6 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
         // intent can arrive a beat before Flutter hears it is resumed.
         if (voice) await _untilResumed();
         if (mounted) await _compose(ComposeRequest(text: text, voice: voice));
-      case ScreenshotEntry(:final path):
-        final draft = ref.read(draftStoreProvider).drafts['new'];
-        // Reuse share intake's validation and cache cleanup; unlike an opened
-        // file, this copy belongs only to this pending attachment.
-        final request = await ComposeRequest.fromShare(
-          IncomingShare(
-            files: [SharedFile(path: path, name: path.split('/').last)],
-          ),
-          heldBytes: totalAttachmentBytes(draft?.attachments ?? const []),
-        );
-        await _untilResumed();
-        if (mounted) await _compose(request);
       case OpenChatEntry(:final host, :final sessionId):
         if (!await _showChat() || !mounted) return;
         final hosts = ref.read(hostsProvider);

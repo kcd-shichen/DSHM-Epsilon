@@ -3,11 +3,12 @@
 // top of the shade, the lock screen — and HyperOS, ColorOS and MagicOS draw in
 // their islands.
 //
-// What it says is the pet's mood (pet_mood.dart) put into words, from the same
-// reducer, so the island and the pet never disagree; it shows the pet's own
-// picture for that state. Phone control is added natively and outranks this.
+// What it says is the status engine's state (pet_state.dart, kept for this
+// feature) put into words. The pet art was removed; the native protocol still
+// carries `mood` so upstream status-bar work can be followed. Phone control is
+// added natively and outranks this.
 //
-// | 宠物状态 | 实时活动 |
+// | 状态 | 实时活动 |
 // |---|---|
 // | thinking / working / juggling / sweeping | running: the clock in the chip |
 // | notification | waiting: 「待确认」/「待回答」 |
@@ -51,7 +52,7 @@ class LiveActivity {
   /// The lock screen's line when it hides sensitive content.
   final String publicText;
 
-  /// The pet state whose picture goes with it.
+  /// The status name sent to native; the pet picture is no longer drawn.
   final PetStateName mood;
 
   /// When the run started: the chip counts up from it.

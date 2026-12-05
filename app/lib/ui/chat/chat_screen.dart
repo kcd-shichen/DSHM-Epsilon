@@ -71,8 +71,6 @@ import '../common/status_dot.dart';
 import '../features/all_features_page.dart';
 import '../features/session_export_page.dart';
 import '../onboarding/local_install.dart';
-import '../pets/pet_perch.dart';
-import '../pets/pet_stage.dart';
 import '../plugins/native/composer_strip.dart' show ComposerStripSlot;
 import '../plugins/native/composer_capsules.dart' show CapsuleRing;
 import '../plugins/native/native_composer_bar.dart';
@@ -99,6 +97,7 @@ import 'composer.dart';
 import 'composer_toast.dart';
 import 'dock/chat_dock.dart';
 import 'dock/dock_stack.dart';
+import 'live_focus_reporter.dart';
 import 'empty_state.dart';
 import 'new_chat_options.dart';
 import 'media/generate_mode.dart';
@@ -1852,14 +1851,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         Scaffold(
           backgroundColor: Colors.transparent,
           resizeToAvoidBottomInset: true,
-          // The pet stands over the page on the capsules above the
-          // composer (they report themselves with PetPerch).
           body: NativeComposerScope(
             host: _nativeHost,
             ref: ref,
-            child: PetStage(
+            child: LiveFocusReporter(
               sessionId: sessionId,
-              aside: typing,
               child: CustomMultiChildLayout(
                 delegate: _ChatLayout(_veilHeight),
                 children: [
@@ -2027,9 +2023,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                               onPopInvokedWithResult: (didPop, _) {
                                 if (!didPop) _dismissSlashPalette();
                               },
-                              child: PetCover(
-                                active: mention || content != null,
-                                child: AnimatedSwitcher(
+                              child: AnimatedSwitcher(
                                   duration: AppMotion.of(context, AppMotion.quick),
                                   switchInCurve: AppMotion.enter,
                                   switchOutCurve: AppMotion.exit,
@@ -2051,7 +2045,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                           child: SlashPalette(content: content, onPick: _pick),
                                         ),
                                 ),
-                              ),
                             );
                           },
                         ),
@@ -2076,9 +2069,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                               children: [
                                 // Banners are capsules too: the pet stands on
                                 // the topmost one (an empty slot is 0 high).
-                                PetPerch(
-                                  kind: PerchKind.banner,
-                                  child: SmoothSize(
+                                SmoothSize(
                                     duration: AppMotion.of(context, AppMotion.standard),
                                     curve: AppMotion.std,
                                     alignment: Alignment.bottomCenter,
@@ -2131,10 +2122,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                             ),
                                           ),
                                   ),
-                                ),
-                                PetPerch(
-                                  kind: PerchKind.banner,
-                                  child: SmoothSize(
+                                SmoothSize(
                                     duration: AppMotion.of(context, AppMotion.standard),
                                     curve: AppMotion.std,
                                     alignment: Alignment.bottomCenter,
@@ -2142,20 +2130,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                         ? const _BalanceBannerSlot()
                                         : const SizedBox(width: double.infinity),
                                   ),
-                                ),
                                 // Safe mode / trial banner; draws nothing otherwise.
-                                const PetPerch(
-                                  kind: PerchKind.banner,
-                                  child: SafeModeBanner(padding: EdgeInsets.only(bottom: 8)),
-                                ),
+                                SafeModeBanner(padding: EdgeInsets.only(bottom: 8)),
                                 if (connected && sessionId != null)
-                                  PetPerch(
-                                    kind: PerchKind.banner,
-                                    child: UnknownResultsBanner(
+                                  UnknownResultsBanner(
                                       sessionId: sessionId,
                                       padding: const EdgeInsets.only(bottom: 8),
                                     ),
-                                  ),
                                 if (sessionId != null && !readOnly)
                                   PhoneSkillBanner(sessionId: sessionId, padding: const EdgeInsets.only(bottom: 8)),
                                 SmoothSize(
@@ -2167,7 +2148,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                       padding: const EdgeInsets.only(bottom: 8),
                                       child: Align(
                                         alignment: Alignment.centerLeft,
-                                        child: PetPerch(kind: PerchKind.banner, child: pill),
+                                        child: pill,
                                       ),
                                     ),
                                     null => const SizedBox(width: double.infinity),

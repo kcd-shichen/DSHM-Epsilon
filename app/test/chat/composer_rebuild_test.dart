@@ -1,5 +1,4 @@
 import 'package:dsh_app/ui/chat/composer.dart';
-import 'package:dsh_app/ui/pets/pet_perch.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,7 +53,6 @@ class _Rig {
 }
 
 class _Builds {
-  int chrome = 0;
   int fields = 0;
   int editors = 0;
 
@@ -62,7 +60,6 @@ class _Builds {
     final previous = debugOnRebuildDirtyWidget;
     debugOnRebuildDirtyWidget = (element, builtOnce) {
       previous?.call(element, builtOnce);
-      if (element.widget is PetCover) chrome++;
       if (element.widget is TextField) fields++;
       if (element.widget is EditableText) editors++;
     };
@@ -70,7 +67,7 @@ class _Builds {
   }
 
   void report(String scenario) =>
-      debugPrint('[WORK] $scenario: PetCover=$chrome TextField=$fields EditableText=$editors');
+      debugPrint('[WORK] $scenario: TextField=$fields EditableText=$editors');
 }
 
 void main() {
@@ -105,7 +102,6 @@ void main() {
       }
       builds.report('20 nonempty typing updates, footer=$withFooter');
       expect(builds.editors, greaterThan(0), reason: 'the live editor must still render changed text');
-      expect(builds.chrome, 0);
       expect(tester.widget<TextField>(find.byType(TextField)), same(field));
       expect(tester.takeException(), isNull);
     });
@@ -128,7 +124,6 @@ void main() {
       expect(rig.input.value, value);
     }
     builds.report('selection and IME composition');
-    expect(builds.chrome, 0);
     expect(tester.takeException(), isNull);
   });
 
@@ -148,7 +143,6 @@ void main() {
     }
     builds.report('empty whitespace and newlines');
     expect(tester.getSize(find.byType(TextField)).height, greaterThan(initialHeight));
-    expect(builds.chrome, 0);
     expect(tester.takeException(), isNull);
   });
 
@@ -194,10 +188,9 @@ void main() {
     await rig.pump(tester);
     expect(find.byIcon(AppIcons.stopGenerating), findsOneWidget);
     expect(old.listening, isFalse);
-    final builds = _Builds()..observe();
+    _Builds()..observe();
     old.clear();
     await tester.pump();
-    expect(builds.chrome, 0);
     expect(replacement.text, isEmpty);
     replacement.text = '当前草稿';
     await pumpFrames(tester, 3);

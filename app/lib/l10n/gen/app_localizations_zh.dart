@@ -76,12 +76,6 @@ class L10nZh extends L10n {
   String get accessFeatureFilesNeeds => '需要文件访问权限';
 
   @override
-  String get accessFeaturePet => '桌宠与悬浮窗';
-
-  @override
-  String get accessFeaturePetNeeds => '需要悬浮窗权限';
-
-  @override
   String get accessFeaturePhone => '手机操控';
 
   @override
@@ -214,15 +208,6 @@ class L10nZh extends L10n {
   String accessXiaomiPopupPath(String app) {
     return '应用管理 › $app › 其他权限 › 后台弹出界面';
   }
-
-  @override
-  String get accessOverlayTitle => '允许显示在其他应用上层';
-
-  @override
-  String get accessOverlayWhy => '宠物才能出现在别的 App 上';
-
-  @override
-  String get accessOverlayGreyed => '开关是灰的？';
 
   @override
   String get accessRestrictedTitle => '先允许受限制的设置';
@@ -2216,189 +2201,6 @@ class L10nZh extends L10n {
 
   @override
   String get botsCopyPath => '复制路径';
-
-  @override
-  String get botsPetOutsideApp => 'App 外显示';
-
-  @override
-  String get botsPetNotAuthorized => '未授权';
-
-  @override
-  String get botsPetDisplayWhen => '显示时机';
-
-  @override
-  String get botsPetWhenActive => '有事时显示';
-
-  @override
-  String get botsPetAlways => '一直显示';
-
-  @override
-  String get botsPetSwitchDisabled => '开关点不动';
-
-  @override
-  String get botsPetRestrictedSettings => '允许受限制的设置';
-
-  @override
-  String get botsPetHiddenToday => '今天不再显示';
-
-  @override
-  String get botsPetRestore => '恢复';
-
-  @override
-  String get botsPetChange => '换宠物';
-
-  @override
-  String get botsPetHideHour => '藏起来 1 小时';
-
-  @override
-  String get botsPetSettings => '宠物设置';
-
-  @override
-  String get botsPetDeepy => 'Deepy 小鲸鱼';
-
-  @override
-  String get botsPetWhaleGirl => '鲸娘';
-
-  @override
-  String get botsPetPinkFish => '小粉鱼';
-
-  @override
-  String get botsPetNone => '不显示';
-
-  @override
-  String get botsPets => '宠物';
-
-  @override
-  String get botsPetSource => '来自 DSH-TUI';
-
-  @override
-  String get botsPetImport => '导入';
-
-  @override
-  String get botsPetImportHint => '导入你自己的像素宠物：一个 zip，里面是 pack.json 和序列帧 PNG，格式见仓库里的 docs/design/pets.md。长按导入的宠物可以删除。';
-
-  @override
-  String get botsPetMake => '让 AI 做一只宠物';
-
-  @override
-  String get botsPetMakeSubtitle => '把 GIF、表情包或主题转成宠物包';
-
-  @override
-  String botsPetImportDone(String name) {
-    return '「$name」来了';
-  }
-
-  @override
-  String botsPetCodexTitle(String name) {
-    return '「$name」是从 Codex 宠物转过来的';
-  }
-
-  @override
-  String get botsPetCodexBody => '大部分照原样，有几处不完全一样：';
-
-  @override
-  String get botsPetCodexOk => '知道了';
-
-  @override
-  String get botsPetCodexLoops => '动作会一直循环到状态变化，不像 Codex 里跑几遍就回到待机';
-
-  @override
-  String get botsPetCodexRoamLeft => '往左走用的是往右走那一行的镜像';
-
-  @override
-  String get botsPetCodexDrag => '拖着它时一律用朝右的那一行';
-
-  @override
-  String get botsPetCodexSleep => '睡觉时用待机的第一帧';
-
-  @override
-  String get botsPetCodexLook => '看向不同方向的那些格子没用上';
-
-  @override
-  String get botsPetCodexWebp => 'WebP 图转成了 PNG';
-
-  @override
-  String get botsPetCodexCustomTracks => '自定义的动作行没接到任何状态上';
-
-  @override
-  String get botsPetCodexFps => '帧率换算成毫秒时取了整';
-
-  @override
-  String get botsPetCodexOneShot => '只播一次的动作，播完回到哪里由 DSH 决定';
-
-  @override
-  String get botsPetCodexMissingAuthor => '包里没写作者';
-
-  @override
-  String get botsPetCodexMissingLicense => '包里没写授权';
-
-  @override
-  String get botsPetCodexMissingSource => '包里没写来源';
-
-  @override
-  String botsPetImportReplaced(String name) {
-    return '「$name」换成了新的';
-  }
-
-  @override
-  String get botsPetImportNotZip => '这不是 zip 文件';
-
-  @override
-  String get botsPetImportNoPack => 'zip 里没有 pack.json';
-
-  @override
-  String botsPetImportBadPack(String detail) {
-    return 'pack.json 有问题：$detail';
-  }
-
-  @override
-  String botsPetImportMissingSheet(String name) {
-    return 'zip 里少了序列帧图 $name';
-  }
-
-  @override
-  String botsPetImportBadSheet(String name) {
-    return '序列帧图不对：$name（要完整的 PNG，每边不超过 4096 像素，每一帧都在图内）';
-  }
-
-  @override
-  String get botsPetImportTooLarge => '这个宠物包太大了';
-
-  @override
-  String get botsPetImportStorage => '没能存到手机上，再试一次';
-
-  @override
-  String botsPetRemoveTitle(String name) {
-    return '删除「$name」？';
-  }
-
-  @override
-  String get botsPetRemoveBody => '删除后可以再导入。';
-
-  @override
-  String botsPetRemoveFailed(String name) {
-    return '没能删除「$name」，再试一次';
-  }
-
-  @override
-  String get botsPetSize => '大小';
-
-  @override
-  String get botsPetCustomSize => '自定义大小';
-
-  @override
-  String get botsPetQuiet => '安静模式';
-
-  @override
-  String get botsPetQuietSubtitle => '只做动作，不冒气泡';
-
-  @override
-  String get botsPetShowNow => '立即显示';
-
-  @override
-  String botsPetHiddenUntil(String time) {
-    return '藏到 $time';
-  }
 
   @override
   String get botsTerminal => '终端';
@@ -7089,9 +6891,6 @@ class L10nZh extends L10n {
   String get harmonyKwAccent => '颜色,主题色,强调色';
 
   @override
-  String get harmonyKwPets => '宠物,小鲸,桌宠,鲸鱼';
-
-  @override
   String get harmonyKwVoice => '语音识别,麦克风,听写,说话,语音';
 
   @override
@@ -8024,74 +7823,6 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get iosPetPipTitle => '宠物画中画';
-
-  @override
-  String get iosPetPipHint => '可选的宠物小窗，可以辅助后台运行。手机操控使用系统持续任务，不需要先开启画中画或选择宠物。';
-
-  @override
-  String get iosPetPipRequired => '可选，默认关闭';
-
-  @override
-  String get iosPetPipReady => '已就绪，手机任务开始时出现';
-
-  @override
-  String get iosPetPipKeepingAlive => '正在让 App 在后台继续运行';
-
-  @override
-  String get iosPetPipAlways => '任务结束后也留着';
-
-  @override
-  String get iosPetPipStart => '开始画中画';
-
-  @override
-  String get iosPetPipStartHint => '画中画没有自己出现时，点这里打开';
-
-  @override
-  String get iosPetPipPaused => '手机任务在画中画里暂停了';
-
-  @override
-  String get iosPetPipReview => '继续或停止';
-
-  @override
-  String get iosPetPipResume => '恢复';
-
-  @override
-  String get iosPetPipChoosePet => '选宠物';
-
-  @override
-  String get iosPetPipErrorNoPet => '先选一只宠物';
-
-  @override
-  String get iosPetPipErrorUnsupported => '这台手机不支持画中画';
-
-  @override
-  String get iosPetPipErrorLocked => '锁屏时画中画停了';
-
-  @override
-  String get iosPetPipErrorAudio => '录音、通话或别的声音占用时，画中画停了';
-
-  @override
-  String get iosPetPipErrorPack => '这只宠物的素材有问题，换一只试试';
-
-  @override
-  String get iosPetPipErrorStart => '画中画没能打开';
-
-  @override
-  String get iosPetPipErrorClosed => '画中画被关掉了';
-
-  @override
-  String iosPetPipErrorOther(String code) {
-    return '画中画停了（$code）';
-  }
-
-  @override
-  String get iosPetPipChoosePetHint => '在宠物设置里选一只';
-
-  @override
-  String get iosPetPipReopen => '重新准备画中画';
-
-  @override
   String get launchScreenTitle => '启动画面';
 
   @override
@@ -8431,7 +8162,7 @@ class L10nZh extends L10n {
   String get liveStale => '暂停更新 · 打开 App 查看';
 
   @override
-  String get liveIosSubtitle => '干活、等你处理时，在灵动岛和锁屏上显示宠物、进度和用时';
+  String get liveIosSubtitle => '干活、等你处理时，在灵动岛和锁屏上显示进度和用时';
 
   @override
   String get liveIosFooter =>
@@ -9343,7 +9074,7 @@ class L10nZh extends L10n {
   String get performanceLightHint => '减少常驻效果和资源占用';
 
   @override
-  String get performanceChoiceHint => '手动选择的宠物和引擎设置优先';
+  String get performanceChoiceHint => '手动选择的引擎设置优先';
 
   @override
   String get performanceCooling => '正在减少效果，降温后恢复';
@@ -9395,33 +9126,6 @@ class L10nZh extends L10n {
 
   @override
   String get searchKwRefreshRate => '刷新率 高刷 120Hz 90Hz 流畅';
-
-  @override
-  String get petActionSending => '正在发送…';
-
-  @override
-  String get petActionTargetChanged => '主机已变化，重新打开「问一句」；文字已保留';
-
-  @override
-  String get petActionSendFailed => '没能发出，文字已保留，请重试';
-
-  @override
-  String get petActionBusy => '这个对话正在忙，请选择「新对话」';
-
-  @override
-  String get petActionVoiceMissing => '先到 App 下载离线语音模型';
-
-  @override
-  String get petActionVoiceTitle => '语音问一句';
-
-  @override
-  String get petActionVoiceReturn => '返回桌宠';
-
-  @override
-  String get petActionVoiceStop => '结束录音';
-
-  @override
-  String get petActionVoiceStart => '开始录音';
 
   @override
   String get phoneDiagnosticsCollecting => '正在收集…';
@@ -12665,9 +12369,6 @@ class L10nZh extends L10n {
   String get pluginsAppIcon => '桌面图标';
 
   @override
-  String get pluginsPet => '宠物';
-
-  @override
   String get pluginsCustomColor => '自定义';
 
   @override
@@ -15132,15 +14833,6 @@ class L10nZh extends L10n {
   String get riskAllowForChatAction => '全部允许';
 
   @override
-  String get riskPetOverlayTitle => '显示在其他应用上层？';
-
-  @override
-  String get riskPetOverlayBody => '要在系统设置里为 DSH Go 打开「显示在其他应用上层」，宠物才能出现在别的 App 上。';
-
-  @override
-  String get riskPetOverlayAction => '去设置';
-
-  @override
   String get askAiTooltip => '问 AI';
 
   @override
@@ -15246,9 +14938,6 @@ class L10nZh extends L10n {
 
   @override
   String get searchKwTheme => '外观,配色,颜色,主题色,强调色,图标';
-
-  @override
-  String get searchKwPets => '宠物,小鲸,桌宠,悬浮,鲸鱼';
 
   @override
   String get searchKwPerformance => '省电,流畅,卡顿,发热,轻量,完整';
@@ -15396,21 +15085,6 @@ class L10nZh extends L10n {
 
   @override
   String get searchKwAppIcon => '启动图标,App 图标,图标';
-
-  @override
-  String get searchKwPetSize => '宠物大小,宠物尺寸';
-
-  @override
-  String get searchKwPetQuiet => '安静,宠物安静';
-
-  @override
-  String get searchKwPetOutside => '悬浮窗,桌面宠物,宠物悬浮';
-
-  @override
-  String get searchKwPetDisplayWhen => '宠物显示,显示时机';
-
-  @override
-  String get searchKwPetOverlayFraming => '取景,全身,半身';
 
   @override
   String get searchKwBlur => '模糊,毛玻璃,玻璃';
@@ -19551,12 +19225,6 @@ class L10nZh extends L10n {
 
   @override
   String get viewTipLauncher => '长按桌面图标，可以直接语音提问或开新对话';
-
-  @override
-  String get viewTipPetBubble => '宠物冒泡时点一下，就跳到等你的那个对话';
-
-  @override
-  String get viewTipPetPlay => '连点宠物三下会挠痒痒，长按可以换宠物';
 
   @override
   String get viewTipActivityStrip => '生成时点一下状态条，看这一轮的完整轨迹';

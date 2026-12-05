@@ -78,12 +78,6 @@ class L10nEn extends L10n {
   String get accessFeatureFilesNeeds => 'Needs file access';
 
   @override
-  String get accessFeaturePet => 'Pet over other apps';
-
-  @override
-  String get accessFeaturePetNeeds => 'Needs display over other apps';
-
-  @override
   String get accessFeaturePhone => 'Phone control';
 
   @override
@@ -216,15 +210,6 @@ class L10nEn extends L10n {
   String accessXiaomiPopupPath(String app) {
     return 'Manage apps › $app › Other permissions › Display pop-up windows while running in the background';
   }
-
-  @override
-  String get accessOverlayTitle => 'Allow display over other apps';
-
-  @override
-  String get accessOverlayWhy => 'Lets your pet appear over other apps';
-
-  @override
-  String get accessOverlayGreyed => 'Switch greyed out?';
 
   @override
   String get accessRestrictedTitle => 'Allow restricted settings first';
@@ -2368,191 +2353,6 @@ class L10nEn extends L10n {
 
   @override
   String get botsCopyPath => 'Copy path';
-
-  @override
-  String get botsPetOutsideApp => 'Show outside the app';
-
-  @override
-  String get botsPetNotAuthorized => 'Not allowed';
-
-  @override
-  String get botsPetDisplayWhen => 'When to show';
-
-  @override
-  String get botsPetWhenActive => 'When active';
-
-  @override
-  String get botsPetAlways => 'Always';
-
-  @override
-  String get botsPetSwitchDisabled => 'Switch disabled';
-
-  @override
-  String get botsPetRestrictedSettings => 'Allow restricted settings';
-
-  @override
-  String get botsPetHiddenToday => 'Hidden for today';
-
-  @override
-  String get botsPetRestore => 'Restore';
-
-  @override
-  String get botsPetChange => 'Change pet';
-
-  @override
-  String get botsPetHideHour => 'Hide for 1 hour';
-
-  @override
-  String get botsPetSettings => 'Pet settings';
-
-  @override
-  String get botsPetDeepy => 'Deepy';
-
-  @override
-  String get botsPetWhaleGirl => 'Whale girl';
-
-  @override
-  String get botsPetPinkFish => 'Pink fish';
-
-  @override
-  String get botsPetNone => 'None';
-
-  @override
-  String get botsPets => 'Pets';
-
-  @override
-  String get botsPetSource => 'From DSH-TUI';
-
-  @override
-  String get botsPetImport => 'Import';
-
-  @override
-  String get botsPetImportHint =>
-      'Bring your own pixel pet: a zip with pack.json and PNG frame sheets; the format is in docs/design/pets.md in the repository. Long-press an imported pet to delete it.';
-
-  @override
-  String get botsPetMake => 'Make a pet with AI';
-
-  @override
-  String get botsPetMakeSubtitle => 'Turn GIFs, stickers or a theme into a pet pack';
-
-  @override
-  String botsPetImportDone(String name) {
-    return '$name is here';
-  }
-
-  @override
-  String botsPetCodexTitle(String name) {
-    return '$name was converted from a Codex pet';
-  }
-
-  @override
-  String get botsPetCodexBody => 'Most of it carries over as it was. A few things differ:';
-
-  @override
-  String get botsPetCodexOk => 'Got it';
-
-  @override
-  String get botsPetCodexLoops =>
-      'Motions loop until the state changes, instead of settling back to idle after a few rounds as in Codex';
-
-  @override
-  String get botsPetCodexRoamLeft => 'Walking left mirrors the walking-right row';
-
-  @override
-  String get botsPetCodexDrag => 'Dragging always uses the facing-right row';
-
-  @override
-  String get botsPetCodexSleep => 'Sleeping shows the first idle frame';
-
-  @override
-  String get botsPetCodexLook => 'The look-in-each-direction cells are not used';
-
-  @override
-  String get botsPetCodexWebp => 'The WebP sheet was converted to PNG';
-
-  @override
-  String get botsPetCodexCustomTracks => 'Custom motion rows are not tied to any state';
-
-  @override
-  String get botsPetCodexFps => 'Frame rates were rounded to whole milliseconds';
-
-  @override
-  String get botsPetCodexOneShot => 'Where a play-once motion returns to is decided by DSH';
-
-  @override
-  String get botsPetCodexMissingAuthor => 'The pack names no author';
-
-  @override
-  String get botsPetCodexMissingLicense => 'The pack names no license';
-
-  @override
-  String get botsPetCodexMissingSource => 'The pack names no source';
-
-  @override
-  String botsPetImportReplaced(String name) {
-    return '$name was updated';
-  }
-
-  @override
-  String get botsPetImportNotZip => 'That isn\'t a zip file';
-
-  @override
-  String get botsPetImportNoPack => 'There\'s no pack.json in the zip';
-
-  @override
-  String botsPetImportBadPack(String detail) {
-    return 'pack.json has a problem: $detail';
-  }
-
-  @override
-  String botsPetImportMissingSheet(String name) {
-    return 'The zip is missing the sheet $name';
-  }
-
-  @override
-  String botsPetImportBadSheet(String name) {
-    return 'A sheet isn\'t right: $name (a complete PNG, at most 4096 pixels a side, every frame inside it)';
-  }
-
-  @override
-  String get botsPetImportTooLarge => 'This pet pack is too big';
-
-  @override
-  String get botsPetImportStorage => 'Couldn\'t save it on the phone. Try again';
-
-  @override
-  String botsPetRemoveTitle(String name) {
-    return 'Delete $name?';
-  }
-
-  @override
-  String get botsPetRemoveBody => 'You can import it again later.';
-
-  @override
-  String botsPetRemoveFailed(String name) {
-    return 'Couldn\'t delete $name. Try again';
-  }
-
-  @override
-  String get botsPetSize => 'Size';
-
-  @override
-  String get botsPetCustomSize => 'Custom size';
-
-  @override
-  String get botsPetQuiet => 'Quiet mode';
-
-  @override
-  String get botsPetQuietSubtitle => 'Animations only, no bubbles';
-
-  @override
-  String get botsPetShowNow => 'Show now';
-
-  @override
-  String botsPetHiddenUntil(String time) {
-    return 'Hidden until $time';
-  }
 
   @override
   String get botsTerminal => 'Terminal';
@@ -7520,9 +7320,6 @@ class L10nEn extends L10n {
   String get harmonyKwAccent => 'color,colour,accent,palette';
 
   @override
-  String get harmonyKwPets => 'pet,pets,whale';
-
-  @override
   String get harmonyKwVoice => 'speech recognition,dictation,microphone,mic,voice';
 
   @override
@@ -8517,75 +8314,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get iosPetPipTitle => 'Pet picture-in-picture';
-
-  @override
-  String get iosPetPipHint =>
-      'An optional pet window that can help with background execution. Phone control uses system continued tasks and does not require PiP or a selected pet.';
-
-  @override
-  String get iosPetPipRequired => 'Optional, off by default';
-
-  @override
-  String get iosPetPipReady => 'Ready; it appears when a phone task starts';
-
-  @override
-  String get iosPetPipKeepingAlive => 'Keeping the app running in the background';
-
-  @override
-  String get iosPetPipAlways => 'Keep it after tasks end';
-
-  @override
-  String get iosPetPipStart => 'Start picture-in-picture';
-
-  @override
-  String get iosPetPipStartHint => 'If picture-in-picture didn\'t appear on its own, open it here';
-
-  @override
-  String get iosPetPipPaused => 'The phone task was paused from picture-in-picture';
-
-  @override
-  String get iosPetPipReview => 'Resume or stop';
-
-  @override
-  String get iosPetPipResume => 'Resume';
-
-  @override
-  String get iosPetPipChoosePet => 'Choose';
-
-  @override
-  String get iosPetPipErrorNoPet => 'Choose a pet first';
-
-  @override
-  String get iosPetPipErrorUnsupported => 'This phone doesn\'t support picture-in-picture';
-
-  @override
-  String get iosPetPipErrorLocked => 'Picture-in-picture stopped when the phone locked';
-
-  @override
-  String get iosPetPipErrorAudio => 'Picture-in-picture stopped while recording, a call or other audio took over';
-
-  @override
-  String get iosPetPipErrorPack => 'This pet\'s artwork has a problem. Try another one.';
-
-  @override
-  String get iosPetPipErrorStart => 'Picture-in-picture couldn\'t open';
-
-  @override
-  String get iosPetPipErrorClosed => 'Picture-in-picture was closed';
-
-  @override
-  String iosPetPipErrorOther(String code) {
-    return 'Picture-in-picture stopped ($code)';
-  }
-
-  @override
-  String get iosPetPipChoosePetHint => 'Pick one in pet settings';
-
-  @override
-  String get iosPetPipReopen => 'Get picture-in-picture ready again';
-
-  @override
   String get launchScreenTitle => 'Launch screen';
 
   @override
@@ -8942,7 +8670,7 @@ class L10nEn extends L10n {
 
   @override
   String get liveIosSubtitle =>
-      'While DSH works or waits on you: your pet, progress and time in the Dynamic Island and on the lock screen';
+      'While DSH works or waits on you: progress and time in the Dynamic Island and on the lock screen';
 
   @override
   String get liveIosFooter =>
@@ -9878,7 +9606,7 @@ class L10nEn extends L10n {
   String get performanceLightHint => 'Reduce ongoing effects and resource use';
 
   @override
-  String get performanceChoiceHint => 'Your pet and engine choices take priority';
+  String get performanceChoiceHint => 'Your engine choices take priority';
 
   @override
   String get performanceCooling => 'Reducing effects until the device cools';
@@ -9933,33 +9661,6 @@ class L10nEn extends L10n {
 
   @override
   String get searchKwRefreshRate => 'refresh rate high refresh 120Hz 90Hz smooth';
-
-  @override
-  String get petActionSending => 'Sending…';
-
-  @override
-  String get petActionTargetChanged => 'Host changed. Reopen Quick ask; your text is kept.';
-
-  @override
-  String get petActionSendFailed => 'Couldn’t send. Your text is kept; try again.';
-
-  @override
-  String get petActionBusy => 'This chat is busy. Choose New chat.';
-
-  @override
-  String get petActionVoiceMissing => 'Download the offline voice model in the app first.';
-
-  @override
-  String get petActionVoiceTitle => 'Voice for Quick ask';
-
-  @override
-  String get petActionVoiceReturn => 'Back to pet';
-
-  @override
-  String get petActionVoiceStop => 'Finish recording';
-
-  @override
-  String get petActionVoiceStart => 'Record';
 
   @override
   String get phoneDiagnosticsCollecting => 'Collecting…';
@@ -13357,9 +13058,6 @@ class L10nEn extends L10n {
   String get pluginsAppIcon => 'App icon';
 
   @override
-  String get pluginsPet => 'Pet';
-
-  @override
   String get pluginsCustomColor => 'Custom';
 
   @override
@@ -15958,16 +15656,6 @@ class L10nEn extends L10n {
   String get riskAllowForChatAction => 'Allow all';
 
   @override
-  String get riskPetOverlayTitle => 'Show over other apps?';
-
-  @override
-  String get riskPetOverlayBody =>
-      'Turn on “Display over other apps” for DSH Go in system settings so your pet can appear outside the app.';
-
-  @override
-  String get riskPetOverlayAction => 'Open settings';
-
-  @override
   String get askAiTooltip => 'Ask AI';
 
   @override
@@ -16082,9 +15770,6 @@ class L10nEn extends L10n {
 
   @override
   String get searchKwTheme => 'appearance,colors,colours,accent,icons';
-
-  @override
-  String get searchKwPets => 'pet,pets,whale,overlay';
 
   @override
   String get searchKwPerformance => 'battery,smooth,lag,lite,full,speed';
@@ -16233,21 +15918,6 @@ class L10nEn extends L10n {
 
   @override
   String get searchKwAppIcon => 'launcher icon,icon';
-
-  @override
-  String get searchKwPetSize => 'pet size';
-
-  @override
-  String get searchKwPetQuiet => 'quiet,pet quiet';
-
-  @override
-  String get searchKwPetOutside => 'overlay,floating pet,outside app';
-
-  @override
-  String get searchKwPetDisplayWhen => 'pet display,when to show';
-
-  @override
-  String get searchKwPetOverlayFraming => 'framing,full body,half body';
 
   @override
   String get searchKwBlur => 'blur,glass,frosted';
@@ -20706,12 +20376,6 @@ class L10nEn extends L10n {
 
   @override
   String get viewTipLauncher => 'Long-press the app icon to ask by voice or start a new chat';
-
-  @override
-  String get viewTipPetBubble => 'When the pet pops a bubble, tap it to jump to the chat that\'s waiting';
-
-  @override
-  String get viewTipPetPlay => 'Tap the pet three times to tickle it; long-press to swap it';
 
   @override
   String get viewTipActivityStrip => 'While it works, tap the status strip to see this turn\'s full trace';

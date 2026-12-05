@@ -18,8 +18,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../phone/phone_channel.dart' show PhoneTaskStatus;
-import '../pets/pet_signals.dart' show petFocusProvider, petPendingProvider;
 import '../update/update_config.dart' show updateRepo;
+import 'chat_state.dart' show chatProvider;
 import 'draft_store.dart';
 import 'notify_state.dart' show appForegroundProvider, chatOnScreenProvider;
 import 'phone_state.dart' show phoneChannelProvider;
@@ -397,11 +397,12 @@ final phoneTaskSeenProvider = NotifierProvider<PhoneTaskSeenController, ({bool a
 final starPromptSceneProvider = Provider<StarPromptScene>((ref) {
   final phone = ref.watch(phoneTaskSeenProvider);
   final session = ref.watch(currentSessionProvider);
+  final chat = session == null ? null : ref.watch(chatProvider(session));
   final draft = ref.watch(draftStoreProvider.select((s) => s.drafts[session ?? 'new']));
   return StarPromptScene(
     onScreen: ref.watch(appForegroundProvider) && ref.watch(chatOnScreenProvider),
-    running: ref.watch(petFocusProvider)?.running ?? false,
-    waiting: ref.watch(petPendingProvider).isNotEmpty,
+    running: chat?.running ?? false,
+    waiting: (chat?.approvals.isNotEmpty ?? false) || (chat?.questions.isNotEmpty ?? false),
     phoneActive: phone.active,
     phoneLastActive: phone.lastActive,
     voice: ref.watch(voiceInputActiveProvider),

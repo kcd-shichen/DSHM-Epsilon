@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'pets/pet_sheets.dart';
 import 'l10n/l10n.dart';
 import 'performance/performance_state.dart';
 import 'performance/refresh_rate.dart';
@@ -101,10 +100,6 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
     // Android re-registers the notification channels under the new language.
     unawaited(ref.read(notifyChannelProvider).status());
   }
-
-  /// Decoded pet sheets nobody pins go, as Flutter's own image cache does.
-  @override
-  void didHaveMemoryPressure() => PetSheets.instance.trim();
 
   /// The system's remove-animations setting changed while the app was open: page
   /// transitions are chosen in [build], so they would keep the old answer.

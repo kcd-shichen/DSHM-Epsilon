@@ -19,7 +19,6 @@ import '../common/expand_reveal.dart';
 import '../common/pressable.dart';
 import '../common/smooth_size.dart';
 import '../fx/voice_glow/voice_beam.dart';
-import '../pets/pet_perch.dart';
 import '../settings/voice_settings_page.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -627,9 +626,7 @@ class _ComposerState extends State<Composer> with TickerProviderStateMixin {
     WidgetsBinding.instance.addPostFrameCallback((_) => _measureField());
     // The chat page's pet stands on the composer's top edge (outside a pet
     // stage this is a plain pass-through).
-    return PetPerch(
-      kind: PerchKind.composer,
-      child: _ComposerGlass(
+    return _ComposerGlass(
         open: widget.footer == null ? null : _open,
         child: ListenableBuilder(
           // The editor listens to text, selection and composing changes itself.
@@ -1008,9 +1005,7 @@ class _ComposerState extends State<Composer> with TickerProviderStateMixin {
             // Dictating: the pet steps away from the voice controls, and a soft light
             // (Libraries.dev Voice) rises from the glass's bottom edge with the voice,
             // under the text and keys.
-            return PetCover(
-              active: dictating,
-              child: voice == null
+            return voice == null
                   ? surface
                   : Stack(
                       children: [
@@ -1029,12 +1024,10 @@ class _ComposerState extends State<Composer> with TickerProviderStateMixin {
                         ),
                         surface,
                       ],
-                    ),
-            );
+                    );
           },
         ),
-      ),
-    );
+      );
   }
 }
 

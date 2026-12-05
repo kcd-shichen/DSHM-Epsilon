@@ -29,8 +29,6 @@ import '../../l10n/l10n.dart';
 import '../../links/app_links.dart';
 import '../../links/launcher_entries.dart';
 import '../../links/share_intake.dart';
-import '../../pets/overlay_channel.dart' show petOverlayChannelProvider;
-import '../../pets/pet_overlay_bridge.dart';
 import '../../state/android_features.dart';
 import '../../state/compose_inbox.dart';
 import '../../state/hosts_state.dart';
@@ -40,7 +38,6 @@ import '../../state/ui_mode_state.dart';
 import '../common/discard_guard.dart';
 import '../common/empty_view.dart';
 import '../notify/chat_alert_host.dart';
-import '../pets/pet_settings_page.dart';
 import '../remote/remote_web/remote_web_page.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -198,42 +195,9 @@ class _WebHomeState extends ConsumerState<WebHome> {
     return ChatAlertHost(
       child: Stack(
         fit: StackFit.expand,
-        children: [page, const LinkHost(), const WebEntryHost(), const _PetHost()],
+        children: [page, const LinkHost(), const WebEntryHost()],
       ),
     );
-  }
-}
-
-/// The floating pet outside the app, as on the native home: it hears every
-/// pet state, and its menu's 「宠物设置」 opens the settings page here.
-class _PetHost extends ConsumerStatefulWidget {
-  const _PetHost();
-
-  @override
-  ConsumerState<_PetHost> createState() => _PetHostState();
-}
-
-class _PetHostState extends ConsumerState<_PetHost> {
-  StreamSubscription<void>? _settings;
-
-  @override
-  void initState() {
-    super.initState();
-    _settings = ref.read(petOverlayChannelProvider).settingsRequests.listen((_) {
-      if (mounted) unawaited(PetSettingsPage.open(context));
-    });
-  }
-
-  @override
-  void dispose() {
-    unawaited(_settings?.cancel());
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    ref.listen<void>(petOverlayBridgeProvider, (_, _) {});
-    return const SizedBox.shrink();
   }
 }
 
@@ -339,12 +303,6 @@ class _WebEntryHostState extends ConsumerState<WebEntryHost> {
               : null;
           await _compose(request);
         }
-      case ScreenshotEntry(:final path):
-        await _onShare(
-          IncomingShare(
-            files: [SharedFile(path: path, name: path.split('/').last)],
-          ),
-        );
       case OpenChatEntry(:final host, :final sessionId):
         if (!mounted || !await DiscardGuard.confirmLeave(context) || !mounted) return;
         final hosts = ref.read(hostsProvider);

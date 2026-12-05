@@ -22,8 +22,6 @@
   "accessSkip": "跳过",
   "accessFeatureFiles": "读写手机里的文件",
   "accessFeatureFilesNeeds": "需要文件访问权限",
-  "accessFeaturePet": "桌宠与悬浮窗",
-  "accessFeaturePetNeeds": "需要悬浮窗权限",
   "accessFeaturePhone": "手机操控",
   "accessFeaturePhoneNeeds": "需要无障碍和通知权限",
   "accessFeatureBackground": "后台持续运行",
@@ -116,9 +114,6 @@
       }
     }
   },
-  "accessOverlayTitle": "允许显示在其他应用上层",
-  "accessOverlayWhy": "宠物才能出现在别的 App 上",
-  "accessOverlayGreyed": "开关是灰的？",
   "accessRestrictedTitle": "先允许受限制的设置",
   "accessRestrictedTap": "在无障碍里点一下「DSH 手机操控」，出现「受限制的设置」时点确定",
   "accessRestrictedMenu": "在应用信息里点右上角的三个点，选「允许受限制的设置」",
@@ -1293,124 +1288,6 @@
   "botsSearchFailed": "没能搜索",
   "botsNoResults": "没有找到",
   "botsCopyPath": "复制路径",
-  "botsPetOutsideApp": "App 外显示",
-  "botsPetNotAuthorized": "未授权",
-  "botsPetDisplayWhen": "显示时机",
-  "botsPetWhenActive": "有事时显示",
-  "botsPetAlways": "一直显示",
-  "botsPetSwitchDisabled": "开关点不动",
-  "botsPetRestrictedSettings": "允许受限制的设置",
-  "botsPetHiddenToday": "今天不再显示",
-  "botsPetRestore": "恢复",
-  "botsPetChange": "换宠物",
-  "botsPetHideHour": "藏起来 1 小时",
-  "botsPetSettings": "宠物设置",
-  "botsPetDeepy": "Deepy 小鲸鱼",
-  "botsPetWhaleGirl": "鲸娘",
-  "botsPetPinkFish": "小粉鱼",
-  "botsPetNone": "不显示",
-  "botsPets": "宠物",
-  "botsPetSource": "来自 DSH-TUI",
-  "botsPetImport": "导入",
-  "botsPetImportHint": "导入你自己的像素宠物：一个 zip，里面是 pack.json 和序列帧 PNG，格式见仓库里的 docs/design/pets.md。长按导入的宠物可以删除。",
-  "botsPetMake": "让 AI 做一只宠物",
-  "botsPetMakeSubtitle": "把 GIF、表情包或主题转成宠物包",
-  "botsPetImportDone": "「{name}」来了",
-  "@botsPetImportDone": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "botsPetCodexTitle": "「{name}」是从 Codex 宠物转过来的",
-  "@botsPetCodexTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "botsPetCodexBody": "大部分照原样，有几处不完全一样：",
-  "botsPetCodexOk": "知道了",
-  "botsPetCodexLoops": "动作会一直循环到状态变化，不像 Codex 里跑几遍就回到待机",
-  "botsPetCodexRoamLeft": "往左走用的是往右走那一行的镜像",
-  "botsPetCodexDrag": "拖着它时一律用朝右的那一行",
-  "botsPetCodexSleep": "睡觉时用待机的第一帧",
-  "botsPetCodexLook": "看向不同方向的那些格子没用上",
-  "botsPetCodexWebp": "WebP 图转成了 PNG",
-  "botsPetCodexCustomTracks": "自定义的动作行没接到任何状态上",
-  "botsPetCodexFps": "帧率换算成毫秒时取了整",
-  "botsPetCodexOneShot": "只播一次的动作，播完回到哪里由 DSH 决定",
-  "botsPetCodexMissingAuthor": "包里没写作者",
-  "botsPetCodexMissingLicense": "包里没写授权",
-  "botsPetCodexMissingSource": "包里没写来源",
-  "botsPetImportReplaced": "「{name}」换成了新的",
-  "@botsPetImportReplaced": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "botsPetImportNotZip": "这不是 zip 文件",
-  "botsPetImportNoPack": "zip 里没有 pack.json",
-  "botsPetImportBadPack": "pack.json 有问题：{detail}",
-  "@botsPetImportBadPack": {
-    "placeholders": {
-      "detail": {
-        "type": "String"
-      }
-    }
-  },
-  "botsPetImportMissingSheet": "zip 里少了序列帧图 {name}",
-  "@botsPetImportMissingSheet": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "botsPetImportBadSheet": "序列帧图不对：{name}（要完整的 PNG，每边不超过 4096 像素，每一帧都在图内）",
-  "@botsPetImportBadSheet": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "botsPetImportTooLarge": "这个宠物包太大了",
-  "botsPetImportStorage": "没能存到手机上，再试一次",
-  "botsPetRemoveTitle": "删除「{name}」？",
-  "@botsPetRemoveTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "botsPetRemoveBody": "删除后可以再导入。",
-  "botsPetRemoveFailed": "没能删除「{name}」，再试一次",
-  "@botsPetRemoveFailed": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "botsPetSize": "大小",
-  "botsPetCustomSize": "自定义大小",
-  "botsPetQuiet": "安静模式",
-  "botsPetQuietSubtitle": "只做动作，不冒气泡",
-  "botsPetShowNow": "立即显示",
-  "botsPetHiddenUntil": "藏到 {time}",
-  "@botsPetHiddenUntil": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
   "botsTerminal": "终端",
   "botsTerminalName": "终端名称",
   "botsTerminalRenameFailed": "没能重命名",
@@ -4272,7 +4149,6 @@
   "harmonyLaunchEmbedded": "应用内启动",
   "harmonyLaunchNodeExited": "引擎已退出",
   "harmonyKwAccent": "颜色,主题色,强调色",
-  "harmonyKwPets": "宠物,小鲸,桌宠,鲸鱼",
   "harmonyKwVoice": "语音识别,麦克风,听写,说话,语音",
   "harmonyBackgroundSubtitleLong": "应用离开屏幕后，正在跑的对话会尽量继续",
   "harmonyBackgroundLocalLong": "这个版本可以申请长时任务：对话留在后台继续跑，通知栏会有一条提示。系统不批准或中途收回时，对话跟着应用暂停，回到应用后会尽量接着跑",
@@ -4759,35 +4635,6 @@
       }
     }
   },
-  "iosPetPipTitle": "宠物画中画",
-  "iosPetPipHint": "可选的宠物小窗，可以辅助后台运行。手机操控使用系统持续任务，不需要先开启画中画或选择宠物。",
-  "iosPetPipRequired": "可选，默认关闭",
-  "iosPetPipReady": "已就绪，手机任务开始时出现",
-  "iosPetPipKeepingAlive": "正在让 App 在后台继续运行",
-  "iosPetPipAlways": "任务结束后也留着",
-  "iosPetPipStart": "开始画中画",
-  "iosPetPipStartHint": "画中画没有自己出现时，点这里打开",
-  "iosPetPipPaused": "手机任务在画中画里暂停了",
-  "iosPetPipReview": "继续或停止",
-  "iosPetPipResume": "恢复",
-  "iosPetPipChoosePet": "选宠物",
-  "iosPetPipErrorNoPet": "先选一只宠物",
-  "iosPetPipErrorUnsupported": "这台手机不支持画中画",
-  "iosPetPipErrorLocked": "锁屏时画中画停了",
-  "iosPetPipErrorAudio": "录音、通话或别的声音占用时，画中画停了",
-  "iosPetPipErrorPack": "这只宠物的素材有问题，换一只试试",
-  "iosPetPipErrorStart": "画中画没能打开",
-  "iosPetPipErrorClosed": "画中画被关掉了",
-  "iosPetPipErrorOther": "画中画停了（{code}）",
-  "@iosPetPipErrorOther": {
-    "placeholders": {
-      "code": {
-        "type": "String"
-      }
-    }
-  },
-  "iosPetPipChoosePetHint": "在宠物设置里选一只",
-  "iosPetPipReopen": "重新准备画中画",
   "launchScreenTitle": "启动画面",
   "launchDefault": "默认",
   "launchCustom": "自定义",
@@ -4932,7 +4779,7 @@
   "liveBlockedText": "在系统设置里为 DSH Go 打开「实时活动」（有的手机叫「在流体云中显示」）",
   "liveStop": "停止",
   "liveStale": "暂停更新 · 打开 App 查看",
-  "liveIosSubtitle": "干活、等你处理时，在灵动岛和锁屏上显示宠物、进度和用时",
+  "liveIosSubtitle": "干活、等你处理时，在灵动岛和锁屏上显示进度和用时",
   "liveIosFooter": "需要 iOS 16.2 及以上。有灵动岛的 iPhone 显示在岛上，其他机型只在锁屏上。锁屏上不显示对话标题。iOS 17 起可以在卡片上直接停止这一轮。App 被系统挂起后，卡片会标出「暂停更新」。",
   "liveIosUnsupported": "需要 iOS 16.2 或更高版本",
   "liveIosBlockedText": "在「设置」→「DSH Go」里打开「实时活动」",
@@ -5466,7 +5313,7 @@
   "performanceAutoHint": "按设备调整默认效果",
   "performanceFullHint": "保留模糊与动效",
   "performanceLightHint": "减少常驻效果和资源占用",
-  "performanceChoiceHint": "手动选择的宠物和引擎设置优先",
+  "performanceChoiceHint": "手动选择的引擎设置优先",
   "performanceCooling": "正在减少效果，降温后恢复",
   "performanceEffects": "界面效果",
   "performanceBlur": "玻璃模糊",
@@ -5484,15 +5331,6 @@
   "performanceFrameCache": "帧缓存",
   "performanceFrameCacheHint": "更顺滑，触摸响应略慢一点",
   "searchKwRefreshRate": "刷新率 高刷 120Hz 90Hz 流畅",
-  "petActionSending": "正在发送…",
-  "petActionTargetChanged": "主机已变化，重新打开「问一句」；文字已保留",
-  "petActionSendFailed": "没能发出，文字已保留，请重试",
-  "petActionBusy": "这个对话正在忙，请选择「新对话」",
-  "petActionVoiceMissing": "先到 App 下载离线语音模型",
-  "petActionVoiceTitle": "语音问一句",
-  "petActionVoiceReturn": "返回桌宠",
-  "petActionVoiceStop": "结束录音",
-  "petActionVoiceStart": "开始录音",
   "phoneDiagnosticsCollecting": "正在收集…",
   "phoneDiagnosticsPacking": "正在打包…",
   "phoneDiagnosticsSharing": "正在打开分享…",
@@ -7235,7 +7073,6 @@
   "pluginsColors": "配色",
   "pluginsFeatureIcons": "功能图标",
   "pluginsAppIcon": "桌面图标",
-  "pluginsPet": "宠物",
   "pluginsCustomColor": "自定义",
   "pluginsColorLabel": "配色：{label}",
   "@pluginsColorLabel": {
@@ -8909,9 +8746,6 @@
   "riskAllowForChatTitle": "本对话都允许？",
   "riskAllowForChatBody": "这个对话之后的命令和改动都直接放行，可在输入框上方随时关闭。",
   "riskAllowForChatAction": "全部允许",
-  "riskPetOverlayTitle": "显示在其他应用上层？",
-  "riskPetOverlayBody": "要在系统设置里为 DSH Go 打开「显示在其他应用上层」，宠物才能出现在别的 App 上。",
-  "riskPetOverlayAction": "去设置",
   "askAiTooltip": "问 AI",
   "askAiHelpTitle": "使用帮助",
   "askAiHelpSubtitle": "不懂的地方，问 AI",
@@ -8973,7 +8807,6 @@
   "searchNeedsAnimations": "开启动画时可用",
   "searchNeedsChat": "打开对话时可用",
   "searchKwTheme": "外观,配色,颜色,主题色,强调色,图标",
-  "searchKwPets": "宠物,小鲸,桌宠,悬浮,鲸鱼",
   "searchKwPerformance": "省电,流畅,卡顿,发热,轻量,完整",
   "searchKwVoice": "语音识别,麦克风,听写,说话,语音,朗读,TTS,声音",
   "searchKwVoiceReading": "朗读,朗读的声音,TTS,音色,海星,暗潮,声音",
@@ -9023,11 +8856,6 @@
   "searchKwAccent": "颜色,主题色,强调色,壁纸,取色",
   "searchKwTileStyle": "图标风格,磁贴",
   "searchKwAppIcon": "启动图标,App 图标,图标",
-  "searchKwPetSize": "宠物大小,宠物尺寸",
-  "searchKwPetQuiet": "安静,宠物安静",
-  "searchKwPetOutside": "悬浮窗,桌面宠物,宠物悬浮",
-  "searchKwPetDisplayWhen": "宠物显示,显示时机",
-  "searchKwPetOverlayFraming": "取景,全身,半身",
   "searchKwBlur": "模糊,毛玻璃,玻璃",
   "searchKwAnimations": "动画,动效,减少动画",
   "searchKwFluidMotion": "灵动,弹性,回弹,光晕,丝滑",
@@ -11806,8 +11634,6 @@
   "viewTipSwitchHost": "点侧栏底部的主机名，可以切到电脑上的 DSH",
   "viewTipPasteImage": "输入法里的截图和贴图，可以直接贴进输入框",
   "viewTipLauncher": "长按桌面图标，可以直接语音提问或开新对话",
-  "viewTipPetBubble": "宠物冒泡时点一下，就跳到等你的那个对话",
-  "viewTipPetPlay": "连点宠物三下会挠痒痒，长按可以换宠物",
   "viewTipActivityStrip": "生成时点一下状态条，看这一轮的完整轨迹",
   "viewTipImageZoom": "看图时双击放大、双指缩放，长按可以保存",
   "viewTipQueuedRecall": "排队中的消息可以撤回到输入框再改",

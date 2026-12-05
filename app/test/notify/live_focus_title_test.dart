@@ -1,6 +1,4 @@
 import 'package:dsh_app/pets/pet_mood.dart';
-import 'package:dsh_app/pets/pet_overlay_bridge.dart';
-import 'package:dsh_app/pets/pet_prefs.dart';
 import 'package:dsh_app/pets/pet_signals.dart';
 import 'package:dsh_app/pets/pet_state.dart';
 import 'package:dsh_app/state/chat_state.dart';
@@ -8,8 +6,8 @@ import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/live_activity_state.dart';
 import 'package:dsh_app/state/notify_state.dart';
 import 'package:dsh_app/state/ui_mode_state.dart';
+import 'package:dsh_app/ui/chat/live_focus_reporter.dart';
 import 'package:dsh_app/ui/chat/run_info.dart';
-import 'package:dsh_app/ui/pets/pet_stage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,11 +56,6 @@ ProviderContainer _container() {
   );
   addTearDown(c.dispose);
   return c;
-}
-
-class _PetPrefs extends PetPrefsController {
-  @override
-  PetPrefs build() => const PetPrefs(packId: noPetId, loaded: true);
 }
 
 class _Mode extends UiModeController {
@@ -186,11 +179,8 @@ void main() {
     final c = ProviderContainer(
       overrides: [
         notifyPrefsProvider.overrideWith(_Prefs.new),
-        petPrefsProvider.overrideWith(_PetPrefs.new),
         uiModeProvider.overrideWith(_Mode.new),
         activeHostProvider.overrideWith(_Host.new),
-        petOverlayBridgeProvider.overrideWith((ref) {}),
-        petScopedStateProvider.overrideWith((ref, scope) => const PetState(state: PetStateName.idle)),
         petStateProvider.overrideWithValue(const PetState(state: PetStateName.working, target: _target)),
         petSignalsProvider.overrideWith(
           (ref) => _snapshot(
@@ -209,7 +199,7 @@ void main() {
       UncontrolledProviderScope(
         container: c,
         child: const MaterialApp(
-          home: PetStage(sessionId: 'a', child: SizedBox.expand()),
+          home: LiveFocusReporter(sessionId: 'a', child: SizedBox.expand()),
         ),
       ),
     );
