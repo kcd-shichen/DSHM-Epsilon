@@ -77,7 +77,7 @@
   - 法务：删 SillyTavern 条目与 jQuery/Lodash/Zod/YAML 四个画布库（连同 `assets/licenses/` 四个许可文件与测断言、`assets/licenses/*` 的 pubspec 条目）
   - 顺手：`THIRD_PARTY_NOTICES.md` 与 `third_party_licenses_test.dart` 里组 1 遗留的 discourse-emojis 条目（`app/lib/forum` 已删，注册早没了）；`ci.yml` 的 `dsh_tavern` 包测试
   - 保留未删：`UsageCount.tavern`、`UsageTokenSource.tavern`、`UsageOperation.onboardingTavern` 是上报契约/本地账本的线上键，组 5 删上报时一起清；`MarkdownPatterns`、`WallpaperBackdrop.scene`、`Composer.sendWhenEmpty` 等通用件已无调用方，随伙伴（第二刀 C）一并回收
-- [ ] 第二刀 B：创意工坊（`lib/workshop` 2k 行、`ui/workshop`、与主题包共用的工坊 UI）
+- [ ] 第二刀 B：创意工坊（盘点完成 2026-12-05，见 §4.2）
 - [ ] 第二刀 C：伙伴小屋/陪伴模式/语音（`lib/companion` 23.6k 行、`ui/companion` 504K、`assets/companion` 148K、`assets/whale` 184K、202 个 Kotlin 文件牵连）
 - [ ] 组 3 宠物（在第二刀之后：`ui/pets`、`lib/pets`、`assets/pets` 2.7M、聊天浮层、设置入口、桌面浮窗、快捷方式）
 - [ ] 组 4 主题包与工坊（只删社区主题与投稿，保留本地主题/壁纸）
@@ -98,3 +98,44 @@
 | `assets/pets` | 内置宠物包、设置预览、伙伴可能引用 | 确认伙伴/工坊不依赖后再删 |
 
 **判定**：第二刀做完后，`grep -rn "pets/" app/lib app/test` 应只剩宠物自身；那时再按组 3 清单一次删干净。
+
+### 4.2 工坊逐文件清单（2026-12-05 盘点）
+
+**要删的**
+
+| 面 | 数量 | 位置 |
+|---|---|---|
+| 逻辑 | 8 文件 1,990 行 | `app/lib/workshop/`（client / http / models / export / preview / receipt / repository / github_device_flow） |
+| 页面 | 23 文件 6,168 行 | `app/lib/ui/workshop/`（browse / installed / mine / publish 四段 + 发布预览、封面、披露、举报） |
+| 状态 | 12 文件 3,141 行 | `app/lib/state/workshop_*.dart`（account/auth/catalog/dependencies/install/installed/preferences/publication/publish/report/submissions） |
+| 测试 | 63 文件 17,612 行 | `test/workshop/`(14)、`test/state/workshop_*(~25)`、`test/ui/workshop/`(12)、`test/support/workshop_*`(9)、`test/companion/companion_workshop_test.dart`、`test/pets/pet_workshop_export_test.dart`、`test/themes/theme_pack_test.dart` 的部分 |
+| 文案 | 4 分片 325 键 | `parts/workshop_{en,zh}.arb`、`workshop_installed_*`、`workshop_mine_*`、`workshop_publish_*` |
+| 共享文案 | 5 键 | `search_needs_workshop`、`search_kw_workshop`（search_*）、`companion_setup_workshop`（companion_*）、`workshopTitle`/`workshopEntrySubtitle` 在 workshop_* 里随分片删 |
+| 其余 | — | `Spots.workshop` + `SpotCondition.workshopBuilt`、`AppIcons.workshop`、`settings_search_page` 的 workshopBuilt 分支、`appearance_page` 的「主题包与创意工坊」标题、`theme_packs_section` 的「主题创意工坊」入口 |
+
+**与另外三块的共用点（必须先拆）**
+
+1. **伙伴**
+   - `companion_pack.dart`：`WorkshopReceipt` / `WorkshopException` / `workshopExportTarget` / `workshopCommitExport` / `workshopCheckReplacement` / `workshopCheckRemoval` / `workshopReceiptName`，约 30 处，组成「安装记录、替换校验、导出 zip」。
+   - `companion_page.dart`：三处入口——名册 sheet「去创意工坊找一位」、空态 tertiary、伙伴小屋菜单「创意工坊」；返回后的 `_afterWorkshop` / `_afterRosterWorkshop`。
+   - `companion_stage.dart`：封面校验用 `workshopPreviewBytes` / `workshopPreviewSide` 两个常量。
+   - `companion_pack_export.dart`：用 `workshopText` / `workshopHash` / `workshopArchiveBytes` 等工具函数。
+2. **宠物**
+   - `pet_library.dart`：`WorkshopReceipt.read`、`install(zip, workshop:)`、`workshopReceipt(s)`、`remove(expectedWorkshop:)`、`_readWorkshopReceipt` 注入，约 20 处。
+   - `pet_settings_page.dart`：设置 › 宠物 的「创意工坊」行（`Spots.workshop`）。
+   - `pet_signals.dart:99` 的本地 `install(zip)` 是文件导入，保留。
+3. **主题包**
+   - `theme_library.dart`：同样的 receipt 读取与 `install(workshop:)`、`workshopReceipt(s)`。
+   - `theme_packs_section.dart`：本地导入/导出（file_picker + theme-import zip）与 Theme Studio 保留；只去掉 `workshopAvailable` 的按钮和 `workshopCatalogProvider.setKind`。
+   - `theme_studio_sheet.dart` 是本地创作器，保留（组 4 再谈社区源）。
+
+**要决定的一件事**
+
+`WorkshopReceipt` 只服务「这个包是从工坊装的、要不要更新/被作者撤回」。工坊没了以后它没有读者，也没有写者。建议**整机制删掉**：三处 library 的 `install(zip, workshop:)` 去掉可选参数、`remove(expectedWorkshop:)` 去掉参数、删 `workshopReceipt(s)`；包里不再写 `workshopReceiptName` 文件。这样三块各自回到「从文件导入 / 卸载」的最小形态。代价是三个 library 的测试要改（约 6 个文件）。
+
+替代方案是保留一份改名后的 receipt 模块给三块继续读写，改动更小，但会留下没人读的格式和 300+ 行死代码，等伙伴/宠物再删一次。
+
+**留着不动的**
+
+- `exportZip`（三个 library 的导出）：工坊没有以后没有调用方，但伙伴/宠物那两刀会把宿主一起删，暂不单独清。
+- 本地主题导入/导出、Theme Studio、本地宠物包导入、伙伴从文件导入。
