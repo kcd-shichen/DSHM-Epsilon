@@ -17,7 +17,7 @@
 | 手机已装 | DSH ε `1.4.1+12041840`，232,505,210 B，sha256 `93519a6c…`（覆盖安装） |
 | 防护验收 | 四条全过；CodeBuddy 对称现场验过（见 §11） |
 | 同步规范 | `docs/同步上游.md`（285 行），已提交 |
-| 下一步 | **R7**（重置对话框一句话），然后 **S3** |
+| 下一步 | **S3**（R7 已于 21:43 真机验收，包 `12042029`） |
 
 
 ---
@@ -232,6 +232,7 @@ cd app/android
 ## §9 下一步（顺序固定，不跳）
 
 **已完成（2026-12-04）：** 防护合进分支、ε `1.4.1+12041840` 出包并覆盖安装、真机四条验收、CodeBuddy 对称现场验收、同步规范成文。细节见 §11。
+**R7 已完成（21:43 验收）：** 重置对话框加一句 CodeBuddy CLI 说明；CI 包 `12042029`，runtime 与已装一致，直接覆盖安装。细节见 §12 末尾。
 
 接下来：
 
@@ -309,3 +310,110 @@ cd app/android
 2. 做 **R7**：只改文案，出包、真机看一眼。
 3. R7 过了再开 **S3**；S3 没验完不碰同步。
 
+---
+
+## §12 构建路线与 CI 操作（2026-12-04 补记）
+
+### 结论：能装的包只从 CI 出，本机只做编译和测试
+
+| | CI（sync-check） | 本机（arm64 Linux） |
+|---|---|---|
+| 构建类型 | release + AOT | 只能 debug（JIT）；release 缺 `android-arm64` 的 linux-arm64 `gen_snapshot` |
+| 运行时 | 从官方 `v1.1.0` APK 原样抽取，字节固定：`…5b876309ea7c` / baseId `4e5b05…` | `runtime/out` 是本机旧树构建：`…ea4703f908cd` / `0fd025…` |
+| 覆盖安装 | 与手机已装版本同一运行时身份，可直接覆盖 | 运行时身份不同 → 被“新引擎与现有 Linux 环境不能确认兼容”拦下 |
+| 工具链 | 官方 Flutter stable、JDK 21、SDK 36、x86_64 aapt2 | 手工 arm64 Flutter、x86_64 aapt2 覆盖、tawcroot 主机补丁 |
+| 产物 | `app-arm64-release.apk`，artifact 保留 14 天 | 不可交付 |
+
+本机唯一的优势是签名稳定（`~/.android/debug.keystore`）；CI 每次 runner 重新生成 debug keystore，签名每次都变。**但签名在这台手机上根本不是约束**，见下面的「签名」一节。
+
+12-04 两次事故都出自这条路：本地 debug 包覆盖 1.4.1 触发兼容闸；本地 release 直接卡在 AOT。数据没丢是因为闸门先拦住了。
+
+### 签名：不用管（机制已确认）
+
+手机装了「包管理服务」模块（KSU/Magisk），在 PackageManagerService 层关掉了签名校验：
+
+- **禁用 APK 签名验证** + **禁用软件包管理器签名验证**：同包名、不同签名可以直接覆盖安装；未签名也收。
+- **允许降级安装**：versionCode 更小的包也能覆盖（回滚也靠它）。
+- 所以重签、固定 keystore、`key.properties`、`signingConfig` 全都不需要；CI 每次 runner 换签名也无所谓。
+
+当前 7 个常规开关里，真正有用的是四个：**启用、允许降级安装、禁用软件包管理器签名验证、禁用 APK 签名验证**。
+
+可以关掉的三个（危险或与单 APK 无关）：
+
+| 开关 | 为什么不用开 |
+|---|---|
+| 绕过共享用户签名验证 | 只有 `sharedUserId` 的应用需要；ε 不用，且模块自己标了「极度危险」 |
+| 禁用分包签名匹配 | 只有 split APK（App Bundle 拆包）才需要；我们出的是单 APK |
+| 安装时始终使用已安装应用的签名 | 「极度危险」，且与「禁用 APK 签名验证」重复；它会把安装器改成旧证书，反而制造签名不一致 |
+
+代价是全局的：任何同包名的包都能顶掉任何 App。只装自己构建/自己下载的包，别装来源不明的 APK。
+
+装机仍需核对三件与签名无关的事：包名、versionCode（不强制递增，但保持递增干净）、`assets/runtime/manifest.json` 的 runtime 身份与已装一致。
+
+### 凭据
+
+- `sed -n '2p' /storage/emulated/0/DSHAE/新建文件.txt`：classic `ghp_`，权限 admin（推代码、触发 workflow、下 artifact 都用它）。
+- 同一文件第 1 行是 fine-grained PAT，权限较低，不要混用。
+- 不要把 token 写进仓库、文档或对话；命令里用 `TOK=$(sed -n '2p' …)` 读。
+
+### 触发一次出包（agent 可照抄）
+
+```bash
+TOK=$(sed -n '2p' "/storage/emulated/0/DSHAE/新建文件.txt" | tr -d '\r\n')
+API=https://api.github.com/repos/kcd-shichen/DSHM-Epsilon
+
+# 1) 触发：base=none 不 rebase，ref 是工作分支
+curl -sS -o /dev/null -w '%{http_code}\n' -X POST \
+  -H "Authorization: Bearer $TOK" -H "Accept: application/vnd.github+json" \
+  -H "X-GitHub-Api-Version: 2022-11-28" \
+  "$API/actions/workflows/sync-check.yml/dispatches" \
+  -d '{"ref":"main","inputs":{"base":"none","ref":"fix/storage-delete-guard-sync14","native_term":"false"}}'
+
+# 2) 拿 run id
+curl -sS -H "Authorization: Bearer $TOK" "$API/actions/workflows/sync-check.yml/runs?per_page=3" \
+ | python3 -c "import json,sys;[print(r['id'],r['status'],r.get('conclusion'),r['created_at']) for r in json.load(sys.stdin)['workflow_runs']]"
+
+# 3) 轮询到 completed/success
+curl -sS -H "Authorization: Bearer $TOK" "$API/actions/runs/<RUN_ID>" \
+ | python3 -c "import json,sys;r=json.load(sys.stdin);print(r['status'],r.get('conclusion'))"
+
+# 4) 列 artifact（名字 dsh-go-arm64-<base 短 sha>）
+curl -sS -H "Authorization: Bearer $TOK" "$API/actions/runs/<RUN_ID>/artifacts" \
+ | python3 -c "import json,sys;[print(a['id'],a['name'],a['size_in_bytes']) for a in json.load(sys.stdin)['artifacts']]"
+
+# 5) 下载 zip（里面只有一个 app-arm64-release.apk）
+curl -sSL -H "Authorization: Bearer $TOK" -H "Accept: application/vnd.github+json" \
+  "$API/actions/artifacts/<ARTIFACT_ID>/zip" -o /tmp/artifact.zip
+```
+
+### 两个坑（2026-12-04 实际踩到）
+
+1. **先 push 再 dispatch**：workflow 的 `build` job checkout 的是**远端** `ref`。本地提交没推，CI 编的就是旧 HEAD（今天 `12042010` 就是这样白跑一次，包里没有 R7 文案）。顺序永远是：commit → push → dispatch。
+2. **release 包里的中文是 UTF-16-LE**：AOT 的 `lib/arm64-v8a/libapp.so` 里非 Latin-1 字符串按 UTF-16-LE 存，`grep`/`strings` 默认匹配不到。核对文案要用：
+
+```bash
+unzip -p app-arm64-release.apk lib/arm64-v8a/libapp.so > /tmp/libapp.so
+python3 -c "d=open('/tmp/libapp.so','rb').read();print(d.find('要核对的文字'.encode('utf-16-le')))"
+```
+
+### 装机前必须核对（三条都过才给手机）
+
+1. `aapt2 dump badging app-arm64-release.apk`：包名 `io.github.kcdshichen.dshmepsilon`，versionCode 比手机已装的大。
+2. `unzip -p apk assets/runtime/manifest.json`：`runtimeVersion` 结尾必须是 `5b876309ea7c`、`baseId` 以 `4e5b05` 开头。
+3. 文案类改动在 `lib/arm64-v8a/libapp.so` 里按 **UTF-16-LE** 查（见上面第 2 个坑），命中才算编进去了。
+
+### MT MCP
+
+- DSH 会话里有 MT MCP：可以读写手机文件，包括 `/data/user/0` 下 App 的私有目录（MT 有 root）。
+- CodeBuddy 会话没有挂载它；要动 App 私有目录，在 DSH 里用 MT MCP，或走 App 内终端。
+- 换体手术因此有第三条路：MT MCP 直接把 `transfer/*.tar` 解到 `/data/user/0/io.github.kcdshichen.dshmepsilon/files/runtime/rootfs/root`，不依赖 App 终端和 SELinux 标签。
+
+### R7 产物（2026-12-04 20:48）
+
+- `/storage/emulated/0/DSHAE/DSH-epsilon-1.4.1-r7-12042029.apk`
+- 232,505,798 B，sha256 `e4e2d88f458ca504739ff4298517a6890eeac093231ed3c404449d5c0717af48`
+- `io.github.kcdshichen.dshmepsilon` / 1.4.1 / versionCode `12042029`
+- runtime `…5b876309ea7c` / baseId `4e5b05…`，与已装 1.4.1 一致 → 可直接覆盖安装，不清数据
+- 包内 `libapp.so` 已按 UTF-16-LE 确认含中英文新文案
+- **2026-12-04 21:43 真机确认通过**（对话框第三段），R7 收口
+- 第一次 dispatch（`47331434227`）编的是远端旧 HEAD `510b433ed`（本地提交没推），产物 `12042010` 已移到 `rejected/`，不要装
