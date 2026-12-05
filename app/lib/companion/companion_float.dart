@@ -251,7 +251,7 @@ final companionFloatStoreProvider = Provider<Future<CompanionPackStore> Function
 final companionPackNameProvider = FutureProvider.autoDispose<String?>((ref) async {
   try {
     final store = await ref.watch(companionFloatStoreProvider)();
-    // A pack installed or removed anywhere (the room, the workshop) renames her.
+    // A pack installed or removed anywhere (the room, a file) renames her.
     final changes = store.revisions.listen((_) => ref.invalidateSelf());
     ref.onDispose(changes.cancel);
     return (await store.character()).name;

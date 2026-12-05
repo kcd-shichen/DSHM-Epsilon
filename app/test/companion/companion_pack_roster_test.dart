@@ -5,10 +5,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dsh_app/companion/companion_pack.dart';
-import 'package:dsh_app/workshop/workshop_receipt.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../workshop/support.dart';
+import '../support/pack_fixtures.dart';
 
 Map<String, String> _bytes(Directory root) => {
   for (final file in root.listSync(recursive: true).whereType<File>())
@@ -22,7 +21,7 @@ void main() {
 
   setUp(() {
     temp = Directory.systemTemp.createTempSync('companion-roster');
-    store = CompanionPackStore(Directory('${temp.path}/home'), expectedRuntime: workshopRuntimeDigest());
+    store = CompanionPackStore(Directory('${temp.path}/home'), expectedRuntime: packRuntimeDigest());
   });
   tearDown(() => temp.deleteSync(recursive: true));
 
@@ -31,19 +30,10 @@ void main() {
   List<String> folders() => shelf().existsSync()
       ? [for (final d in shelf().listSync().whereType<Directory>()) d.path.substring(shelf().path.length + 1)]
       : const [];
-  CompanionPackStore restarted() => CompanionPackStore(store.root, expectedRuntime: workshopRuntimeDigest());
+  CompanionPackStore restarted() => CompanionPackStore(store.root, expectedRuntime: packRuntimeDigest());
 
   Future<String> add(String name) async {
-    await store.install(workshopZip(temp, {...workshopRuntime(), ...workshopCharacter(name: name)}).path);
-    return (await store.characterKey())!;
-  }
-
-  WorkshopReceipt receipt({String id = 'cat', String version = '1.0.0', String hash = 'a'}) =>
-      WorkshopReceipt(kind: 'companion', id: id, version: version, sha256: hash * 64, origin: workshopTestOrigin);
-
-  Future<String> addWorkshop(WorkshopReceipt workshop, {String name = 'Cat', bool replaceExisting = true}) async {
-    final files = {...workshopCharacter(name: name), 'character/preview.png': workshopPng(4, 4)};
-    await store.install(workshopZip(temp, files).path, workshop: workshop, replaceExisting: replaceExisting);
+    await store.install(packZip(temp, {...packRuntime(), ...packCharacter(name: name)}).path);
     return (await store.characterKey())!;
   }
 
@@ -68,19 +58,15 @@ void main() {
 
   test('a failed install of another character leaves the active one where it was', () async {
     await add('Ann');
-    final broken = {
-      ...workshopRuntime(),
-      'runtime/cubism-framework.js': utf8.encode('changed'),
-      ...workshopCharacter(),
-    };
-    await expectLater(store.install(workshopZip(temp, broken).path), throwsA(isA<CompanionPackException>()));
+    final broken = {...packRuntime(), 'runtime/cubism-framework.js': utf8.encode('changed'), ...packCharacter()};
+    await expectLater(store.install(packZip(temp, broken).path), throwsA(isA<CompanionPackException>()));
     expect(await names(), [('Ann', true)]);
     expect(folders(), isEmpty);
   });
 
   test('the roster lists the active one, then the most recently shelved', () async {
     final ann = await add('Ann');
-    final cat = await addWorkshop(receipt());
+    final cat = await add('Cat');
     final bea = await add('Bea');
     // Something that isn't a pack is passed over.
     Directory('${shelf().path}/junk').createSync();
@@ -91,9 +77,6 @@ void main() {
     expect([for (final e in roster) e.active], [true, false, false]);
     expect([for (final e in roster) e.character.name], ['Bea', 'Cat', 'Ann']);
     expect(roster[0].character.author, 'Author');
-    expect(roster[1].workshop!.same(receipt()), isTrue);
-    expect(roster[1].cover!.readAsBytesSync(), workshopPng(4, 4));
-    expect(roster[0].workshop, isNull);
     expect(roster[0].cover, isNull);
     expect(roster[2].cover, isNull);
   });
@@ -151,81 +134,19 @@ void main() {
     expect(folders(), isEmpty);
   });
 
-  test('the same character again replaces her instead of shelving a copy', () async {
-    final bundled = workshopZip(temp, {...workshopRuntime(), ...workshopCharacter(name: 'Whale')}).path;
+  test('the bundled character again replaces her instead of shelving a copy', () async {
+    final bundled = packZip(temp, {...packRuntime(), ...packCharacter(name: 'Whale')}).path;
     await store.installBundled(bundled);
     await store.installBundled(bundled);
     expect(await store.characterKey(), companionBundledCharacterKey);
     expect(await names(), [('Whale', true)]);
     expect(folders(), isEmpty);
-
-    final cat = await addWorkshop(receipt());
-    await addWorkshop(
-      receipt(version: '1.1.0', hash: 'b'),
-      name: 'Cat 1.1',
-    );
-    expect(await store.characterKey(), cat);
-    expect((await store.workshopReceipt())!.version, '1.1.0');
-    expect(await names(), [('Cat 1.1', true), ('Whale', false)]);
-  });
-
-  test('another Workshop companion needs no replacement prompt: the active one goes onto the shelf', () async {
-    await add('Ann');
-    final cat = await addWorkshop(receipt(), name: 'Cat');
-    final dog = await addWorkshop(receipt(id: 'dog'), name: 'Dog', replaceExisting: false);
-    expect(await store.characterKey(), dog);
-    expect([for (final e in await store.roster()) e.key].take(2), [dog, cat]);
-    expect(await names(), [('Dog', true), ('Cat', false), ('Ann', false)]);
-    // The same item still keeps its update rules against the active pack.
-    await expectLater(
-      addWorkshop(receipt(id: 'dog', version: '1.0.0', hash: 'b'), replaceExisting: false),
-      workshopError('workshop_version_rewritten'),
-    );
-  });
-
-  test('a store that does not shelve still asks before replacing', () async {
-    store = CompanionPackStore(store.root, expectedRuntime: workshopRuntimeDigest(), shelve: false);
-    await add('Ann');
-    await expectLater(addWorkshop(receipt(), replaceExisting: false), workshopError('workshop_install_conflict'));
-    await addWorkshop(receipt());
-    expect(await names(), [('Cat', true)]);
-    expect(folders(), isEmpty);
-  });
-
-  test('a character already on the shelf comes back as the new install, without a copy left behind', () async {
-    final ann = await add('Ann');
-    final cat = await addWorkshop(receipt());
-    await store.activate(ann);
-    await addWorkshop(
-      receipt(version: '1.1.0', hash: 'b'),
-      name: 'Cat 1.1',
-    );
-    expect(await store.characterKey(), cat);
-    expect((await store.workshopReceipt())!.version, '1.1.0');
-    expect(await names(), [('Cat 1.1', true), ('Ann', false)]);
-    expect(folders(), hasLength(1));
-
-    // The shelved copy keeps the Workshop's update rules.
-    await store.activate(ann);
-    await expectLater(
-      store.install(workshopZip(temp, workshopCharacter()).path, workshop: receipt(), replaceExisting: true),
-      workshopError('workshop_downgrade'),
-    );
-    expect(await names(), [('Ann', true), ('Cat 1.1', false)]);
-
-    final whale = workshopZip(temp, {...workshopRuntime(), ...workshopCharacter(name: 'Whale')}).path;
-    await store.installBundled(whale);
-    await add('Bea');
-    await store.installBundled(whale);
-    // Ann went onto the shelf after Cat 1.1 did.
-    expect(await names(), [('Whale', true), ('Bea', false), ('Ann', false), ('Cat 1.1', false)]);
-    expect(folders(), hasLength(3));
   });
 
   test('removeShelved deletes only that one and leaves the stage alone', () async {
     final ann = await add('Ann');
     final bea = await add('Bea');
-    final cat = await addWorkshop(receipt());
+    final cat = await add('Cat');
     var stops = 0;
     addTearDown(store.beforeChanges(() async => stops++));
     final base = store.revision;

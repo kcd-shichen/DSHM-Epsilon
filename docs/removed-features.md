@@ -78,7 +78,15 @@
   - 法务：删 SillyTavern 条目与 jQuery/Lodash/Zod/YAML 四个画布库（连同 `assets/licenses/` 四个许可文件与测断言、`assets/licenses/*` 的 pubspec 条目）
   - 顺手：`THIRD_PARTY_NOTICES.md` 与 `third_party_licenses_test.dart` 里组 1 遗留的 discourse-emojis 条目（`app/lib/forum` 已删，注册早没了）；`ci.yml` 的 `dsh_tavern` 包测试
   - 保留未删：`UsageCount.tavern`、`UsageTokenSource.tavern`、`UsageOperation.onboardingTavern` 是上报契约/本地账本的线上键，组 5 删上报时一起清；`MarkdownPatterns`、`WallpaperBackdrop.scene`、`Composer.sendWhenEmpty` 等通用件已无调用方，随伙伴（第二刀 C）一并回收
-- [ ] 第二刀 B：创意工坊（盘点完成 2026-12-05，见 §4.2）
+- [x] 第二刀 B：创意工坊（2026-12-05）
+  - 删除 `app/lib/workshop`（8 文件 1,990 行）、`app/lib/ui/workshop`（23 文件 6,168 行）、`app/lib/state/workshop_*`（12 文件 3,141 行）
+  - 删除测试 63 文件：`test/workshop`、`test/state/workshop_*`、`test/ui/workshop`、`test/support/workshop_*`、`companion_workshop_test`、`pet_workshop_export_test`
+  - **整机制删 `WorkshopReceipt`**：三个 library 不再读/写 `.workshop-source.json`，`install(zip)` 不再接受 workshop 参数，`remove()` 不再校验期望记录，`workshopReceipt(s)` 删除；替换由本地 id 决定
+  - 抽出 `app/lib/packs/` 公共层：`pack_limits.dart`（体积/预览/文本/哈希/许可集）与 `pack_export.dart`（导出目标解析、串行落盘、稳定错误码 `pack_*`），供主题/宠物/伙伴共用
+  - 入口：设置 › 宠物「创意工坊」行、主题设置「主题创意工坊」、伙伴小屋菜单/名册/空态三处、`Spots.workshop` 与 `SpotCondition.workshopBuilt`、设置搜索条件、`AppIcons.workshop`、`companion_chrome` 的 `tertiary` 槽
+  - 文案：删 4 个 `workshop_*.arb` 分片（325 键）+ `searchNeedsWorkshop`/`searchKwWorkshop`/`companionSetupWorkshop`；桌面/设置标题改「主题包」、主题创作器改「主题创作器」
+  - 指南：`06-pets` 四份（zh/en × 普通/鸿蒙）删「创意工坊」整节，README/SKILL 去索引与关键词；`guide_sync.py` 重建
+  - 保留：本地主题导入/导出（「导出主题包 (.zip)」）、主题创作器、本地宠物包导入、伙伴从文件导入
 - [ ] 第二刀 C：伙伴小屋/陪伴模式/语音（`lib/companion` 23.6k 行、`ui/companion` 504K、`assets/companion` 148K、`assets/whale` 184K、202 个 Kotlin 文件牵连）
 - [ ] 组 3 宠物（在第二刀之后：`ui/pets`、`lib/pets`、`assets/pets` 2.7M、聊天浮层、设置入口、桌面浮窗、快捷方式）
 - [ ] 组 4 主题包与工坊（只删社区主题与投稿，保留本地主题/壁纸）

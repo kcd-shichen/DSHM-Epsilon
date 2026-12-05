@@ -178,7 +178,7 @@ void main() {
     expect(whale.sessionId, 'a-existing');
     expect(room.sessions.ofCharacter(HostRef.local, null), isNull);
     const imported = 'import:鲸鱼娘';
-    const workshop = 'workshop:鲸鱼娘';
+    const packKey = 'pack:鲸鱼娘';
     final creation = Completer<RpcResult>();
     room.a.held['session/create'] = (_) => creation.future;
     final first = room.sessions.ensureForCharacter(imported);
@@ -189,7 +189,7 @@ void main() {
     expect((await first).sessionId, 'imported');
     expect((await second).sessionId, 'imported');
     expect(room.a.argsOf('session/create'), hasLength(1));
-    expect((await room.sessions.ensureForCharacter(workshop)).sessionId, 'a-created');
+    expect((await room.sessions.ensureForCharacter(packKey)).sessionId, 'a-created');
     expect(room.a.argsOf('workspace/archiveSession'), isEmpty);
     final hidden = room.container.read(companionSessionFilterProvider);
     for (final id in ['a-existing', 'imported', 'a-created']) {
@@ -198,7 +198,7 @@ void main() {
     }
     await room.sessions.forgetCharacter(imported);
     expect(room.sessions.ofCharacter(HostRef.local, imported), isNull);
-    expect(room.sessions.ofCharacter(HostRef.local, workshop)?.sessionId, 'a-created');
+    expect(room.sessions.ofCharacter(HostRef.local, packKey)?.sessionId, 'a-created');
     expect(room.sessions.of(HostRef.local), same(whale));
   });
 
@@ -207,7 +207,7 @@ void main() {
     final room = _Room();
     await room.loaded();
     const role = 'import:one';
-    const other = 'workshop:two';
+    const other = 'pack:two';
     const archive = 'phone-archive';
     final loading = Completer<RpcResult>();
     final started = Completer<void>();

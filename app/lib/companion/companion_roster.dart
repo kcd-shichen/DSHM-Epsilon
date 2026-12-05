@@ -24,7 +24,7 @@ Future<bool> _queue = Future.value(false);
 /// her pack's name and the default persona). The first character ever seen
 /// simply owns what is there. True when they changed hands.
 ///
-/// It runs wherever she arrives (a switch here, a Workshop install made
+/// It runs wherever she arrives (a switch here, an install made
 /// elsewhere, a restart after one was cut short), so the settings always
 /// follow whoever is in the room.
 Future<bool> companionAdoptIdentity(WidgetRef ref, String key) =>

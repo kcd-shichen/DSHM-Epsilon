@@ -60,7 +60,6 @@ import '../../state/settings_state.dart';
 import '../../state/voice_model_state.dart';
 import '../../state/voice_settings.dart';
 import '../../state/voice_state.dart';
-import '../../state/workshop_catalog_state.dart' show WorkshopKindFilter, workshopCatalogProvider;
 import '../../usage/usage_stats.dart';
 import '../chat/model_sheet.dart';
 import '../chat/voice/voice_controller.dart';
@@ -78,7 +77,6 @@ import '../theme/semantic_colors.dart';
 import '../theme/motion.dart';
 import '../theme/surfaces.dart';
 import '../shell/page_frame.dart';
-import '../workshop/workshop_screen.dart';
 import '../workspace/directory_picker.dart';
 import 'companion_ask.dart';
 import 'companion_chrome.dart';
@@ -521,9 +519,9 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     return true;
   }
 
-  /// Closes what was opened over this room (her tasks, her page, the
-  /// workshop…) so the room itself shows, kept as it was. Unsaved edits up
-  /// there are asked about first, as on any way back to the chat.
+  /// Closes what was opened over this room (her tasks, her page) so the room
+  /// itself shows, kept as it was. Unsaved edits up there are asked about
+  /// first, as on any way back to the chat.
   Future<void> _comeForward() async {
     final route = ModalRoute.of(context);
     if (_leaving || route == null || route.isCurrent) return;
@@ -2065,66 +2063,10 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     }
   }
 
-  /// Another companion: from a file, or from 创意工坊.
+  /// Another companion, from a file on this phone.
   Future<void> _addCompanion() async {
-    final l10n = context.l10n;
-    final workshop = ref.read(workshopAvailableProvider);
-    final choice = await showAppSheet<String>(
-      context,
-      builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SettingsTile(
-              icon: AppIcons.folder,
-              tinted: false,
-              title: l10n.companionSetupImport,
-              onTap: () => Navigator.pop(sheet, 'file'),
-            ),
-            if (workshop)
-              SettingsTile(
-                icon: AppIcons.workshop,
-                tinted: false,
-                title: l10n.companionSetupWorkshop,
-                onTap: () => Navigator.pop(sheet, 'workshop'),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (!mounted) return;
-    switch (choice) {
-      case 'file':
-        await _import();
-        if (mounted && widget.sections) _selectTab(_CompanionTab.room);
-      case 'workshop':
-        ref.read(workshopCatalogProvider.notifier).setKind(WorkshopKindFilter.companion);
-        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WorkshopScreen()));
-        await _afterRosterWorkshop();
-    }
-  }
-
-  /// Back from 创意工坊: whoever it put in the room moves in.
-  Future<void> _afterRosterWorkshop() async {
-    final store = _store;
-    if (store == null || !mounted) return;
-    final identity = await store.characterIdentity();
-    if (!mounted) return;
-    if (identity.key != _characterSourceKey) {
-      setState(() {
-        _setCharacter(identity.character, identity.key);
-        _failure = null;
-        _stageReady = false;
-        _stageRun++;
-        _phase = _Phase.stage;
-      });
-      _attachment.updateCharacter(_character, _moves, sourceKey: _characterSourceKey);
-      if (widget.sections) _selectTab(_CompanionTab.room);
-    } else {
-      await _loadRoster();
-      // The same character updated: her stage was stopped for it.
-      await _afterWorkshop();
-    }
+    await _import();
+    if (mounted && widget.sections) _selectTab(_CompanionTab.room);
   }
 
   void _resetConversation() {
@@ -2780,47 +2722,6 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     _attachment.updateCharacter(_character, _moves, sourceKey: _characterSourceKey);
   }
 
-  /// No companion yet: one from 创意工坊, opened on its companions. Whoever
-  /// comes back installed moves straight in.
-  Future<void> _workshopFromSetup() async {
-    ref.read(workshopCatalogProvider.notifier).setKind(WorkshopKindFilter.companion);
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WorkshopScreen()));
-    final store = _store;
-    if (!mounted || _phase != _Phase.setup || store == null || !await store.installed()) return;
-    final identity = await store.characterIdentity();
-    if (!mounted || _phase != _Phase.setup) return;
-    setState(() {
-      _setCharacter(identity.character, identity.key);
-      _failure = null;
-      _installError = null;
-      _stageReady = false;
-      _stageRun++;
-      _phase = _Phase.stage;
-    });
-    _attachment.updateCharacter(_character, _moves, sourceKey: _characterSourceKey);
-  }
-
-  /// Back from the workshop. A companion installed or uninstalled there
-  /// changed the pack under her and the stage left: show whoever is in the
-  /// pack now, or the setup screen when nobody is.
-  Future<void> _afterWorkshop() async {
-    if (!mounted || _phase != _Phase.failed || _failure != companionStagePackChanged) return;
-    final here = await _store?.installed() ?? false;
-    if (!mounted || _phase != _Phase.failed || _failure != companionStagePackChanged) return;
-    if (here) {
-      await _retryStage();
-      return;
-    }
-    setState(() {
-      _phase = _Phase.setup;
-      _failure = null;
-      _stageReady = false;
-      _setCharacter(const CompanionCharacter(), null);
-    });
-    _attachment.updateCharacter(_character, _moves, sourceKey: _characterSourceKey);
-    _syncSignals();
-  }
-
   /// Why she couldn't load, in words: a model too new for the runtime says so.
   String _loadFailureText(L10n l10n) {
     final why = _failure ?? '';
@@ -3423,23 +3324,6 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
                 : null,
             onTap: () => run(_openAdapt, stage: true),
           ),
-          // 创意工坊: companions other people made. Only where this build has one to open.
-          if (ref.read(workshopAvailableProvider))
-            SettingsTile(
-              icon: AppIcons.workshop,
-              tinted: false,
-              title: l10n.workshopTitle,
-              subtitle: l10n.workshopEntrySubtitle,
-              onTap: () => run(
-                () => unawaited(
-                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WorkshopScreen())).then((_) {
-                    // She may have been updated there, her cover with her.
-                    if (_rosterWanted) unawaited(_loadRoster());
-                    return _afterWorkshop();
-                  }),
-                ),
-              ),
-            ),
         ],
       ),
       // 对话: where her words go and what she can look back on.
@@ -3745,8 +3629,6 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
             onAction: _bundledHere ? _installBundled : _import,
             secondary: _bundledHere ? l10n.companionSetupImportOther : null,
             onSecondary: _import,
-            tertiary: ref.read(workshopAvailableProvider) ? l10n.companionSetupWorkshop : null,
-            onTertiary: () => unawaited(_workshopFromSetup()),
           ),
         if (_phase == _Phase.failed)
           CompanionWelcome(

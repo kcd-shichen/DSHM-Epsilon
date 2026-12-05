@@ -14,7 +14,7 @@ Map<String, Object?> _exportNumbers(Object? value, [Set<String>? keys]) => {
 };
 
 List<String> _exportNames(Object? value) => value is List
-    ? value.whereType<String>().where((v) => workshopText(v, 160)).toList() : const [];
+    ? value.whereType<String>().where((v) => packText(v, 160)).toList() : const [];
 
 /// Known, data-only adaptation fields. Notes and any extra keys are omitted
 /// even when the author explicitly opts to include their name or persona.
@@ -22,12 +22,12 @@ Map<String, Object?> _exportAdapter(Object? value) {
   final raw = value is Map ? value : const {};
   final out = <String, Object?>{};
   if (raw['adapter'] == 1) out['adapter'] = 1;
-  if (workshopHash(raw['moc'])) out['moc'] = raw['moc'];
+  if (packHash(raw['moc'])) out['moc'] = raw['moc'];
   if (raw['params'] is Map) {
     out['params'] = {
       for (final e in (raw['params'] as Map).entries)
         if (companionAdaptParams.containsKey(e.key) && e.value is Map) e.key: {
-          'id': workshopText((e.value as Map)['id'], 160) ? (e.value as Map)['id'] : _exportNames((e.value as Map)['id']),
+          'id': packText((e.value as Map)['id'], 160) ? (e.value as Map)['id'] : _exportNames((e.value as Map)['id']),
           ..._exportNumbers(e.value, {'scale', 'offset'}),
         },
     };
@@ -36,7 +36,7 @@ Map<String, Object?> _exportAdapter(Object? value) {
     out['emotions'] = {
       for (final e in (raw['emotions'] as Map).entries)
         if ((companionAdaptEmotions.contains(e.key) || e.key == 'dizzy') && e.value is Map) e.key: {
-          if (workshopText((e.value as Map)['expression'], 160)) 'expression': (e.value as Map)['expression'],
+          if (packText((e.value as Map)['expression'], 160)) 'expression': (e.value as Map)['expression'],
           if ((e.value as Map)['face'] is Map) 'face': _exportNumbers((e.value as Map)['face'], {...companionAdaptParams.keys, 'eyelid'}),
           if ((e.value as Map)['gaze'] is List && ((e.value as Map)['gaze'] as List).length == 2 &&
               ((e.value as Map)['gaze'] as List).every((v) => v is num && v.isFinite)) 'gaze': (e.value as Map)['gaze'],
@@ -47,7 +47,7 @@ Map<String, Object?> _exportAdapter(Object? value) {
     out['actions'] = {
       for (final e in (raw['actions'] as Map).entries)
         if (companionAdaptActions.contains(e.key) && e.value is Map) e.key: {
-          if (workshopText((e.value as Map)['motion'], 160)) 'motion': (e.value as Map)['motion'],
+          if (packText((e.value as Map)['motion'], 160)) 'motion': (e.value as Map)['motion'],
           ..._exportNumbers(e.value, {'ms'}),
           if ((e.value as Map)['tracks'] is Map) 'tracks': {
             for (final track in ((e.value as Map)['tracks'] as Map).entries)
@@ -204,7 +204,7 @@ Future<void> _exportCompanion((String, String, Map<String, String>) args) async 
       if (overrides['persona'] case final String persona) 'persona': persona,
       ...(_exportAdapter(inventory.character)..remove('moc')..remove('adapter')),
     };
-    _complete(workshopText(character['name'], 160), 'companion_bad_metadata');
+    _complete(packText(character['name'], 160), 'companion_bad_metadata');
     _complete(overrides['persona'] == null || overrides['persona']!.runes.length <= 6000 &&
       !overrides['persona']!.runes.any((r) => r >= 0xd800 && r <= 0xdfff), 'companion_bad_metadata');
     final archive = Archive();
@@ -214,7 +214,7 @@ Future<void> _exportCompanion((String, String, Map<String, String>) args) async 
       _complete(isSafePackPath(name) && !name.contains(':'), 'companion_bad_reference');
       _complete(writtenNames.add(petNameAlias(name)), 'companion_bad_reference');
       expanded += bytes.length;
-      _complete(expanded <= workshopExpandedBytes && bytes.length <= companionMemberCap && archive.files.length < 1000, 'companion_too_large');
+      _complete(expanded <= packExpandedBytes && bytes.length <= companionMemberCap && archive.files.length < 1000, 'companion_too_large');
       _complete(bytes.isNotEmpty, 'companion_empty_file');
       if (_extension(name) == '.json') _complete(bytes.length <= companionJsonCap, 'companion_too_large');
       if (_extension(name) == '.png') {
@@ -249,7 +249,7 @@ Future<void> _exportCompanion((String, String, Map<String, String>) args) async 
       }
     }
     final bytes = ZipEncoder().encode(archive);
-    _complete(bytes.length <= workshopArchiveBytes, 'companion_too_large');
+    _complete(bytes.length <= packArchiveBytes, 'companion_too_large');
     final target = File(destination);
     _complete(!await target.exists(), 'companion_export_exists');
     await target.parent.create(recursive: true);

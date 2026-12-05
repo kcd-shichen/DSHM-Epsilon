@@ -74,7 +74,7 @@ class AppearanceEntryTile extends ConsumerWidget {
 class AppearancePage extends ConsumerWidget {
   const AppearancePage({super.key, this.showThemePacks});
 
-  /// Whether to show the declarative Theme Packs & Workshop section.
+  /// Whether to show the declarative Theme Packs section.
   /// Defaults to true inside the real app shell ([ThemeRevealHost]).
   final bool? showThemePacks;
 
@@ -124,7 +124,7 @@ class AppearancePage extends ConsumerWidget {
         ),
         if (includeThemePacks)
           SettingsSection(
-            title: AppLocale.isEnglish ? 'Theme Packs & Workshop' : '主题包与创意工坊',
+            title: AppLocale.isEnglish ? 'Theme Packs' : '主题包',
             children: const [ThemePacksSection()],
           ),
       ],

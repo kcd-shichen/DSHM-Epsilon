@@ -19,11 +19,10 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../packs/pack_export.dart';
+import '../packs/pack_limits.dart';
 import '../pets/pet_name_alias.dart';
 import '../pets/pet_pack_validator.dart' show decodePetJson, PetValidationException, pngSize;
-import '../workshop/workshop_export.dart';
-import '../workshop/workshop_models.dart';
-import '../workshop/workshop_receipt.dart';
 import 'companion_adapt_contract.dart'
     show companionAdaptParams, companionAdaptEmotions, companionAdaptActions, companionAdaptZones;
 import 'companion_lines.dart';
@@ -142,7 +141,6 @@ class CompanionRosterEntry {
   const CompanionRosterEntry({
     required this.key,
     required this.character,
-    required this.workshop,
     required this.active,
     required this.cover,
   });
@@ -150,10 +148,9 @@ class CompanionRosterEntry {
   /// The same key [CompanionPackStore.characterKey] gives once she's active.
   final String key;
   final CompanionCharacter character;
-  final WorkshopReceipt? workshop;
   final bool active;
 
-  /// `character/preview.png`, which a Workshop upload carries as its cover.
+  /// `character/preview.png`, her cover when the pack brings one.
   final File? cover;
 }
 
@@ -296,8 +293,6 @@ class CompanionPackStore {
     }
   }
 
-  Future<WorkshopReceipt?> workshopReceipt() => _exclusive(() => WorkshopReceipt.read(pack));
-
   /// A source key for the phone database's opaque character ID. Package
   /// metadata and display names cannot supply a local installation identity.
   Future<String?> characterKey() => _exclusive(() => _characterKeyOf(pack));
@@ -313,8 +308,6 @@ class CompanionPackStore {
     try {
       return await _characterKeyOf(pack);
     } on CompanionPackException {
-      return null;
-    } on WorkshopException {
       return null;
     } on FormatException {
       return null;
@@ -349,7 +342,6 @@ class CompanionPackStore {
         CompanionRosterEntry(
           key: key,
           character: await _characterOf(folder),
-          workshop: await WorkshopReceipt.read(folder),
           active: active,
           cover: await cover.exists() ? cover : null,
         ),
@@ -408,7 +400,7 @@ class CompanionPackStore {
 
   /// Exports model data only. User preferences are never read. Names/persona
   /// must be supplied explicitly for this export; otherwise a neutral name
-  /// and no persona are written. Audio, runtime and local receipts stay out.
+  /// and no persona are written. Audio, runtime and local identity files stay out.
   Future<File> exportZip(
     File destination, {
     String? name,
@@ -417,14 +409,14 @@ class CompanionPackStore {
     String? license,
     String? source,
   }) => _exclusive(() async {
-    final target = await workshopExportTarget(destination);
+    final target = await packExportTarget(destination);
     final output = target.path;
     final home = await root.exists()
         ? await root.resolveSymbolicLinks()
         : root.absolute.uri.normalizePath().toFilePath();
     final prefix = home.endsWith(Platform.pathSeparator) ? home : '$home${Platform.pathSeparator}';
     if (output == home || output.startsWith(prefix)) throw const CompanionPackException(CompanionPackProblem.storage);
-    await workshopCommitExport(
+    await packCommitExport(
       target,
       (staging) => compute(_exportCompanion, (
         pack.path,
@@ -453,38 +445,21 @@ class CompanionPackStore {
   /// `pack.previous`. A zip with only `character/` keeps the installed runtime.
   /// The same character (same key) is replaced, wherever she was; a different
   /// active one goes onto the shelf (see [shelve]).
-  Future<void> install(String zip, {WorkshopReceipt? workshop, bool replaceExisting = false}) =>
-      _installPackage(zip, workshop: workshop, replaceExisting: replaceExisting);
+  Future<void> install(String zip) => _installPackage(zip);
 
   /// Only the app's actual bundled-asset entry calls this. An imported ZIP
   /// cannot opt into the built-in character's phone memories.
   Future<void> installBundled(String zip) => _installPackage(zip, bundled: true);
 
-  Future<void> _installPackage(
-    String zip, {
-    WorkshopReceipt? workshop,
-    bool replaceExisting = false,
-    bool bundled = false,
-  }) => _exclusive(
+  Future<void> _installPackage(String zip, {bool bundled = false}) => _exclusive(
     () => _change(() async {
-      if (workshop != null && workshop.kind != 'companion') workshopInvalid('workshop_install_record');
-      final key = workshop == null ? (bundled ? companionBundledCharacterKey : _newCharacterKey()) : null;
-      final incoming = key ?? _workshopKey(workshop!);
+      final key = bundled ? companionBundledCharacterKey : _newCharacterKey();
+      final incoming = key;
       final current = shelve ? await _keepableKey() : null;
-      if (workshop != null) {
-        // Only an active pack this install replaces needs the Workshop's
-        // rules or the person's say; a different one just goes on the shelf.
-        if (current == null || current == incoming) {
-          await workshopCheckReplacement(pack, workshop, replaceExisting: replaceExisting);
-        }
-        // A shelved copy of the same item is replaced too, under the same rules.
-        await workshopCheckReplacement(_shelved(incoming), workshop, replaceExisting: true);
-      }
       final _InstallArgs args = (
         zip,
         root.path,
         expectedRuntime,
-        workshop == null ? null : jsonEncode(workshop.toJson()),
         key,
         _shelfName(incoming),
         current == null || current == incoming ? null : _shelfName(current),
@@ -498,9 +473,8 @@ class CompanionPackStore {
     }),
   );
 
-  Future<void> remove({WorkshopReceipt? expectedWorkshop}) => _exclusive(
+  Future<void> remove() => _exclusive(
     () => _change(() async {
-      if (expectedWorkshop != null) await workshopCheckRemoval(pack, expectedWorkshop);
       final trash = Directory('${root.path}/pack.trash');
       if (await trash.exists()) await trash.delete(recursive: true);
       // A leftover backup or swap note must never resurrect an intentional
@@ -521,15 +495,14 @@ class _CompanionRootState {
   final before = <Future<void> Function()>[];
 }
 
-/// (zip, root, expected runtime, receipt JSON, identity key to write, the
-/// newcomer's shelf folder, the active pack's shelf folder or null to
-/// replace it).
-typedef _InstallArgs = (String, String, String, String?, String?, String, String?);
+/// (zip, root, expected runtime, identity key to write, the newcomer's shelf
+/// folder, the active pack's shelf folder or null to replace it).
+typedef _InstallArgs = (String, String, String, String, String, String?);
 
 Future<void> _install(_InstallArgs args) => _installWithOutput(args, (path) => OutputFileStream(path));
 
 Future<void> _installWithOutput(_InstallArgs args, OutputFileStream Function(String path) openOutput) async {
-  final (zipPath, rootPath, expected, receiptJson, characterKey, incomingFolder, outgoingFolder) = args;
+  final (zipPath, rootPath, expected, characterKey, incomingFolder, outgoingFolder) = args;
   final staging = Directory('$rootPath/pack.staging');
   final previous = Directory('$rootPath/pack.previous');
   final live = Directory('$rootPath/pack');
@@ -654,17 +627,7 @@ Future<void> _installWithOutput(_InstallArgs args, OutputFileStream Function(Str
     }
     await File('${staging.path}/character/index.json').writeAsString(jsonEncode(characterFiles));
 
-    if (receiptJson != null) {
-      // Workshop character-only payloads may not smuggle a runtime, a stale
-      // generated index or the local receipt into the published archive.
-      if (targets.any((item) => !item.$2.startsWith('character/') || item.$2 == 'character/index.json')) {
-        throw const CompanionPackException(CompanionPackProblem.forbiddenFile);
-      }
-      final reason = await _packUnavailable((staging.path, expected));
-      if (reason != null) throw CompanionPackException(CompanionPackProblem.notAPack, reason);
-      await File('${staging.path}/$workshopReceiptName').writeAsString(receiptJson, flush: true);
-    }
-    if (characterKey != null) await _writeCharacterKey(staging, characterKey);
+    await _writeCharacterKey(staging, characterKey);
 
     // The same character's old pack, active or shelved, waits in
     // pack.previous and is discarded only after the new one is live. If
@@ -721,9 +684,6 @@ String _newCharacterKey() {
   return 'local:${base64Url.encode(List<int>.generate(18, (_) => random.nextInt(256)))}';
 }
 
-String _workshopKey(WorkshopReceipt workshop) =>
-    'workshop:${jsonEncode([workshop.origin.toString(), workshop.kind, workshop.id])}';
-
 /// A key holds `:`, `/` and a whole origin; its hash is a folder name.
 String _shelfName(String key) => sha256.convert(utf8.encode(key)).toString().substring(0, 32);
 
@@ -733,8 +693,6 @@ Future<String?> _characterKeyOf(Directory pack, {bool assign = true}) async {
       !await File('${pack.path}/character/index.json').exists()) {
     return null;
   }
-  final workshop = await WorkshopReceipt.read(pack);
-  if (workshop != null) return _workshopKey(workshop);
   final identity = File('${pack.path}/$_characterIdentityName');
   if (await identity.exists()) {
     if (await identity.length() > 256) {

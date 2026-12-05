@@ -22,7 +22,6 @@ import '../common/expand_reveal.dart';
 import '../settings/settings_widgets.dart';
 import '../theme/app_icons.dart';
 import '../shell/page_frame.dart';
-import '../workshop/workshop_screen.dart';
 import 'overlay_settings_tile.dart';
 import 'pet_custom_size.dart';
 import 'pet_picker.dart';
@@ -84,21 +83,6 @@ class PetSettingsPage extends ConsumerWidget {
             ),
           ],
         ),
-        // 创意工坊: pets other people made. Only where this build has one to open.
-        if (ref.watch(workshopAvailableProvider))
-          SettingsSection(
-            children: [
-              SettingsTile(
-                spot: Spots.workshop,
-                icon: AppIcons.workshop,
-                tinted: false,
-                subtitle: l10n.workshopEntrySubtitle,
-                onTap: () => unawaited(
-                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WorkshopScreen())),
-                ),
-              ),
-            ],
-          ),
         ExpandReveal(
           open: prefs.enabled,
           child: Column(

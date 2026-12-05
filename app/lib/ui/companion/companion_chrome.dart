@@ -927,8 +927,6 @@ class CompanionWelcome extends StatelessWidget {
     this.error,
     this.secondary,
     this.onSecondary,
-    this.tertiary,
-    this.onTertiary,
   });
 
   final String title;
@@ -941,9 +939,6 @@ class CompanionWelcome extends StatelessWidget {
   final String? secondary;
   final VoidCallback? onSecondary;
 
-  /// One more way in under the others (创意工坊).
-  final String? tertiary;
-  final VoidCallback? onTertiary;
   final PetStateName state;
   final String? error;
 
@@ -1012,15 +1007,6 @@ class CompanionWelcome extends StatelessWidget {
                         onPressed: onSecondary,
                         child: Text(label),
                       ),
-                    ),
-                  if (tertiary case final label? when !busy)
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        foregroundColor: theme.colorScheme.onSurfaceVariant,
-                        shape: const StadiumBorder(),
-                      ),
-                      onPressed: onTertiary,
-                      child: Text(label),
                     ),
                   if (error != null) ...[
                     const SizedBox(height: 16),

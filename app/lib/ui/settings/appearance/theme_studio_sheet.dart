@@ -201,7 +201,7 @@ class _ThemeStudioSheetState extends ConsumerState<ThemeStudioSheet> {
         mainAxisSize: MainAxisSize.min,
         children: [
           SheetHeader(
-            english ? 'Theme Studio' : '主题工坊创作器',
+            english ? 'Theme Studio' : '主题创作器',
             actions: [
               SheetIconButton(
                 key: const ValueKey('theme-studio-json'),

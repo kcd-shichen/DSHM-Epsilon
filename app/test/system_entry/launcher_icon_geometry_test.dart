@@ -133,7 +133,7 @@ void main() {
       String action(String name) {
         final m = RegExp('val $name = ([^\\n]+)').firstMatch(entry);
         expect(m, isNotNull, reason: name);
-        return '$applicationId' + m!.group(1)!.split('+').last.trim().replaceAll('"', '');
+        return applicationId + m!.group(1)!.split('+').last.trim().replaceAll('"', '');
       }
       expect(
         [for (final s in shortcuts) attr(s, 'action')],

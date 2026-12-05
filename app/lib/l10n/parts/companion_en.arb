@@ -1202,10 +1202,6 @@
   "@companionShakeDizzy": {
     "description": "What she says when the phone is shaken, for any character."
   },
-  "companionSetupWorkshop": "Find one in the Workshop",
-  "@companionSetupWorkshop": {
-    "description": "On the companion setup screen: open the Workshop on its companions to download one."
-  },
   "companionRosterTitle": "Companions",
   "companionRosterHere": "In the room",
   "companionRosterAdd": "Add a companion",
@@ -1219,7 +1215,7 @@
     "description": "Under the companion who is in the room now."
   },
   "@companionRosterAdd": {
-    "description": "Row that adds another companion (from a file or the Workshop)."
+    "description": "Row that adds another companion (from a file)."
   },
   "@companionRosterBring": {
     "description": "Switch to this companion: she moves into the room, the current one is kept."

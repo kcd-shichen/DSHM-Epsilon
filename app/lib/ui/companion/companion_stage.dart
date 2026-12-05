@@ -17,7 +17,7 @@ import '../../companion/companion_moves.dart';
 import '../../companion/companion_pack.dart';
 import '../../companion/companion_server.dart';
 import '../../pets/pet_pack_validator.dart' show pngIntact, pngSize;
-import '../../workshop/workshop_models.dart' show workshopPreviewBytes, workshopPreviewSide;
+import '../../packs/pack_limits.dart' show packPreviewBytes, packPreviewSide;
 import '../plugins/islands/island_platform.dart';
 import '../web/web_view_guard.dart';
 
@@ -250,7 +250,7 @@ class _CompanionStageState extends State<CompanionStage> with WidgetsBindingObse
       }
       if (cover) {
         query['mode'] = 'cover';
-        query['coverSide'] = '$workshopPreviewSide';
+        query['coverSide'] = '$packPreviewSide';
         query.putIfAbsent('maxTexture', () => '2048');
       }
       final page = server.pageUrl(query: query);
@@ -343,7 +343,7 @@ class _CompanionStageState extends State<CompanionStage> with WidgetsBindingObse
 
   void _onMessage(String raw) {
     if (!mounted) return;
-    if (_cover && raw.length > (workshopPreviewBytes + 2) ~/ 3 * 4 + 32) {
+    if (_cover && raw.length > (packPreviewBytes + 2) ~/ 3 * 4 + 32) {
       _fail('cover size');
       return;
     }
@@ -365,8 +365,8 @@ class _CompanionStageState extends State<CompanionStage> with WidgetsBindingObse
           }
           try {
             final png = base64Decode(data);
-            if (png.length > workshopPreviewBytes ||
-                pngSize(png) != (workshopPreviewSide, workshopPreviewSide) ||
+            if (png.length > packPreviewBytes ||
+                pngSize(png) != (packPreviewSide, packPreviewSide) ||
                 !pngIntact(png)) {
               _fail('cover png');
               return;
