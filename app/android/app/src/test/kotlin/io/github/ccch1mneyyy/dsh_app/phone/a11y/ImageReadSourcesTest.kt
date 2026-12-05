@@ -99,10 +99,8 @@ class ImageReadSourcesTest {
                 })
             })
         val pixels = byteArrayOf(1)
-        fun exported(localText: LocalOcrResult, capturedEpoch: Long? = 7L,
-                     currentEpoch: Long? = 7L): ScreenSnapshot {
-            val bytes = companionScreenImage(pixels, "example.a", localText, capturedEpoch, currentEpoch)
-            val candidate = shot(1, bytes = bytes)
+        fun exported(localText: LocalOcrResult): ScreenSnapshot {
+            val candidate = shot(1, bytes = pixels)
             return gate.filterScreen(ScreenSnapshot("image", formatted.text, "A", "example.a",
                 image = candidate.bytes, imageMime = candidate.mime, readPackages = setOf("example.a"),
                 imageReadPackages = ImageReadSources.knownPackages(allowed, candidate, own)))
@@ -123,9 +121,6 @@ class ImageReadSourcesTest {
         assertSame(pixels, withCleanImage.image)
         assertEquals(formatted.text, withCleanImage.text)
         assertEquals(setOf("example.a"), withCleanImage.imageReadPackages)
-        assertNull(exported(clean, currentEpoch = 8L).image)
-        assertNull(exported(clean, currentEpoch = null).image)
-        assertNull(exported(clean, capturedEpoch = null, currentEpoch = null).image)
         assertNull(exported(recognized(emptyList())).image)
         assertNull(exported(recognized(listOf("   "))).image)
         assertNull(exported(LocalOcrResult.Unavailable(LocalOcrResult.Reason.DISABLED)).image)

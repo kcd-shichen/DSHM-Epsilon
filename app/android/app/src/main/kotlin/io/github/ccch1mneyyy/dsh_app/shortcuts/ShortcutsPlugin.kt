@@ -16,7 +16,6 @@ import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
 import io.github.ccch1mneyyy.dsh_app.BuildConfig
 import io.github.ccch1mneyyy.dsh_app.R
-import io.github.ccch1mneyyy.dsh_app.companion.CompanionAssistant
 import io.github.ccch1mneyyy.dsh_app.icons.LauncherIconPlugin
 import java.util.UUID
 import java.util.concurrent.ExecutorService
@@ -26,7 +25,7 @@ import java.util.concurrent.Executors
  * Launcher shortcuts and the Quick Settings tile: MethodChannel `dsh/shortcuts`.
  *
  * Entries ([EntryActivity] → MainActivity as [ACTION_ENTRY]) are pushed to Dart as `entry`
- * calls, `{kind: new | voice | chat | screenshot | companion_task, sessionId?, host?, text?, path?, taskId?, taskRev?}`, after
+ * calls, `{kind: new | voice | chat | screenshot, sessionId?, host?, text?, path?}`, after
  * Dart's `ready` (held until then, like links/LinksPlugin). An entry without this process's
  * [token] is ignored. `text` is
  * 问一句's text the floating pet couldn't send itself (pet/PetOverlay.kt): it waits in the composer.
@@ -149,23 +148,6 @@ class ShortcutsPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHa
         }
         // Consumed either way: an entry without our token goes nowhere.
         if (intent.getStringExtra(EXTRA_TOKEN) != token) return true
-        if (kind == KIND_COMPANION_ASSISTANT) {
-            val event = mapOf("kind" to kind,
-                "page" to CompanionAssistant.takePage(intent.getStringExtra(EXTRA_ASSIST_PAGE)),
-                "returnToApp" to intent.getBooleanExtra(EXTRA_ASSIST_RETURN, false))
-            // Repeated system invocations while Flutter is starting all open the same room.
-            pending.removeAll { it["kind"] == KIND_COMPANION_ASSISTANT }
-            if (ready) methods.invokeMethod("entry", event) else pending += event
-            return true
-        }
-        if (kind == KIND_COMPANION_TASK) {
-            val taskId = intent.getStringExtra(EXTRA_TASK)
-            val revision = intent.getLongExtra(EXTRA_TASK_REV, 0)
-            if (taskId.isNullOrEmpty() || revision < 1) return true
-            val event = mapOf("kind" to kind, "taskId" to taskId, "taskRev" to revision)
-            if (ready) methods.invokeMethod("entry", event) else pending += event
-            return true
-        }
         if (kind != KIND_NEW && kind != KIND_VOICE && kind != KIND_CHAT) return true
         val sessionId = intent.getStringExtra(EXTRA_SESSION)
         if (kind == KIND_CHAT && sessionId.isNullOrEmpty()) return true
@@ -187,18 +169,12 @@ class ShortcutsPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHa
         val EXTRA_TEXT = BuildConfig.APPLICATION_ID + ".entry.TEXT"
         val EXTRA_PATH = BuildConfig.APPLICATION_ID + ".entry.PATH"
         val EXTRA_TOKEN = BuildConfig.APPLICATION_ID + ".entry.TOKEN"
-        val EXTRA_TASK = BuildConfig.APPLICATION_ID + ".entry.TASK"
-        val EXTRA_TASK_REV = BuildConfig.APPLICATION_ID + ".entry.TASK_REV"
-        val EXTRA_ASSIST_PAGE = BuildConfig.APPLICATION_ID + ".entry.ASSIST_PAGE"
-        val EXTRA_ASSIST_RETURN = BuildConfig.APPLICATION_ID + ".entry.ASSIST_RETURN"
-        const val KIND_COMPANION_ASSISTANT = "companion_assistant"
         private val EXTRA_TAKEN = BuildConfig.APPLICATION_ID + ".entry.TAKEN"
 
         const val KIND_NEW = "new"
         const val KIND_VOICE = "voice"
         const val KIND_CHAT = "chat"
         const val KIND_SCREENSHOT = "screenshot"
-        const val KIND_COMPANION_TASK = "companion_task"
 
         const val MAX_RECENT = 3
         const val RECENT_PREFIX = "chat:"

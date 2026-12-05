@@ -17,16 +17,16 @@ import java.io.File
 import java.util.Locale
 
 /**
- * Her voice in 伙伴小屋: the phone's own text-to-speech, MethodChannel `dsh/speech_voice`
- * (lib/companion/companion_voice.dart). The app keeps no audio; the system's engine does what it
+ * The app's voice: the phone's own text-to-speech, MethodChannel `dsh/speech_voice`
+ * (lib/speech/speech_voice.dart). The app keeps no audio; the system's engine does what it
  * does with the text.
  *
  * `ready` initializes the engine (retrying a failed init on a later call) and answers whether it
  * can speak the language asked for.
  * `speak` queues one sentence under an id (or replaces everything with `flush`); `play` plays one
- * sentence of an external voice from a file the app fetched (lib/companion/companion_voice_source.dart);
+ * sentence of an external voice from a file the app fetched (lib/speech/speech_voice_source.dart);
  * `stop` drops what is speaking, playing and queued. Progress comes back on the same channel as `event` calls: `start`,
- * `range` (Android 8+: the characters being spoken now, for her mouth), `done`, `stopped`, `error`.
+ * `range` (Android 8+: the characters being spoken now), `done`, `stopped`, `error`.
  *
  * Audio focus for the phone's voice: transient, others duck, held while lines are queued or speaking
  * and a moment after (she often talks while operating another app). Losing it ends what she is
