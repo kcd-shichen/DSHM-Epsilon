@@ -91,10 +91,17 @@ void main() {
   });
 
   group('static shortcuts', () {
-    final xml = readRes('xml/shortcuts.xml');
-    final entry = _source('shortcuts/EntryActivity.kt');
+    // There is no res/xml/shortcuts.xml to read: a checked-in copy would collide
+    // with the file :app:generateShortcuts writes (same resource name), and the
+    // attributes must carry the applicationId as a literal, so the file is
+    // generated per build from the template in build.gradle.kts. Read that.
     final gradle = File('android/app/build.gradle.kts').readAsStringSync();
-    final applicationId = RegExp(r'applicationId = "([^"]+)"').firstMatch(gradle)!.group(1)!;
+    final baseId = RegExp(r'\?: "([^"]+)"').firstMatch(gradle)!.group(1)!;
+    final override = Platform.environment['DSH_APPLICATION_ID']?.trim();
+    final applicationId = override == null || override.isEmpty ? baseId : override;
+    final template = RegExp(r'"""\s*(<\?xml[\s\S]*?</shortcuts>)\s*"""').firstMatch(gradle)!.group(1)!;
+    final xml = template.replaceAll(r'$target', applicationId);
+    final entry = _source('shortcuts/EntryActivity.kt');
     final strings = readRes('values-zh/entry_strings.xml');
 
     final shortcuts = RegExp(r'<shortcut\b([\s\S]*?)</shortcut>').allMatches(xml).map((m) => m.group(1)!).toList();
@@ -121,13 +128,21 @@ void main() {
     });
 
     test('point at EntryActivity with the actions it knows', () {
+      // EntryActivity builds each action from BuildConfig.APPLICATION_ID + ".action.X"
+      // (a plain val, not a const, so `_constant` does not apply).
+      String action(String name) {
+        final m = RegExp('val $name = ([^\\n]+)').firstMatch(entry);
+        expect(m, isNotNull, reason: name);
+        return '$applicationId' + m!.group(1)!.split('+').last.trim().replaceAll('"', '');
+      }
       expect(
         [for (final s in shortcuts) attr(s, 'action')],
-        [_constant(entry, 'ACTION_NEW_CHAT'), _constant(entry, 'ACTION_VOICE')],
+        [action('ACTION_NEW_CHAT'), action('ACTION_VOICE')],
       );
       for (final s in shortcuts) {
         expect(attr(s, 'targetPackage'), applicationId);
-        expect(attr(s, 'targetClass'), '$applicationId.shortcuts.EntryActivity');
+        // The class lives under the Kotlin namespace, which stays upstream's.
+        expect(attr(s, 'targetClass'), 'io.github.ccch1mneyyy.dsh_app.shortcuts.EntryActivity');
       }
     });
   });
