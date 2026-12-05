@@ -77,7 +77,7 @@
   - 指南：删 `docs/guide/{zh,en}/13-tavern.md`，README/SKILL/01/03/10/11 与 harmony 对应页去掉酒馆行，`guide_sync.py` 重建 34 个文件
   - 法务：删 SillyTavern 条目与 jQuery/Lodash/Zod/YAML 四个画布库（连同 `assets/licenses/` 四个许可文件与测断言、`assets/licenses/*` 的 pubspec 条目）
   - 顺手：`THIRD_PARTY_NOTICES.md` 与 `third_party_licenses_test.dart` 里组 1 遗留的 discourse-emojis 条目（`app/lib/forum` 已删，注册早没了）；`ci.yml` 的 `dsh_tavern` 包测试
-  - 保留未删：`UsageCount.tavern`、`UsageTokenSource.tavern`、`UsageOperation.onboardingTavern` 是上报契约/本地账本的线上键，组 5 删上报时一起清；`MarkdownPatterns`、`WallpaperBackdrop.scene`、`Composer.sendWhenEmpty` 等通用件已无调用方，随伙伴（第二刀 C）一并回收
+  - 保留未删：`UsageCount.tavern`、`UsageTokenSource.tavern`、`UsageOperation.onboardingTavern` 是上报契约/本地账本的线上键，组 5 删上报时一起清；`MarkdownPatterns`、`Composer.sendWhenEmpty` 等通用件仍在用，`WallpaperBackdrop.scene` 等组 3/4 再看
 - [x] 第二刀 B：创意工坊（2026-12-05，同日真机验收通过）
   - 删除 `app/lib/workshop`（8 文件 1,990 行）、`app/lib/ui/workshop`（23 文件 6,168 行）、`app/lib/state/workshop_*`（12 文件 3,141 行）
   - 删除测试 63 文件：`test/workshop`、`test/state/workshop_*`、`test/ui/workshop`、`test/support/workshop_*`、`companion_workshop_test`、`pet_workshop_export_test`
