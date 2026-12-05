@@ -78,7 +78,7 @@
   - 法务：删 SillyTavern 条目与 jQuery/Lodash/Zod/YAML 四个画布库（连同 `assets/licenses/` 四个许可文件与测断言、`assets/licenses/*` 的 pubspec 条目）
   - 顺手：`THIRD_PARTY_NOTICES.md` 与 `third_party_licenses_test.dart` 里组 1 遗留的 discourse-emojis 条目（`app/lib/forum` 已删，注册早没了）；`ci.yml` 的 `dsh_tavern` 包测试
   - 保留未删：`UsageCount.tavern`、`UsageTokenSource.tavern`、`UsageOperation.onboardingTavern` 是上报契约/本地账本的线上键，组 5 删上报时一起清；`MarkdownPatterns`、`WallpaperBackdrop.scene`、`Composer.sendWhenEmpty` 等通用件已无调用方，随伙伴（第二刀 C）一并回收
-- [x] 第二刀 B：创意工坊（2026-12-05）
+- [x] 第二刀 B：创意工坊（2026-12-05，同日真机验收通过）
   - 删除 `app/lib/workshop`（8 文件 1,990 行）、`app/lib/ui/workshop`（23 文件 6,168 行）、`app/lib/state/workshop_*`（12 文件 3,141 行）
   - 删除测试 63 文件：`test/workshop`、`test/state/workshop_*`、`test/ui/workshop`、`test/support/workshop_*`、`companion_workshop_test`、`pet_workshop_export_test`
   - **整机制删 `WorkshopReceipt`**：三个 library 不再读/写 `.workshop-source.json`，`install(zip)` 不再接受 workshop 参数，`remove()` 不再校验期望记录，`workshopReceipt(s)` 删除；替换由本地 id 决定
