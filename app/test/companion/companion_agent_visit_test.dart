@@ -22,7 +22,7 @@ import 'package:dsh_app/companion/companion_public_lookup.dart';
 import 'package:dsh_app/companion/companion_signal_consent.dart';
 import 'package:dsh_app/companion/companion_signals.dart';
 import 'package:dsh_app/companion/companion_state.dart';
-import 'package:dsh_app/companion/companion_voice.dart' show CompanionPhoneLines;
+import 'package:dsh_app/speech/speech_voice.dart' show CompanionPhoneLines;
 import 'package:dsh_app/companion/companion_widget.dart';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/notify/chat_alerts.dart';

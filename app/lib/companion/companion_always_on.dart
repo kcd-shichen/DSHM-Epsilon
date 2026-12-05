@@ -23,8 +23,8 @@ import 'companion_reply.dart';
 import 'companion_residency.dart';
 import 'companion_screen_observer.dart';
 import 'companion_state.dart' show companionNameProvider;
-import 'companion_voice.dart';
-import 'companion_voice_source.dart' show CompanionVoiceSource;
+import '../speech/speech_voice.dart';
+import '../speech/speech_voice_source.dart' show SpeechVoiceSource;
 
 /// DshApp watches this provider. Merely reading an ordinary Provider does not
 /// retain the Ref.listen dependencies needed by a resident visit.
@@ -63,8 +63,8 @@ class CompanionAlwaysOnOwner {
   final CompanionResidency channel;
   final PetOverlayChannel overlay;
   late final StreamSubscription<CompanionResidentInput> _input;
-  late final StreamSubscription<CompanionVoiceEvent> _voiceEvents;
-  late final CompanionSpeaker _speaker;
+  late final StreamSubscription<SpeechVoiceEvent> _voiceEvents;
+  late final SpeechSpeaker _speaker;
   late final CompanionScreenObserver _screen;
   CompanionScreenObserver get screen => _screen;
   ProviderSubscription<Object>? _screenRoute;
@@ -476,7 +476,7 @@ class CompanionAlwaysOnOwner {
       _hush();
     }
     // The phone's own synthesizer takes only so much at once, as in her room.
-    final parts = settings.source == CompanionVoiceSource.system ? companionSystemSpeechParts(words) : [words];
+    final parts = settings.source == SpeechVoiceSource.system ? systemSpeechParts(words) : [words];
     final utterance = _voiceSerial + 1;
     for (final part in parts) {
       final voiceId = 'float:${_status.epoch}:${++_voiceSerial}';
@@ -485,20 +485,20 @@ class CompanionAlwaysOnOwner {
     }
   }
 
-  void _voiceEvent(CompanionVoiceEvent event) {
+  void _voiceEvent(SpeechVoiceEvent event) {
     final line = _voices[event.id];
     if (line == null) return;
     switch (event.type) {
-      case CompanionVoiceEventType.start:
+      case SpeechVoiceEventType.start:
         unawaited(overlay.companionSpeech(id: line.bubble, chars: line.chars, speaking: true));
-      case CompanionVoiceEventType.range:
+      case SpeechVoiceEventType.range:
         unawaited(
           overlay.companionSpeech(id: line.bubble, chars: (event.end ?? 0) - (event.start ?? 0), speaking: true),
         );
-      case CompanionVoiceEventType.done || CompanionVoiceEventType.stopped || CompanionVoiceEventType.error:
+      case SpeechVoiceEventType.done || SpeechVoiceEventType.stopped || SpeechVoiceEventType.error:
         _voices.remove(event.id);
         unawaited(overlay.companionSpeech(id: line.bubble, chars: 0, speaking: false));
-      case CompanionVoiceEventType.fallback:
+      case SpeechVoiceEventType.fallback:
         break;
     }
   }

@@ -7,9 +7,9 @@ import 'dart:io';
 
 import 'package:dsh_app/companion/companion_keeper.dart';
 import 'package:dsh_app/companion/companion_pack.dart';
-import 'package:dsh_app/companion/companion_voice.dart';
-import 'package:dsh_app/companion/companion_voice_source.dart';
-import 'package:dsh_app/ui/companion/companion_voice_page.dart';
+import 'package:dsh_app/speech/speech_voice.dart';
+import 'package:dsh_app/speech/speech_voice_source.dart';
+import 'package:dsh_app/ui/speech/voice_reading_page.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:dsh_app/l10n/gen/app_localizations.dart';
@@ -28,20 +28,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'phone_keeper_fake.dart';
 
-const _channel = MethodChannel('dsh/companion_voice');
+const _channel = MethodChannel('dsh/speech_voice');
 
 void main() {
-  group('companionSpeakable', () {
+  group('speechSpeakable', () {
     test('whole sentences while streaming, the rest once finished', () {
-      expect(companionSpeakable('你好', 0, final_: false), ('', 0));
-      expect(companionSpeakable('你好。今天', 0, final_: false), ('你好。', 3));
-      expect(companionSpeakable('你好。今天好累！我', 3, final_: false), ('今天好累！', 8));
-      expect(companionSpeakable('你好。今天好累！我在', 8, final_: true), ('我在', 10));
-      expect(companionSpeakable('你好。', 3, final_: true), ('', 3));
+      expect(speechSpeakable('你好', 0, final_: false), ('', 0));
+      expect(speechSpeakable('你好。今天', 0, final_: false), ('你好。', 3));
+      expect(speechSpeakable('你好。今天好累！我', 3, final_: false), ('今天好累！', 8));
+      expect(speechSpeakable('你好。今天好累！我在', 8, final_: true), ('我在', 10));
+      expect(speechSpeakable('你好。', 3, final_: true), ('', 3));
     });
 
     test('a retry that took words back starts over from where it now ends', () {
-      expect(companionSpeakable('好。', 10, final_: false), ('', 2));
+      expect(speechSpeakable('好。', 10, final_: false), ('', 2));
     });
   });
 
@@ -322,15 +322,15 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            companionVoiceClientProvider.overrideWithValue(() => client),
-            companionVoiceFolderProvider.overrideWithValue(() async => folder),
+            speechVoiceClientProvider.overrideWithValue(() => client),
+            speechVoiceFolderProvider.overrideWithValue(() async => folder),
           ],
           child: MaterialApp(
             theme: buildDarkTheme(),
             localizationsDelegates: L10n.localizationsDelegates,
             supportedLocales: L10n.supportedLocales,
             locale: const Locale('zh'),
-            home: const CompanionVoicePage(),
+            home: const SpeechVoicePage(),
           ),
         ),
       );
@@ -361,7 +361,7 @@ void main() {
 
       // The public notifier seeds A/B/C; only the following UI choices are
       // under the held write. No private Page field or replacement notifier.
-      final container = ProviderScope.containerOf(tester.element(find.byType(CompanionVoicePage)));
+      final container = ProviderScope.containerOf(tester.element(find.byType(SpeechVoicePage)));
       final notifier = container.read(companionVoiceSettingsProvider.notifier);
       const seedKeys = {'mimo': 'mimo-key', 'bailian': 'bailian-key', 'openai': 'openai-key'};
       const voices = {'mimo': '茉莉', 'bailian': 'Cherry', 'openai': 'coral'};
@@ -492,10 +492,10 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            companionVoiceClientProvider.overrideWithValue(() => client),
-            companionVoiceFolderProvider.overrideWithValue(() async => folder),
-            companionVoiceSampleFolderProvider.overrideWithValue(() async => folder),
-            companionVoicePickerProvider.overrideWithValue(() async {
+            speechVoiceClientProvider.overrideWithValue(() => client),
+            speechVoiceFolderProvider.overrideWithValue(() async => folder),
+            speechVoiceSampleFolderProvider.overrideWithValue(() async => folder),
+            speechVoicePickerProvider.overrideWithValue(() async {
               picks++;
               return picks == 1
                   ? (Stream.value(wav), wav.length)
@@ -507,7 +507,7 @@ void main() {
             localizationsDelegates: L10n.localizationsDelegates,
             supportedLocales: L10n.supportedLocales,
             locale: const Locale('zh'),
-            home: const CompanionVoicePage(),
+            home: const SpeechVoicePage(),
           ),
         ),
       );
@@ -543,7 +543,7 @@ void main() {
       expect(body['model'], 'mimo-v2.5-tts-voiceclone');
       expect((body['audio'] as Map)['voice'], startsWith('data:audio/wav;base64,'));
 
-      final container = ProviderScope.containerOf(tester.element(find.byType(CompanionVoicePage)), listen: false);
+      final container = ProviderScope.containerOf(tester.element(find.byType(SpeechVoicePage)), listen: false);
       // A public settings write establishes on=true before the tested UI actions.
       await tester.runAsync(
         () => container
@@ -574,11 +574,11 @@ void main() {
       await tester.pump();
       final chosen = container.read(companionVoiceSettingsProvider)!;
       expect((chosen.on, chosen.cloneOn, chosen.source, chosen.follow, chosen.preset),
-          (false, false, CompanionVoiceSource.system, true, 'openai'));
+          (false, false, SpeechVoiceSource.system, true, 'openai'));
 
       // The filename already exists: observe the real settings commit, not exists().
       await tester.runAsync(() async {
-        final committed = Completer<CompanionVoiceSettings>();
+        final committed = Completer<SpeechVoiceSettings>();
         final subscription = container.listen(companionVoiceSettingsProvider, (_, next) {
           if (next != null && !committed.isCompleted) committed.complete(next);
         });
@@ -640,15 +640,15 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            companionVoiceClientProvider.overrideWithValue(() => client),
-            companionVoiceFolderProvider.overrideWithValue(() async => folder),
+            speechVoiceClientProvider.overrideWithValue(() => client),
+            speechVoiceFolderProvider.overrideWithValue(() async => folder),
           ],
           child: MaterialApp(
             theme: buildDarkTheme(),
             localizationsDelegates: L10n.localizationsDelegates,
             supportedLocales: L10n.supportedLocales,
             locale: const Locale('zh'),
-            home: const CompanionVoicePage(),
+            home: const SpeechVoicePage(),
           ),
         ),
       );
@@ -701,14 +701,14 @@ void main() {
               localizationsDelegates: L10n.localizationsDelegates,
               supportedLocales: L10n.supportedLocales,
               locale: const Locale('zh'),
-              home: const CompanionVoicePage(shared: true),
+              home: const SpeechVoicePage(shared: true),
             ),
           ),
         );
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
         await tester.pumpAndSettle();
         expect([
-          for (final source in CompanionVoiceSource.values)
+          for (final source in SpeechVoiceSource.values)
             if (find.byKey(ValueKey('voice-source-${source.name}')).evaluate().isNotEmpty) source.name,
         ], sources);
         await tester.pumpWidget(const SizedBox());
@@ -728,7 +728,7 @@ void main() {
             localizationsDelegates: L10n.localizationsDelegates,
             supportedLocales: L10n.supportedLocales,
             locale: const Locale('zh'),
-            home: const CompanionVoicePage(),
+            home: const SpeechVoicePage(),
           ),
         ),
       );
@@ -737,7 +737,7 @@ void main() {
       expect(find.byKey(const ValueKey('voice-source-follow')), findsNothing);
       expect(
         [
-          for (final source in CompanionVoiceSource.values)
+          for (final source in SpeechVoiceSource.values)
             if (find.byKey(ValueKey('voice-source-${source.name}')).evaluate().isNotEmpty) source.name,
         ],
         ['system'],
@@ -745,12 +745,12 @@ void main() {
 
       // A DeepSeek or followed voice saved before still speaks with the phone's.
       for (final saved in const [
-        CompanionVoiceSettings(on: true, source: CompanionVoiceSource.deepseek),
-        CompanionVoiceSettings(on: true, follow: true),
+        SpeechVoiceSettings(on: true, source: SpeechVoiceSource.deepseek),
+        SpeechVoiceSettings(on: true, follow: true),
       ]) {
         await tester.runAsync(() => container.read(companionVoiceSettingsProvider.notifier).update(saved));
         final used = container.read(companionEffectiveVoiceProvider)!;
-        expect((used.source, used.follow, used.on), (CompanionVoiceSource.system, false, true));
+        expect((used.source, used.follow, used.on), (SpeechVoiceSource.system, false, true));
       }
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));

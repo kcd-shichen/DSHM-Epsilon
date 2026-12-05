@@ -8,8 +8,8 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:dsh_app/companion/companion_state.dart';
-import 'package:dsh_app/companion/companion_voice.dart';
-import 'package:dsh_app/companion/companion_voice_source.dart';
+import 'package:dsh_app/speech/speech_voice.dart';
+import 'package:dsh_app/speech/speech_voice_source.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -55,12 +55,12 @@ void main() {
     });
 
     test('her mouth stays closed in silence and opens with the voice', () {
-      final levels = companionLoudness(_wav())!;
+      final levels = speechLoudness(_wav())!;
       expect(levels, hasLength(10)); // 400 ms at 40 ms.
       expect(levels.take(5), everyElement(0));
       expect(levels.skip(5), everyElement(greaterThan(0.6)));
       expect(levels, everyElement(lessThanOrEqualTo(0.9)));
-      expect(companionLoudness(Uint8List.fromList([0xFF, 0xFB, 0, 0])), isNull);
+      expect(speechLoudness(Uint8List.fromList([0xFF, 0xFB, 0, 0])), isNull);
     });
   });
 
@@ -71,14 +71,14 @@ void main() {
         sent = request;
         return http.Response.bytes(_wav(), 200);
       });
-      const settings = CompanionVoiceSettings(
-        source: CompanionVoiceSource.openai,
+      const settings = SpeechVoiceSettings(
+        source: SpeechVoiceSource.openai,
         openaiBase: 'https://api.siliconflow.cn/v1/',
         openaiKey: 'sk-test',
         openaiModel: 'FunAudioLLM/CosyVoice2-0.5B',
         openaiVoice: 'FunAudioLLM/CosyVoice2-0.5B:anna',
       );
-      final audio = await fetchCompanionVoice(settings, '你好呀', client);
+      final audio = await fetchSpeechVoice(settings, '你好呀', client);
       expect(sent.url.toString(), 'https://api.siliconflow.cn/v1/audio/speech');
       expect(sent.headers['authorization'], 'Bearer sk-test');
       expect(jsonDecode(sent.body), {
@@ -96,13 +96,13 @@ void main() {
         sent = request;
         return http.Response.bytes([0xFF, 0xFB, 0x90, 0x00], 200);
       });
-      const settings = CompanionVoiceSettings(
-        source: CompanionVoiceSource.custom,
+      const settings = SpeechVoiceSettings(
+        source: SpeechVoiceSource.custom,
         customUrl: 'http://192.168.1.5:9880/tts',
         customHeaders: 'X-Token: abc\nbroken line\nX-Speaker: 鲸鱼娘',
         customBody: '{"text": "{text}", "lang": "zh"}',
       );
-      final audio = await fetchCompanionVoice(settings, '她说"你好"\n然后笑了', client);
+      final audio = await fetchSpeechVoice(settings, '她说"你好"\n然后笑了', client);
       expect(sent.method, 'POST');
       expect(sent.headers['X-Token'], 'abc');
       expect(sent.headers['X-Speaker'], '鲸鱼娘');
@@ -136,9 +136,9 @@ void main() {
         if (request.url.host == 'cdn.example') return http.Response.bytes(wav, 200);
         return http.Response('', 404);
       });
-      final b64 = await fetchCompanionVoice(
-        const CompanionVoiceSettings(
-          source: CompanionVoiceSource.custom,
+      final b64 = await fetchSpeechVoice(
+        const SpeechVoiceSettings(
+          source: SpeechVoiceSource.custom,
           customUrl: 'https://tts.example/speak?q={text}',
           customPost: false,
           customField: 'data.audio',
@@ -147,9 +147,9 @@ void main() {
         client,
       );
       expect(b64.bytes, wav);
-      final link = await fetchCompanionVoice(
-        const CompanionVoiceSettings(
-          source: CompanionVoiceSource.custom,
+      final link = await fetchSpeechVoice(
+        const SpeechVoiceSettings(
+          source: SpeechVoiceSource.custom,
           customUrl: 'https://tts.example/link',
           customField: 'items.0.url',
         ),
@@ -162,9 +162,9 @@ void main() {
     test('failures say why', () async {
       Future<String> why(http.Response response, {String field = ''}) async {
         try {
-          await fetchCompanionVoice(
-            CompanionVoiceSettings(
-              source: CompanionVoiceSource.custom,
+          await fetchSpeechVoice(
+            SpeechVoiceSettings(
+              source: SpeechVoiceSource.custom,
               customUrl: 'https://x.example',
               customField: field,
             ),
@@ -172,7 +172,7 @@ void main() {
             MockClient((_) async => response),
           );
           return 'no error';
-        } on CompanionVoiceError catch (error) {
+        } on SpeechVoiceError catch (error) {
           return error.reason;
         }
       }
@@ -185,9 +185,9 @@ void main() {
   });
 
   group('presets', () {
-    Future<http.Request> sentBy(CompanionVoiceSettings settings, http.Response Function(http.Request) reply) async {
+    Future<http.Request> sentBy(SpeechVoiceSettings settings, http.Response Function(http.Request) reply) async {
       late http.Request sent;
-      await fetchCompanionVoice(
+      await fetchSpeechVoice(
         settings,
         '你好呀',
         MockClient((request) async {
@@ -200,8 +200,8 @@ void main() {
     }
 
     test('MiMo: chat completions, the line as the assistant, the style as the user, base64 WAV back', () async {
-      const settings = CompanionVoiceSettings(
-        source: CompanionVoiceSource.preset,
+      const settings = SpeechVoiceSettings(
+        source: SpeechVoiceSource.preset,
         presetKeys: {'mimo': 'mimo-key'},
         presetVoices: {'mimo': '茉莉'},
       );
@@ -227,7 +227,7 @@ void main() {
       expect(jsonDecode(sent.body), {
         'model': 'mimo-v2.5-tts',
         'messages': [
-          {'role': 'user', 'content': companionVoiceStyleDefault},
+          {'role': 'user', 'content': speechVoiceStyleDefault},
           {'role': 'assistant', 'content': '你好呀'},
         ],
         'audio': {'format': 'wav', 'voice': '茉莉'},
@@ -236,8 +236,8 @@ void main() {
 
     test('OpenAI takes the style as instructions; SiliconFlow names its voices; Bailian links its audio', () async {
       final openai = await sentBy(
-        const CompanionVoiceSettings(
-          source: CompanionVoiceSource.preset,
+        const SpeechVoiceSettings(
+          source: SpeechVoiceSource.preset,
           preset: 'openai',
           presetKeys: {'openai': 'sk-o'},
           presetStyle: '轻声细语',
@@ -249,8 +249,8 @@ void main() {
       expect(jsonDecode(openai.body), containsPair('voice', 'coral'));
 
       final silicon = await sentBy(
-        const CompanionVoiceSettings(
-          source: CompanionVoiceSource.preset,
+        const SpeechVoiceSettings(
+          source: SpeechVoiceSource.preset,
           preset: 'siliconflow',
           presetKeys: {'siliconflow': 'sk-s'},
           presetVoices: {'siliconflow': 'anna'},
@@ -262,8 +262,8 @@ void main() {
       expect(jsonDecode(silicon.body), isNot(contains('instructions')));
 
       final bailian = await sentBy(
-        const CompanionVoiceSettings(
-          source: CompanionVoiceSource.preset,
+        const SpeechVoiceSettings(
+          source: SpeechVoiceSource.preset,
           preset: 'bailian',
           presetKeys: {'bailian': 'sk-b'},
         ),
@@ -287,8 +287,8 @@ void main() {
       final folder = Directory.systemTemp.createTempSync('companion-clone');
       addTearDown(() => folder.deleteSync(recursive: true));
       final sample = File('${folder.path}/voice-sample.wav')..writeAsBytesSync(_wav(quiet: 0, loud: 200));
-      final settings = CompanionVoiceSettings(
-        source: CompanionVoiceSource.preset,
+      final settings = SpeechVoiceSettings(
+        source: SpeechVoiceSource.preset,
         presetKeys: const {'mimo': 'mimo-key'},
         cloneOn: true,
         cloneSample: sample.path,
@@ -334,7 +334,7 @@ void main() {
         try {
           await companionKeepRecording(bytes, folder);
           return 'kept';
-        } on CompanionVoiceError catch (error) {
+        } on SpeechVoiceError catch (error) {
           return error.reason;
         }
       }
@@ -346,7 +346,7 @@ void main() {
     });
 
     test('a preset without its key is not set up; keys stay out of plain preferences', () {
-      const settings = CompanionVoiceSettings(source: CompanionVoiceSource.preset, presetKeys: {'openai': 'sk-o'});
+      const settings = SpeechVoiceSettings(source: SpeechVoiceSource.preset, presetKeys: {'openai': 'sk-o'});
       expect(settings.configured, isFalse); // MiMo is chosen, its key is missing.
       expect(jsonEncode(settings.plain()), isNot(contains('sk-o')));
     });
@@ -354,13 +354,13 @@ void main() {
 
   group('settings', () {
     test('keys and headers stay out of plain preferences', () {
-      const settings = CompanionVoiceSettings(openaiKey: 'sk-secret', customHeaders: 'Authorization: Bearer x');
+      const settings = SpeechVoiceSettings(openaiKey: 'sk-secret', customHeaders: 'Authorization: Bearer x');
       expect(jsonEncode(settings.plain()), isNot(contains('sk-secret')));
       expect(jsonEncode(settings.plain()), isNot(contains('Bearer')));
-      final back = CompanionVoiceSettings.fromPlain(jsonDecode(jsonEncode(settings.plain())), on: true);
+      final back = SpeechVoiceSettings.fromPlain(jsonDecode(jsonEncode(settings.plain())), on: true);
       expect(back.on, isTrue);
       expect(back.openaiKey, '');
-      expect(back.source, CompanionVoiceSource.system);
+      expect(back.source, SpeechVoiceSource.system);
     });
 
     test('her persona: the person\'s part first, the app\'s rules always after', () {
@@ -382,7 +382,7 @@ void main() {
   });
 
   group('speaker', () {
-    const channel = MethodChannel('dsh/companion_voice');
+    const channel = MethodChannel('dsh/speech_voice');
     late List<MethodCall> calls;
     late Directory folder;
 
@@ -433,11 +433,11 @@ void main() {
         if (text == '坏的。') return http.Response('nope', 500);
         return http.Response.bytes(_wav(quiet: 0, loud: 80), 200);
       });
-      final speaker = CompanionSpeaker(CompanionVoice(), () => client, () async => folder);
+      final speaker = SpeechSpeaker(SpeechVoice(), () => client, () async => folder);
       addTearDown(speaker.dispose);
-      final events = <CompanionVoiceEvent>[];
+      final events = <SpeechVoiceEvent>[];
       speaker.events.listen(events.add);
-      expect(await speaker.ready(const CompanionVoiceSettings(on: true, source: CompanionVoiceSource.openai)), isTrue);
+      expect(await speaker.ready(const SpeechVoiceSettings(on: true, source: SpeechVoiceSource.openai)), isTrue);
       await until(() => calls.any((c) => c.method == 'ready'));
 
       speaker
@@ -447,14 +447,14 @@ void main() {
       await until(() => calls.where((c) => c.method == 'play').length == 1);
       expect((calls.lastWhere((c) => c.method == 'play').arguments as Map)['id'], 'a');
       await native('start', 'a');
-      await until(() => events.any((e) => e.type == CompanionVoiceEventType.start && e.id == 'a'));
+      await until(() => events.any((e) => e.type == SpeechVoiceEventType.start && e.id == 'a'));
       expect(events.firstWhere((e) => e.id == 'a').loudness, isNotEmpty);
 
       await native('done', 'a');
       // b couldn't be fetched: the phone's voice reads it, and says so.
       await until(() => calls.any((c) => c.method == 'speak'));
       expect((calls.lastWhere((c) => c.method == 'speak').arguments as Map)['text'], '坏的。');
-      expect(events.map((e) => (e.type, e.id)), contains((CompanionVoiceEventType.fallback, 'b')));
+      expect(events.map((e) => (e.type, e.id)), contains((SpeechVoiceEventType.fallback, 'b')));
       expect(calls.where((c) => c.method == 'play'), hasLength(1));
 
       await native('done', 'b');
@@ -469,11 +469,11 @@ void main() {
       "the phone's voice set without ready (chosen mid-call): the engine starts first; a refused line ends",
       () async {
         final client = MockClient((_) async => http.Response('', 500));
-        final speaker = CompanionSpeaker(CompanionVoice(), () => client, () async => folder);
+        final speaker = SpeechSpeaker(SpeechVoice(), () => client, () async => folder);
         addTearDown(speaker.dispose);
-        final events = <CompanionVoiceEvent>[];
+        final events = <SpeechVoiceEvent>[];
         speaker.events.listen(events.add);
-        speaker.settings = const CompanionVoiceSettings(on: true);
+        speaker.settings = const SpeechVoiceSettings(on: true);
         speaker
           ..speak('a', '一。')
           ..speak('b', '二。');
@@ -488,15 +488,15 @@ void main() {
         );
         speaker.speak('c', '三。');
         await until(() => events.any((e) => e.id == 'c'));
-        expect(events.singleWhere((e) => e.id == 'c').type, CompanionVoiceEventType.error);
+        expect(events.singleWhere((e) => e.id == 'c').type, SpeechVoiceEventType.error);
       },
     );
 
     test('one failed long fetch reads the whole line once, with its original progress and terminal ID', () async {
       final long = '${'甲' * 119}🐳${'乙' * 4000}。';
       final fetched = <String>[];
-      final voice = CompanionVoice();
-      final speaker = CompanionSpeaker(
+      final voice = SpeechVoice();
+      final speaker = SpeechSpeaker(
         voice,
         () => MockClient((request) async {
           final text = (jsonDecode(request.body) as Map)['input'] as String;
@@ -505,14 +505,14 @@ void main() {
         }),
         () async => folder,
       );
-      final other = CompanionSpeaker(voice, () => throw StateError('no fetch'), () async => folder);
+      final other = SpeechSpeaker(voice, () => throw StateError('no fetch'), () async => folder);
       addTearDown(speaker.dispose);
       addTearDown(other.dispose);
-      final events = <CompanionVoiceEvent>[];
-      final unrelated = <CompanionVoiceEvent>[];
+      final events = <SpeechVoiceEvent>[];
+      final unrelated = <SpeechVoiceEvent>[];
       speaker.events.listen(events.add);
       other.events.listen(unrelated.add);
-      await speaker.ready(const CompanionVoiceSettings(on: true, source: CompanionVoiceSource.openai));
+      await speaker.ready(const SpeechVoiceSettings(on: true, source: SpeechVoiceSource.openai));
       expect(await speaker.warmPhone(), isTrue);
       speaker
         ..speak('long', long)
@@ -533,9 +533,9 @@ void main() {
         if (count == 1) expect(text, '甲' * 119);
         await native('start', id);
         await native('range', id, start: 0, end: text.length);
-        await until(() => events.any((e) => e.type == CompanionVoiceEventType.range && e.start == heard.length));
+        await until(() => events.any((e) => e.type == SpeechVoiceEventType.range && e.start == heard.length));
         expect(events.last.end, heard.length + text.length);
-        expect(events.any((e) => e.type == CompanionVoiceEventType.done), isFalse);
+        expect(events.any((e) => e.type == SpeechVoiceEventType.done), isFalse);
         heard.write(text);
         await native('done', id);
         await native('done', id); // Duplicate receipts can arrive after the next piece is admitted.
@@ -545,9 +545,9 @@ void main() {
       expect(fetched, unorderedEquals([long, '下一句。']));
       expect(events.every((e) => e.id == 'long'), isTrue);
       for (final type in [
-        CompanionVoiceEventType.fallback,
-        CompanionVoiceEventType.start,
-        CompanionVoiceEventType.done,
+        SpeechVoiceEventType.fallback,
+        SpeechVoiceEventType.start,
+        SpeechVoiceEventType.done,
       ]) {
         expect(events.where((e) => e.type == type), hasLength(1));
       }
@@ -560,15 +560,15 @@ void main() {
     testWidgets('ongoing fallback progress renews the minute guard; a silent engine errors without advancing', (
       tester,
     ) async {
-      final speaker = CompanionSpeaker(
-        CompanionVoice(),
+      final speaker = SpeechSpeaker(
+        SpeechVoice(),
         () => MockClient((_) async => http.Response('', 503)),
         () async => folder,
       );
       addTearDown(speaker.dispose);
-      final events = <CompanionVoiceEvent>[];
+      final events = <SpeechVoiceEvent>[];
       speaker.events.listen(events.add);
-      await speaker.ready(const CompanionVoiceSettings(on: true, source: CompanionVoiceSource.openai));
+      await speaker.ready(const SpeechVoiceSettings(on: true, source: SpeechVoiceSource.openai));
       expect(await speaker.warmPhone(), isTrue);
       speaker.speak('slow', '读' * 4000);
       await tester.pump();
@@ -577,21 +577,21 @@ void main() {
       await native('range', first, start: 0, end: 2);
       await tester.pump();
       await tester.pump(const Duration(seconds: 59));
-      expect(events.map((e) => e.type), [CompanionVoiceEventType.fallback, CompanionVoiceEventType.range]);
+      expect(events.map((e) => e.type), [SpeechVoiceEventType.fallback, SpeechVoiceEventType.range]);
       await tester.pump(const Duration(seconds: 1));
       await native('done', first);
       await tester.pump();
       expect(events.last.id, 'slow');
-      expect(events.last.type, CompanionVoiceEventType.error);
-      expect(events.where((e) => e.type == CompanionVoiceEventType.done), isEmpty);
+      expect(events.last.type, SpeechVoiceEventType.error);
+      expect(events.where((e) => e.type == SpeechVoiceEventType.done), isEmpty);
       expect(calls.where((c) => c.method == 'speak'), hasLength(1));
     });
 
     for (final cancel in [false, true]) {
       test('a long clip refused by native stops between parts (explicit stop: $cancel)', () async {
         var fetched = 0;
-        final speaker = CompanionSpeaker(
-          CompanionVoice(),
+        final speaker = SpeechSpeaker(
+          SpeechVoice(),
           () => MockClient((_) async {
             fetched++;
             return http.Response.bytes(_wav(), 200);
@@ -599,7 +599,7 @@ void main() {
           () async => folder,
         );
         addTearDown(speaker.dispose);
-        final events = <CompanionVoiceEvent>[];
+        final events = <SpeechVoiceEvent>[];
         speaker.events.listen(events.add);
         final secondAdmission = Completer<bool>();
         var admitted = 0;
@@ -612,7 +612,7 @@ void main() {
           if (call.method == 'speak') return ++admitted == 1 ? true : secondAdmission.future;
           return null;
         });
-        await speaker.ready(const CompanionVoiceSettings(on: true, source: CompanionVoiceSource.openai));
+        await speaker.ready(const SpeechVoiceSettings(on: true, source: SpeechVoiceSource.openai));
         expect(await speaker.warmPhone(), isTrue);
         speaker.speak('long', '答' * 4000);
         await until(() => admitted == 1);
@@ -623,14 +623,14 @@ void main() {
         final second = calls.lastWhere((c) => c.method == 'speak').arguments['id'] as String;
         if (cancel) speaker.stop();
         secondAdmission.complete(cancel);
-        final terminal = cancel ? CompanionVoiceEventType.stopped : CompanionVoiceEventType.error;
+        final terminal = cancel ? SpeechVoiceEventType.stopped : SpeechVoiceEventType.error;
         await until(() => events.any((e) => e.type == terminal));
         await native('start', second);
         await native('done', second);
         await Future<void>.delayed(Duration.zero);
         expect(events.map((e) => (e.id, e.type)), [
-          ('long', CompanionVoiceEventType.fallback),
-          ('long', CompanionVoiceEventType.start),
+          ('long', SpeechVoiceEventType.fallback),
+          ('long', SpeechVoiceEventType.start),
           ('long', terminal),
         ]);
         expect(admitted, 2);
@@ -641,12 +641,12 @@ void main() {
     }
 
     test('each fetched preview keeps its own file until native admission answers', () async {
-      const external = CompanionVoiceSettings(on: true, source: CompanionVoiceSource.openai);
-      final nativeVoice = CompanionVoice();
+      const external = SpeechVoiceSettings(on: true, source: SpeechVoiceSource.openai);
+      final nativeVoice = SpeechVoice();
       final wav = _wav(quiet: 0, loud: 40);
       http.Client client() => MockClient((_) async => http.Response.bytes(wav, 200));
-      final room = CompanionSpeaker(nativeVoice, client, () async => folder);
-      final shared = CompanionSpeaker(nativeVoice, client, () async => folder);
+      final room = SpeechSpeaker(nativeVoice, client, () async => folder);
+      final shared = SpeechSpeaker(nativeVoice, client, () async => folder);
       addTearDown(room.dispose);
       addTearDown(shared.dispose);
       final firstAnswer = Completer<bool>();
@@ -684,13 +684,13 @@ void main() {
       var holdFolder = false;
       final folderEntered = Completer<void>();
       final folderReady = Completer<Directory>();
-      final speaker = CompanionSpeaker(CompanionVoice(), () => client, () {
+      final speaker = SpeechSpeaker(SpeechVoice(), () => client, () {
         if (!holdFolder) return Future.value(folder);
         folderEntered.complete();
         return folderReady.future;
       });
       addTearDown(speaker.dispose);
-      const external = CompanionVoiceSettings(on: true, source: CompanionVoiceSource.openai);
+      const external = SpeechVoiceSettings(on: true, source: SpeechVoiceSource.openai);
       await speaker.ready(external);
       final fetchedPreview = speaker.preview(external, '试听。');
       speaker
@@ -726,7 +726,7 @@ void main() {
           _ => null,
         };
       });
-      final systemPreview = speaker.preview(const CompanionVoiceSettings(on: true), '系统试听。');
+      final systemPreview = speaker.preview(const SpeechVoiceSettings(on: true), '系统试听。');
       await readyEntered.future;
       speaker.stop();
       ready.complete(true);

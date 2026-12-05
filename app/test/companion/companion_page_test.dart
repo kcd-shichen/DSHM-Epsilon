@@ -14,7 +14,7 @@ import 'package:dsh_app/companion/companion_moves.dart';
 import 'package:dsh_app/companion/companion_pack.dart';
 import 'package:dsh_app/companion/companion_public_lookup.dart';
 import 'package:dsh_app/companion/companion_state.dart';
-import 'package:dsh_app/companion/companion_voice_source.dart';
+import 'package:dsh_app/speech/speech_voice_source.dart';
 import 'package:dsh_app/companion/companion_widget.dart';
 import 'package:dsh_app/links/launcher_entries.dart';
 import 'package:dsh_app/pets/pet_mood.dart';
@@ -7248,7 +7248,7 @@ void main() {
             const acknowledgment = '啊，是我记岔了。';
             const question = '刚才窗边那只橘猫怎么样？';
             const answer = '它还在窗边晒太阳呢。';
-            const voiceChannel = MethodChannel('dsh/companion_voice');
+            const voiceChannel = MethodChannel('dsh/speech_voice');
             const widgetChannel = MethodChannel('dsh/companion_widget');
             final memory = _ReceiptMemory(
               CompanionMemoryStore(
@@ -7369,7 +7369,7 @@ void main() {
               client: client,
               extra: [
                 companionMemoryOwnerProvider(root.absolute.path).overrideWith((ref) => memory),
-                companionEffectiveVoiceProvider.overrideWithValue(const CompanionVoiceSettings(on: true)),
+                companionEffectiveVoiceProvider.overrideWithValue(const SpeechVoiceSettings(on: true)),
               ],
             );
             expect(await memoryOf(tester), same(memory));

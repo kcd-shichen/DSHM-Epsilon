@@ -18,8 +18,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../companion/companion_call.dart';
 import '../../companion/companion_state.dart' show companionSessionsProvider;
-import '../../companion/companion_voice.dart';
-import '../../companion/companion_voice_source.dart';
+import '../../speech/speech_voice.dart';
+import '../../speech/speech_voice_source.dart';
 import '../../l10n/l10n.dart';
 import '../../performance/performance_state.dart';
 import '../../state/android_features.dart' show operatingSystemProvider;
@@ -226,7 +226,7 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
   LiveWords? _live;
 
   /// Her voice for the next reply.
-  late CompanionVoiceSettings _voice;
+  late SpeechVoiceSettings _voice;
 
   /// [_voice] from the settings: DeepSeek's with nobody to pay for it here
   /// becomes the phone's own; the phone's own warms up.
@@ -234,10 +234,10 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
     final mine = ++_settling;
     var next = await ref.read(speechVoiceSettingsProvider.notifier).ready();
     if (!mounted) return;
-    if (next.source == CompanionVoiceSource.deepseek) {
+    if (next.source == SpeechVoiceSource.deepseek) {
       final speech = await ref.read(deepSeekSpeechProvider)();
       if (speech == null) {
-        next = next.copyWith(source: CompanionVoiceSource.system);
+        next = next.copyWith(source: SpeechVoiceSource.system);
       } else {
         speech.close();
       }
@@ -247,7 +247,7 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
     // Setting the speaker up would cut a reply it is reading: that only as the
     // call starts; a change later only starts the phone's engine, and takes
     // effect with the next reply.
-    if (next.source != CompanionVoiceSource.deepseek) {
+    if (next.source != SpeechVoiceSource.deepseek) {
       final speaker = ref.read(speechSpeakerProvider);
       unawaited(warm ? speaker.ready(next) : speaker.warmPhone());
     }

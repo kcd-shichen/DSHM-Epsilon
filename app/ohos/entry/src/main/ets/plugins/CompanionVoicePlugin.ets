@@ -1,4 +1,4 @@
-// dsh/companion_voice matches Android's system voice channel. 未在真机核实。
+// dsh/speech_voice matches Android's system voice channel. 未在真机核实。
 // Core Speech Kit API 11+, offline zh-CN; no microphone or background permission.
 import UIAbility from '@ohos.app.ability.UIAbility';
 import type { textToSpeech } from '@kit.CoreSpeechKit';
@@ -67,7 +67,7 @@ export default class CompanionVoicePlugin implements FlutterPlugin, AbilityAware
     CompanionVoicePlugin.current = this;
     this.engine = binding;
     this.ability = null; this.prepared = false;
-    this.methods = new MethodChannel(binding.getBinaryMessenger(), 'dsh/companion_voice');
+    this.methods = new MethodChannel(binding.getBinaryMessenger(), 'dsh/speech_voice');
     this.methods.setMethodCallHandler(new TtsChannelHandler(this, binding));
   }
 

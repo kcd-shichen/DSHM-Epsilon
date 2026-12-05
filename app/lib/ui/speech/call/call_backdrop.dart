@@ -22,7 +22,7 @@ import '../../../speech/speech_settings.dart';
 import '../../../state/voice_settings.dart';
 import '../../common/app_sheet.dart';
 import '../../companion/companion_stage.dart';
-import '../../companion/companion_voice_page.dart';
+import '../../speech/voice_reading_page.dart';
 import '../../settings/settings_widgets.dart';
 import '../../settings/voice_settings_page.dart';
 import '../../theme/app_icons.dart';
@@ -334,7 +334,7 @@ class _BackdropChooserState extends ConsumerState<_BackdropChooser> {
                     widget.beforeVoice?.call();
                     unawaited(
                       Navigator.of(context)
-                          .push(MaterialPageRoute<void>(builder: (_) => const CompanionVoicePage(shared: true))),
+                          .push(MaterialPageRoute<void>(builder: (_) => const SpeechVoicePage(shared: true))),
                     );
                   },
                 ),

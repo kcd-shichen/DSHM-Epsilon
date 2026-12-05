@@ -36,8 +36,8 @@ import '../../companion/companion_reply.dart';
 import '../../companion/companion_signal_consent.dart';
 import '../../companion/companion_signals.dart';
 import '../../companion/companion_state.dart';
-import '../../companion/companion_voice.dart';
-import '../../companion/companion_voice_source.dart';
+import '../../speech/speech_voice.dart';
+import '../../speech/speech_voice_source.dart';
 import '../../companion/companion_widget.dart';
 import '../../l10n/l10n.dart';
 import '../../links/launcher_entries.dart';
@@ -93,7 +93,7 @@ import '../../companion/companion_lines.dart';
 import '../../companion/companion_call.dart';
 import '../../companion/companion_roster.dart';
 import '../speech/voice_call_page.dart' show openVoiceCall;
-import 'companion_voice_page.dart';
+import '../speech/voice_reading_page.dart';
 import 'companion_stage.dart';
 import 'companion_tasks_page.dart';
 
@@ -308,13 +308,13 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
   // Her voice (companion_voice.dart): what is queued, and how far into the
   // current reply she has read aloud. Her mouth follows the engine when it
   // reports what it is reading, else the text's own rhythm.
-  late final CompanionSpeaker _speaker;
-  StreamSubscription<CompanionVoiceEvent>? _ttsEvents;
+  late final SpeechSpeaker _speaker;
+  StreamSubscription<SpeechVoiceEvent>? _ttsEvents;
   String? _voiceNotice;
   Timer? _voiceNoticeTimer;
   bool _fallbackNoted = false;
   bool _ttsReady = false;
-  CompanionVoiceSource? _ttsSource;
+  SpeechVoiceSource? _ttsSource;
   bool _ttsRanges = false;
   int _ttsSerial = 0;
   String _spokenPrefix = '';
@@ -1553,7 +1553,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
   bool get _voiceOn => _call == null && _ttsReady && (ref.read(companionEffectiveVoiceProvider)?.on ?? false);
 
   /// Ready to speak with [settings] (or silent when they are off).
-  Future<void> _prepareVoice(CompanionVoiceSettings settings) async {
+  Future<void> _prepareVoice(SpeechVoiceSettings settings) async {
     final current = _currentRoom();
     if (!current()) return;
     if (!settings.on) {
@@ -1581,7 +1581,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     if (flush) _ttsPending.clear();
     // Native completion can follow the old window's stop after a new window
     // speaks. Reuse the room identity so its receipt cannot consume our ID.
-    final parts = _ttsSource == CompanionVoiceSource.system ? companionSystemSpeechParts(text) : [text];
+    final parts = _ttsSource == SpeechVoiceSource.system ? systemSpeechParts(text) : [text];
     var replace = flush;
     for (final part in parts) {
       final id = 'v$_page-${++_ttsSerial}';
@@ -1611,11 +1611,11 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     _stage.command('quiet');
   }
 
-  void _onTts(CompanionVoiceEvent event) {
+  void _onTts(SpeechVoiceEvent event) {
     if (!mounted || !_attachment.isAttached || !_ttsPending.containsKey(event.id)) return;
     switch (event.type) {
-      case CompanionVoiceEventType.start:
-        final external = ref.read(companionEffectiveVoiceProvider)?.source != CompanionVoiceSource.system;
+      case SpeechVoiceEventType.start:
+        final external = ref.read(companionEffectiveVoiceProvider)?.source != SpeechVoiceSource.system;
         if (event.loudness case final levels?) {
           // Fetched WAV: her mouth opens with the voice's own loudness.
           _stage.command('loudness', {'levels': levels, 'frameMs': 40});
@@ -1623,7 +1623,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
           // Engines that don't say what they're reading: the whole line's rhythm.
           _stage.command('say', {'chars': _ttsPending[event.id]});
         }
-      case CompanionVoiceEventType.fallback:
+      case SpeechVoiceEventType.fallback:
         // Once per visit: the external voice didn't answer, the phone's stood in.
         if (_fallbackNoted) return;
         _fallbackNoted = true;
@@ -1632,10 +1632,10 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
         _voiceNoticeTimer = Timer(const Duration(seconds: 6), () {
           if (mounted) setState(() => _voiceNotice = null);
         });
-      case CompanionVoiceEventType.range:
+      case SpeechVoiceEventType.range:
         _ttsRanges = true;
         _stage.command('say', {'chars': max(1, (event.end ?? 0) - (event.start ?? 0))});
-      case CompanionVoiceEventType.done || CompanionVoiceEventType.stopped || CompanionVoiceEventType.error:
+      case SpeechVoiceEventType.done || SpeechVoiceEventType.stopped || SpeechVoiceEventType.error:
         setState(() => _ttsPending.remove(event.id));
     }
   }
@@ -2197,7 +2197,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     if (fresh > 0) {
       // Read aloud, her mouth follows the voice instead of the text.
       if (!aloud) _stage.command('say', {'chars': fresh});
-      if (companionSentenceEnd.hasMatch(reply.words.substring(_wordsSpoken))) _stage.command('beat');
+      if (speechSentenceEnd.hasMatch(reply.words.substring(_wordsSpoken))) _stage.command('beat');
     }
     _wordsSpoken = reply.words.length;
     if (aloud) {
@@ -2209,7 +2209,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
       }
       // Whole sentences as they complete, the rest once she acts on the phone
       // or the reply is in.
-      final (sentences, to) = companionSpeakable(reply.words, _spokenPrefix.length, final_: !running || stepped);
+      final (sentences, to) = speechSpeakable(reply.words, _spokenPrefix.length, final_: !running || stepped);
       if (to != _spokenPrefix.length) _spokenPrefix = reply.words.substring(0, to);
       // On the phone her next line can come before the last is out: rather
       // than fall behind what she is doing, she goes on with the newest.
@@ -3167,7 +3167,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
             label: l10n.companionMenuVoice,
             onTap: () => run(
               () => unawaited(
-                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CompanionVoicePage())),
+                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SpeechVoicePage())),
               ),
             ),
           ),

@@ -1242,7 +1242,7 @@ void main() {
       await prefs.setBool('companion_voice_enabled', true);
       await prefs.setString('companion_voice_v1', '{"source":"system"}');
     });
-    const voiceChannel = MethodChannel('dsh/companion_voice');
+    const voiceChannel = MethodChannel('dsh/speech_voice');
     const widgetChannel = MethodChannel('dsh/companion_widget');
     final voiceCalls = <MethodCall>[];
     final updates = <Map<String, Object?>>[];
@@ -1471,7 +1471,7 @@ void main() {
         await prefs.setBool('companion_voice_enabled', true);
         await prefs.setString('companion_voice_v1', '{"source":"system"}');
       });
-      const voice = MethodChannel('dsh/companion_voice');
+      const voice = MethodChannel('dsh/speech_voice');
       final calls = <MethodCall>[];
       final ready = Completer<void>();
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(voice, (call) async {
@@ -1543,7 +1543,7 @@ void main() {
       await prefs.setBool('companion_voice_enabled', true);
       await prefs.setString('companion_voice_v1', '{"source":"system"}');
     });
-    const voice = MethodChannel('dsh/companion_voice');
+    const voice = MethodChannel('dsh/speech_voice');
     final calls = <MethodCall>[];
     final ready = Completer<void>();
     final messenger = tester.binding.defaultBinaryMessenger;

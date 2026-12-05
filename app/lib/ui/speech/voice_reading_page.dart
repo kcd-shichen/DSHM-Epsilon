@@ -3,7 +3,7 @@
 // HTTP API the person describes (companion_voice_source.dart). Fields save as
 // they are edited; 试听 says a line with what is filled in now.
 //
-// With [CompanionVoicePage.shared] it is 设置 › 语音 › 朗读的声音 instead: the
+// With [SpeechVoicePage.shared] it is 设置 › 语音 › 朗读的声音 instead: the
 // voice replies are read aloud in and 语音通话 speaks with — no switch, no
 // following, no cloned voice.
 
@@ -14,8 +14,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../companion/companion_voice.dart';
-import '../../companion/companion_voice_source.dart';
+import '../../speech/speech_voice.dart';
+import '../../speech/speech_voice_source.dart';
 import '../../l10n/l10n.dart';
 import '../../speech/deepseek_speech.dart';
 import '../../speech/speech_settings.dart';
@@ -27,17 +27,17 @@ import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/semantic_colors.dart';
 
-class CompanionVoicePage extends ConsumerStatefulWidget {
-  const CompanionVoicePage({super.key, this.shared = false});
+class SpeechVoicePage extends ConsumerStatefulWidget {
+  const SpeechVoicePage({super.key, this.shared = false});
 
   /// 朗读的声音 (the app's), not hers.
   final bool shared;
 
   @override
-  ConsumerState<CompanionVoicePage> createState() => _CompanionVoicePageState();
+  ConsumerState<SpeechVoicePage> createState() => _SpeechVoicePageState();
 }
 
-class _CompanionVoicePageState extends ConsumerState<CompanionVoicePage> {
+class _SpeechVoicePageState extends ConsumerState<SpeechVoicePage> {
   final _base = TextEditingController();
   final _key = TextEditingController();
   final _model = TextEditingController();
@@ -57,23 +57,23 @@ class _CompanionVoicePageState extends ConsumerState<CompanionVoicePage> {
       ? ref.read(speechVoiceSettingsProvider.notifier)
       : ref.read(companionVoiceSettingsProvider.notifier);
 
-  CompanionVoiceSettings? _watch() =>
+  SpeechVoiceSettings? _watch() =>
       widget.shared ? ref.watch(speechVoiceSettingsProvider) : ref.watch(companionVoiceSettingsProvider);
 
-  CompanionSpeaker get _speaker => ref.read(widget.shared ? speechSpeakerProvider : companionSpeakerProvider);
+  SpeechSpeaker get _speaker => ref.read(widget.shared ? speechSpeakerProvider : companionSpeakerProvider);
 
   /// What actually speaks: hers may be 朗读's.
-  CompanionVoiceSettings _speaking(CompanionVoiceSettings s) {
+  SpeechVoiceSettings _speaking(SpeechVoiceSettings s) {
     if (widget.shared) return s;
     if (ref.read(operatingSystemProvider) == 'ohos') {
-      return s.copyWith(source: CompanionVoiceSource.system, follow: false, cloneOn: false);
+      return s.copyWith(source: SpeechVoiceSource.system, follow: false, cloneOn: false);
     }
     if (!s.follow) return s;
     final shared = ref.read(speechVoiceSettingsProvider);
-    return (shared ?? const CompanionVoiceSettings(source: CompanionVoiceSource.deepseek)).copyWith(on: s.on);
+    return (shared ?? const SpeechVoiceSettings(source: SpeechVoiceSource.deepseek)).copyWith(on: s.on);
   }
 
-  CompanionVoiceSettings? _seen;
+  SpeechVoiceSettings? _seen;
 
   @override
   void initState() {
@@ -119,7 +119,7 @@ class _CompanionVoicePageState extends ConsumerState<CompanionVoicePage> {
     super.dispose();
   }
 
-  void _fill(CompanionVoiceSettings s) {
+  void _fill(SpeechVoiceSettings s) {
     if (_filled) return;
     _filled = true;
     _base.text = s.openaiBase;
@@ -135,7 +135,7 @@ class _CompanionVoicePageState extends ConsumerState<CompanionVoicePage> {
     _presetStyle.text = s.presetStyle;
   }
 
-  CompanionVoiceSettings _fromFields(CompanionVoiceSettings s) => s.copyWith(
+  SpeechVoiceSettings _fromFields(SpeechVoiceSettings s) => s.copyWith(
     presetKeys: {...s.presetKeys, s.preset: _presetKey.text.trim()},
     presetVoices: {...s.presetVoices, s.preset: _presetVoice.text.trim()}..removeWhere((_, voice) => voice.isEmpty),
     presetStyle: _presetStyle.text.trim(),
@@ -156,7 +156,7 @@ class _CompanionVoicePageState extends ConsumerState<CompanionVoicePage> {
   }
 
   /// The settings as the fields have them, when they differ from what is saved.
-  CompanionVoiceSettings? _pending() {
+  SpeechVoiceSettings? _pending() {
     final s = _seen;
     if (s == null || !_filled) return null;
     final next = _fromFields(s);
@@ -178,7 +178,7 @@ class _CompanionVoicePageState extends ConsumerState<CompanionVoicePage> {
 
   /// Another service: what is typed so far stays with the one before, and the
   /// fields show what this one has.
-  Future<void> _choosePreset(CompanionVoiceSettings s, String id) async {
+  Future<void> _choosePreset(SpeechVoiceSettings s, String id) async {
     final merged = _fromFields(s);
     final next = merged.copyWith(preset: id);
     _seen = next;
@@ -216,17 +216,17 @@ class _CompanionVoicePageState extends ConsumerState<CompanionVoicePage> {
       _recordingError = null;
     });
     try {
-      final picked = await ref.read(companionVoicePickerProvider)();
+      final picked = await ref.read(speechVoicePickerProvider)();
       if (picked == null || !mounted) return;
       final (bytes, size) = picked;
-      if (size != null && size > companionCloneMaxBytes) throw const CompanionVoiceError('too-large');
-      final folder = await ref.read(companionVoiceSampleFolderProvider)();
+      if (size != null && size > companionCloneMaxBytes) throw const SpeechVoiceError('too-large');
+      final folder = await ref.read(speechVoiceSampleFolderProvider)();
       final file = await companionKeepRecording(bytes, folder);
       if (!mounted) return;
       await _set(ref.read(companionVoiceSettingsProvider)!.copyWith(cloneSample: file.path));
       await _describe(file.path);
       if (mounted) setState(() => _preview = null);
-    } on CompanionVoiceError catch (error) {
+    } on SpeechVoiceError catch (error) {
       if (mounted) {
         setState(
           () => _recordingError = switch (error.reason) {
@@ -243,13 +243,13 @@ class _CompanionVoicePageState extends ConsumerState<CompanionVoicePage> {
     }
   }
 
-  Future<void> _set(CompanionVoiceSettings next) async {
+  Future<void> _set(SpeechVoiceSettings next) async {
     final merged = _fromFields(next);
     _seen = merged;
     await _store.update(merged);
   }
 
-  Future<void> _turn(CompanionVoiceSettings s, bool on) async {
+  Future<void> _turn(SpeechVoiceSettings s, bool on) async {
     if (!on) {
       _speaker.stop();
       await _set(s.copyWith(on: false));
@@ -264,7 +264,7 @@ class _CompanionVoicePageState extends ConsumerState<CompanionVoicePage> {
     if (why == null) await _set(next);
   }
 
-  Future<void> _try(CompanionVoiceSettings s) async {
+  Future<void> _try(SpeechVoiceSettings s) async {
     _flush();
     setState(() => _preview = '');
     final hello = widget.shared ? context.l10n.speechVoiceHello : context.l10n.companionVoiceHello;
@@ -342,7 +342,7 @@ class _CompanionVoicePageState extends ConsumerState<CompanionVoicePage> {
     final ohos = ref.watch(operatingSystemProvider) == 'ohos';
     final room = ohos && !widget.shared;
     final following = !room && !widget.shared && s.follow;
-    final chosen = room ? CompanionVoiceSource.system : s.source;
+    final chosen = room ? SpeechVoiceSource.system : s.source;
     _fill(s);
     if (s.cloneSample.isNotEmpty && _recordingFor != s.cloneSample) unawaited(_describe(s.cloneSample));
     final busy = _preview == '';
@@ -388,12 +388,12 @@ class _CompanionVoicePageState extends ConsumerState<CompanionVoicePage> {
                 },
               ),
             for (final (source, title, hint) in [
-              if (!room) (CompanionVoiceSource.deepseek, l10n.speechVoiceDeepseek, l10n.speechVoiceDeepseekHint),
-              (CompanionVoiceSource.system, l10n.companionVoiceSystem, l10n.companionVoiceSystemHint),
+              if (!room) (SpeechVoiceSource.deepseek, l10n.speechVoiceDeepseek, l10n.speechVoiceDeepseekHint),
+              (SpeechVoiceSource.system, l10n.companionVoiceSystem, l10n.companionVoiceSystemHint),
               if (!ohos) ...[
-                (CompanionVoiceSource.preset, l10n.companionVoicePreset, l10n.companionVoicePresetHint),
-                (CompanionVoiceSource.openai, l10n.companionVoiceOpenai, l10n.companionVoiceOpenaiHint),
-                (CompanionVoiceSource.custom, l10n.companionVoiceCustom, l10n.companionVoiceCustomHint),
+                (SpeechVoiceSource.preset, l10n.companionVoicePreset, l10n.companionVoicePresetHint),
+                (SpeechVoiceSource.openai, l10n.companionVoiceOpenai, l10n.companionVoiceOpenaiHint),
+                (SpeechVoiceSource.custom, l10n.companionVoiceCustom, l10n.companionVoiceCustomHint),
               ],
             ])
               SettingsTile(
@@ -409,7 +409,7 @@ class _CompanionVoicePageState extends ConsumerState<CompanionVoicePage> {
               ),
           ],
         ),
-        if (!following && chosen == CompanionVoiceSource.deepseek)
+        if (!following && chosen == SpeechVoiceSource.deepseek)
           SettingsSection(
             title: l10n.companionVoiceVoice,
             footer: Text(l10n.speechVoiceDeepseekFooter),
@@ -430,11 +430,11 @@ class _CompanionVoicePageState extends ConsumerState<CompanionVoicePage> {
                 ),
             ],
           ),
-        if (!following && chosen == CompanionVoiceSource.preset) ...[
+        if (!following && chosen == SpeechVoiceSource.preset) ...[
           SettingsSection(
             title: l10n.companionVoiceService,
             children: [
-              for (final preset in companionVoicePresets)
+              for (final preset in speechVoicePresets)
                 SettingsTile(
                   title: preset.name,
                   subtitle: preset.site,
@@ -521,14 +521,14 @@ class _CompanionVoicePageState extends ConsumerState<CompanionVoicePage> {
                     FormFieldBlock(
                       label: l10n.companionVoiceStyle,
                       helper: l10n.companionVoiceStyleHelper,
-                      child: _text(_presetStyle, hint: companionVoiceStyleDefault, lines: 2),
+                      child: _text(_presetStyle, hint: speechVoiceStyleDefault, lines: 2),
                     ),
                 ],
               ),
             ],
           ),
         ],
-        if (!following && chosen == CompanionVoiceSource.openai)
+        if (!following && chosen == SpeechVoiceSource.openai)
           SettingsSection(
             title: l10n.companionVoiceApi,
             footer: Text(l10n.companionVoicePrivacy),
@@ -558,7 +558,7 @@ class _CompanionVoicePageState extends ConsumerState<CompanionVoicePage> {
               ),
             ],
           ),
-        if (!following && chosen == CompanionVoiceSource.custom)
+        if (!following && chosen == SpeechVoiceSource.custom)
           SettingsSection(
             title: l10n.companionVoiceRequest,
             footer: Text(l10n.companionVoicePrivacy),

@@ -1,25 +1,25 @@
 part of 'speech_out.dart';
 
-/// The existing settings preview uses CompanionSpeaker. OH routes that
+/// The existing settings preview uses SpeechSpeaker. OH routes that
 /// entry into the same preflight, streaming and physical-owner lane as 朗读.
 /// Other encoded voice formats have no matching OH player in this build and
 /// fail before any external synthesis request.
-class OhosSpeechSpeaker implements CompanionSpeaker {
+class OhosSpeechSpeaker implements SpeechSpeaker {
   OhosSpeechSpeaker(this._resolve, this._audio, this._phone) {
     _phoneEvents = _phone.events.listen(_heardPhone);
   }
 
   final DeepSeekSpeechResolver _resolve;
   final SpeechAudio _audio;
-  final CompanionSpeaker _phone;
-  late final StreamSubscription<CompanionVoiceEvent> _phoneEvents;
+  final SpeechSpeaker _phone;
+  late final StreamSubscription<SpeechVoiceEvent> _phoneEvents;
   _OhosSystemOut? _systemOut;
   bool _systemCall = false;
   bool get systemCall => _systemCall;
   Object? get systemOutput => _systemOut ?? _result;
   String? _systemPreviewId;
-  final _events = StreamController<CompanionVoiceEvent>.broadcast();
-  CompanionVoiceSettings _settings = const CompanionVoiceSettings();
+  final _events = StreamController<SpeechVoiceEvent>.broadcast();
+  SpeechVoiceSettings _settings = const SpeechVoiceSettings();
   _OhosDeepSeekOut? _preview;
   StreamSubscription<SpeechOutEvent>? _sub;
   Completer<String?>? _result;
@@ -29,18 +29,18 @@ class OhosSpeechSpeaker implements CompanionSpeaker {
   @override
   String? lastError;
   @override
-  Stream<CompanionVoiceEvent> get events => _events.stream;
+  Stream<SpeechVoiceEvent> get events => _events.stream;
   @override
-  set settings(CompanionVoiceSettings next) {
+  set settings(SpeechVoiceSettings next) {
     if (next.source != _settings.source) stop();
     _settings = next;
     _phone.settings = next;
   }
   @override
-  Future<bool> ready(CompanionVoiceSettings next) async {
+  Future<bool> ready(SpeechVoiceSettings next) async {
     settings = next;
     if (_disposed) return false;
-    if (!next.usesDeepSeekSpeech && next.source == CompanionVoiceSource.system) return _phone.ready(next);
+    if (!next.usesDeepSeekSpeech && next.source == SpeechVoiceSource.system) return _phone.ready(next);
     return next.usesDeepSeekSpeech;
   }
   @override
@@ -51,20 +51,20 @@ class OhosSpeechSpeaker implements CompanionSpeaker {
   @override
   void speak(String id, String text, {bool flush = false}) {
     if (flush) stop();
-    if (!_disposed && !_settings.usesDeepSeekSpeech && _settings.source == CompanionVoiceSource.system) {
+    if (!_disposed && !_settings.usesDeepSeekSpeech && _settings.source == SpeechVoiceSource.system) {
       _phone.speak(id, text, flush: flush);
       return;
     }
     lastError = 'unsupported voice format';
-    if (!_events.isClosed) _events.add(CompanionVoiceEvent(CompanionVoiceEventType.error, id));
+    if (!_events.isClosed) _events.add(SpeechVoiceEvent(SpeechVoiceEventType.error, id));
   }
 
   @override
-  Future<String?> preview(CompanionVoiceSettings next, String text) {
+  Future<String?> preview(SpeechVoiceSettings next, String text) {
     stop();
     settings = next;
     if (_disposed) return Future.value('audio output closed');
-    if (!next.usesDeepSeekSpeech && next.source == CompanionVoiceSource.system) return _previewPhone(next, text);
+    if (!next.usesDeepSeekSpeech && next.source == SpeechVoiceSource.system) return _previewPhone(next, text);
     if (!next.usesDeepSeekSpeech) return Future.value('unsupported voice format');
     if (text.trim().isEmpty) return Future.value('deepseek rejected');
     final result = _result = Completer<String?>();
@@ -75,17 +75,17 @@ class OhosSpeechSpeaker implements CompanionSpeaker {
       if (!identical(_preview, out)) return;
       switch (event) {
         case SpeechOutStarted():
-          if (!_events.isClosed) _events.add(CompanionVoiceEvent(CompanionVoiceEventType.start, id));
+          if (!_events.isClosed) _events.add(SpeechVoiceEvent(SpeechVoiceEventType.start, id));
         case SpeechOutFailed(:final error):
           final reason = error is DeepSeekSpeechError ? 'deepseek ${error.failure.name}' : 'audio output failed';
           lastError = reason;
-          _complete(out, reason, CompanionVoiceEvent(CompanionVoiceEventType.error, id));
+          _complete(out, reason, SpeechVoiceEvent(SpeechVoiceEventType.error, id));
         case SpeechOutDone():
           // A stopped/evicted preview is not a successful voice sample. Wait
           // for natural playback completion so a late stream failure remains
           // visible through the existing preview Future<String?> contract.
           _complete(out, out._completed ? null : 'cancelled',
-            CompanionVoiceEvent(out._completed ? CompanionVoiceEventType.done : CompanionVoiceEventType.stopped, id));
+            SpeechVoiceEvent(out._completed ? SpeechVoiceEventType.done : SpeechVoiceEventType.stopped, id));
         case SpeechOutLevel():
           break;
       }
@@ -95,15 +95,15 @@ class OhosSpeechSpeaker implements CompanionSpeaker {
   }
 
 
-  void _heardPhone(CompanionVoiceEvent event) {
-    if (_disposed || _settings.usesDeepSeekSpeech || _settings.source != CompanionVoiceSource.system) return;
-    if (event.type == CompanionVoiceEventType.error) lastError = 'no-phone-voice';
+  void _heardPhone(SpeechVoiceEvent event) {
+    if (_disposed || _settings.usesDeepSeekSpeech || _settings.source != SpeechVoiceSource.system) return;
+    if (event.type == SpeechVoiceEventType.error) lastError = 'no-phone-voice';
     if (!_events.isClosed) _events.add(event);
     if (event.id != _systemPreviewId) return;
     final reason = switch (event.type) {
-      CompanionVoiceEventType.done => null,
-      CompanionVoiceEventType.stopped => 'cancelled',
-      CompanionVoiceEventType.error => 'no-phone-voice',
+      SpeechVoiceEventType.done => null,
+      SpeechVoiceEventType.stopped => 'cancelled',
+      SpeechVoiceEventType.error => 'no-phone-voice',
       _ => 'pending',
     };
     if (reason == 'pending') return;
@@ -113,7 +113,7 @@ class OhosSpeechSpeaker implements CompanionSpeaker {
     if (result != null && !result.isCompleted) result.complete(reason);
   }
 
-  Future<String?> _previewPhone(CompanionVoiceSettings next, String text) async {
+  Future<String?> _previewPhone(SpeechVoiceSettings next, String text) async {
     final result = _result = Completer<String?>();
     final id = _systemPreviewId = 'system-preview-${++_previews}';
     lastError = null;
@@ -122,7 +122,7 @@ class OhosSpeechSpeaker implements CompanionSpeaker {
     if (ready) {
       _phone.speak(id, text);
     } else {
-      _heardPhone(CompanionVoiceEvent(CompanionVoiceEventType.error, id));
+      _heardPhone(SpeechVoiceEvent(SpeechVoiceEventType.error, id));
     }
     return result.future;
   }
@@ -133,7 +133,7 @@ class OhosSpeechSpeaker implements CompanionSpeaker {
     _systemCall = call;
   }
 
-  void _complete(_OhosDeepSeekOut out, String? reason, CompanionVoiceEvent event) {
+  void _complete(_OhosDeepSeekOut out, String? reason, SpeechVoiceEvent event) {
     if (!identical(_preview, out)) return;
     _preview = null;
     final result = _result;
@@ -188,8 +188,8 @@ class _OhosSystemOut extends SpeakerOut {
   }
 
   @override
-  void _heard(CompanionVoiceEvent event) {
-    if (_open.contains(event.id) && event.type == CompanionVoiceEventType.stopped) {
+  void _heard(SpeechVoiceEvent event) {
+    if (_open.contains(event.id) && event.type == SpeechVoiceEventType.stopped) {
       _retire();
       return;
     }

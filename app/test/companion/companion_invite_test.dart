@@ -983,7 +983,7 @@ void main() {
       'companion_voice_enabled': true,
       'companion_voice_v1': '{"source":"system"}',
     });
-    const channel = MethodChannel('dsh/companion_voice');
+    const channel = MethodChannel('dsh/speech_voice');
     final calls = <MethodCall>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call);

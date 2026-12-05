@@ -8,7 +8,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../companion/companion_voice_source.dart';
+import '../speech/speech_voice_source.dart';
 import '../secrets/secure_storage.dart';
 import '../state/android_features.dart';
 import 'speech_audio.dart';
@@ -28,10 +28,10 @@ class SpeechVoiceSettingsController extends VoiceOutputSettingsController {
   VoiceSettingsKeys get keys => speechVoiceKeys;
 
   @override
-  CompanionVoiceSettings get defaults => const CompanionVoiceSettings(source: CompanionVoiceSource.deepseek);
+  SpeechVoiceSettings get defaults => const SpeechVoiceSettings(source: SpeechVoiceSource.deepseek);
 }
 
-final speechVoiceSettingsProvider = NotifierProvider<SpeechVoiceSettingsController, CompanionVoiceSettings?>(
+final speechVoiceSettingsProvider = NotifierProvider<SpeechVoiceSettingsController, SpeechVoiceSettings?>(
   SpeechVoiceSettingsController.new,
 );
 
@@ -39,10 +39,10 @@ final speechVoiceSettingsProvider = NotifierProvider<SpeechVoiceSettingsControll
 /// (still only when she is switched on, and never cloned). On HarmonyOS the
 /// room's speaker plays only the phone's own voice: an external one would be
 /// fetched (and paid for) and then have no player.
-final companionEffectiveVoiceProvider = Provider<CompanionVoiceSettings?>((ref) {
+final companionEffectiveVoiceProvider = Provider<SpeechVoiceSettings?>((ref) {
   final own = ref.watch(companionVoiceSettingsProvider);
   if (own != null && ref.watch(operatingSystemProvider) == 'ohos') {
-    return own.copyWith(source: CompanionVoiceSource.system, follow: false, cloneOn: false);
+    return own.copyWith(source: SpeechVoiceSource.system, follow: false, cloneOn: false);
   }
   if (own == null || !own.follow) return own;
   final shared = ref.watch(speechVoiceSettingsProvider);

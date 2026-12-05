@@ -2,7 +2,7 @@
 // The source is theirs to pick (companion_voice_source.dart): the phone's own
 // text-to-speech, or an external speech API whose audio the app fetches
 // sentence by sentence and plays in order. Both play through the native side
-// (android CompanionVoicePlugin.kt, channel `dsh/companion_voice`); the app
+// (android CompanionVoicePlugin.kt, channel `dsh/speech_voice`); the app
 // keeps no audio once a sentence has played.
 
 import 'dart:async';
@@ -17,14 +17,14 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import '../phone/phone_channel.dart';
-import '../speech/deepseek_speech.dart';
-import '../speech/speech_audio.dart';
-import '../speech/speech_out.dart';
+import 'deepseek_speech.dart';
+import 'speech_audio.dart';
+import 'speech_out.dart';
 import '../state/android_features.dart';
-import 'companion_agent_phone_tools.dart' show companionPhoneWindow;
-import 'companion_voice_source.dart';
+import '../companion/companion_agent_phone_tools.dart' show companionPhoneWindow;
+import 'speech_voice_source.dart';
 
-enum CompanionVoiceEventType {
+enum SpeechVoiceEventType {
   start,
   range,
   done,
@@ -35,45 +35,45 @@ enum CompanionVoiceEventType {
   fallback,
 }
 
-class CompanionVoiceEvent {
-  const CompanionVoiceEvent(this.type, this.id, {this.start, this.end, this.loudness});
+class SpeechVoiceEvent {
+  const SpeechVoiceEvent(this.type, this.id, {this.start, this.end, this.loudness});
 
-  final CompanionVoiceEventType type;
+  final SpeechVoiceEventType type;
   final String id;
 
-  /// For [CompanionVoiceEventType.range]: the characters being spoken now.
+  /// For [SpeechVoiceEventType.range]: the characters being spoken now.
   final int? start;
   final int? end;
 
-  /// For [CompanionVoiceEventType.start] of fetched WAV audio: how open her
-  /// mouth should be every 40 ms (companionLoudness).
+  /// For [SpeechVoiceEventType.start] of fetched WAV audio: how open her
+  /// mouth should be every 40 ms (speechLoudness).
   final List<double>? loudness;
 }
 
 /// The native side, as it is.
-class CompanionVoice {
-  CompanionVoice([MethodChannel? channel]) : _channel = channel ?? const MethodChannel('dsh/companion_voice') {
+class SpeechVoice {
+  SpeechVoice([MethodChannel? channel]) : _channel = channel ?? const MethodChannel('dsh/speech_voice') {
     _channel.setMethodCallHandler(_heard);
   }
 
   final MethodChannel _channel;
-  final _events = StreamController<CompanionVoiceEvent>.broadcast();
+  final _events = StreamController<SpeechVoiceEvent>.broadcast();
 
   /// Her pitch and pace in the phone's own voice: a little higher than its default.
   static const pitch = 1.12;
   static const rate = 1.0;
 
-  Stream<CompanionVoiceEvent> get events => _events.stream;
+  Stream<SpeechVoiceEvent> get events => _events.stream;
 
   Future<void> _heard(MethodCall call) async {
     if (call.method != 'event') return;
     final args = call.arguments;
     if (args is! Map) return;
-    final type = CompanionVoiceEventType.values.asNameMap()[args['type']];
+    final type = SpeechVoiceEventType.values.asNameMap()[args['type']];
     final id = args['id'];
     if (type == null || id is! String) return;
     _events.add(
-      CompanionVoiceEvent(type, id, start: (args['start'] as num?)?.toInt(), end: (args['end'] as num?)?.toInt()),
+      SpeechVoiceEvent(type, id, start: (args['start'] as num?)?.toInt(), end: (args['end'] as num?)?.toInt()),
     );
   }
 
@@ -123,24 +123,24 @@ class CompanionVoice {
   void dispose() => unawaited(_events.close());
 }
 
-final companionVoiceProvider = Provider<CompanionVoice>((ref) {
-  final voice = CompanionVoice();
+final speechVoiceEngineProvider = Provider<SpeechVoice>((ref) {
+  final voice = SpeechVoice();
   ref.onDispose(voice.dispose);
   return voice;
 });
 
 /// Where fetched requests go out, and where their audio waits to be played; tests answer both.
-final companionVoiceClientProvider = Provider<http.Client Function()>((ref) => http.Client.new);
-final companionVoiceFolderProvider = Provider<Future<Directory> Function()>((ref) => getTemporaryDirectory);
+final speechVoiceClientProvider = Provider<http.Client Function()>((ref) => http.Client.new);
+final speechVoiceFolderProvider = Provider<Future<Directory> Function()>((ref) => getTemporaryDirectory);
 
 /// Where the recording to clone her voice from is kept (it outlives the cache).
-final companionVoiceSampleFolderProvider = Provider<Future<Directory> Function()>(
+final speechVoiceSampleFolderProvider = Provider<Future<Directory> Function()>(
   (ref) =>
       () async => Directory('${(await getApplicationSupportDirectory()).path}/companion'),
 );
 
 /// Picks a recording: its bytes and, when the system says, its size. Null when cancelled.
-final companionVoicePickerProvider = Provider<Future<(Stream<List<int>>, int?)?> Function()>(
+final speechVoicePickerProvider = Provider<Future<(Stream<List<int>>, int?)?> Function()>(
   (ref) => () async {
     final picked = await FilePicker.pickFile(type: FileType.audio);
     if (picked == null) return null;
@@ -154,15 +154,15 @@ class _Line {
   final String id;
   final String text;
   final int generation;
-  final Future<CompanionVoiceAudio?> audio;
+  final Future<SpeechVoiceAudio?> audio;
 }
 
 /// Her lines, in whichever voice is chosen, in order. External sentences are
 /// fetched as soon as they are queued, so the next is ready while one plays; a
 /// sentence that can't be fetched or played is read in the phone's own voice
 /// when it has one. Events carry the loudness of fetched WAV audio for her mouth.
-class CompanionSpeaker {
-  CompanionSpeaker(
+class SpeechSpeaker {
+  SpeechSpeaker(
     this._voice,
     this._client,
     this._folder, [
@@ -174,7 +174,7 @@ class CompanionSpeaker {
     _native = _voice.events.listen(_heard);
   }
 
-  final CompanionVoice _voice;
+  final SpeechVoice _voice;
   final http.Client Function() _client;
   final Future<Directory> Function() _folder;
 
@@ -186,10 +186,10 @@ class CompanionSpeaker {
   final Object? Function()? _ohosOutput;
   // OH's ordinary companion uses system TTS; fetched files have no player.
   final bool _ohos;
-  late final StreamSubscription<CompanionVoiceEvent> _native;
-  final _events = StreamController<CompanionVoiceEvent>.broadcast();
+  late final StreamSubscription<SpeechVoiceEvent> _native;
+  final _events = StreamController<SpeechVoiceEvent>.broadcast();
 
-  CompanionVoiceSettings _settings = const CompanionVoiceSettings();
+  SpeechVoiceSettings _settings = const SpeechVoiceSettings();
   bool _phoneReady = false;
   Future<void> _phoneLines = Future.value();
   int _generation = 0;
@@ -198,7 +198,7 @@ class CompanionSpeaker {
   // Private native receipts distinguish the parts of a single failed external line.
   static const _fallbackPrefix = 'companion-fallback-';
   static int _fallbackSerial = 0;
-  void Function(CompanionVoiceEvent)? _fallbackReceipt;
+  void Function(SpeechVoiceEvent)? _fallbackReceipt;
   bool _pumping = false;
   final _queue = Queue<_Line>();
   final _ends = <String, Completer<void>>{};
@@ -209,21 +209,21 @@ class CompanionSpeaker {
   /// Why the last fetched sentence failed, for the settings page.
   String? lastError;
 
-  Stream<CompanionVoiceEvent> get events => _events.stream;
+  Stream<SpeechVoiceEvent> get events => _events.stream;
 
   /// The settings to speak with from now on; a different source cuts what is under way.
-  set settings(CompanionVoiceSettings next) {
+  set settings(SpeechVoiceSettings next) {
     if (next.source != _settings.source) stop();
     _settings = next;
   }
 
   /// Whether [next] can speak now: the engine for the phone's voice; for an
   /// external one, that it is filled in (and the phone's voice warms up as its stand-in).
-  Future<bool> ready(CompanionVoiceSettings next) async {
+  Future<bool> ready(SpeechVoiceSettings next) async {
     settings = next;
-    if (next.source == CompanionVoiceSource.system) return _phoneReady = await _voice.ready();
+    if (next.source == SpeechVoiceSource.system) return _phoneReady = await _voice.ready();
     unawaited(_voice.ready().then((ok) => _phoneReady = ok));
-    if (next.source == CompanionVoiceSource.deepseek) {
+    if (next.source == SpeechVoiceSource.deepseek) {
       final speech = await _deepseek?.call();
       speech?.close();
       return speech != null;
@@ -238,7 +238,7 @@ class CompanionSpeaker {
   /// Queues [text] under [id]; [flush] first drops whatever she is saying.
   void speak(String id, String text, {bool flush = false}) {
     if (flush) stop();
-    if (_settings.source == CompanionVoiceSource.system) {
+    if (_settings.source == SpeechVoiceSource.system) {
       // In order, each after the engine is up; a line it won't take ends as
       // an error, or whoever waits for its end would wait for good.
       final generation = _generation;
@@ -251,7 +251,7 @@ class CompanionSpeaker {
             await _voice.speak(id, text, flush: flush, ohosCall: ohosCall)) {
           return;
         }
-        if (!_events.isClosed) _events.add(CompanionVoiceEvent(CompanionVoiceEventType.error, id));
+        if (!_events.isClosed) _events.add(SpeechVoiceEvent(SpeechVoiceEventType.error, id));
       });
       return;
     }
@@ -274,12 +274,12 @@ class CompanionSpeaker {
 
   /// Says [text] with [next] at once, for the person to hear what they set up.
   /// Null when it played; else why not.
-  Future<String?> preview(CompanionVoiceSettings next, String text) async {
+  Future<String?> preview(SpeechVoiceSettings next, String text) async {
     settings = next;
     stop();
     final generation = _generation;
     final id = 'preview-${++_previews}';
-    if (next.source == CompanionVoiceSource.system) {
+    if (next.source == SpeechVoiceSource.system) {
       final ready = await _voice.ready();
       if (generation != _generation) return 'cancelled';
       if (!ready) return 'no-phone-voice';
@@ -291,7 +291,7 @@ class CompanionSpeaker {
     if (_ohos) return lastError = 'unsupported voice format';
     final client = _client();
     try {
-      final audio = await fetchCompanionVoice(next, text, client, deepseek: _deepseek);
+      final audio = await fetchSpeechVoice(next, text, client, deepseek: _deepseek);
       if (generation != _generation) return 'cancelled';
       final file = await _write(id, audio);
       _files[id] = file;
@@ -299,7 +299,7 @@ class CompanionSpeaker {
       final accepted = await _voice.play(id, file.path);
       if (generation != _generation) return 'cancelled';
       return accepted ? null : 'cannot play ${audio.ext}';
-    } on CompanionVoiceError catch (error) {
+    } on SpeechVoiceError catch (error) {
       return error.reason;
     } finally {
       client.close();
@@ -309,7 +309,7 @@ class CompanionSpeaker {
     }
   }
 
-  Future<CompanionVoiceAudio?> _fetch(CompanionVoiceSettings settings, String text) async {
+  Future<SpeechVoiceAudio?> _fetch(SpeechVoiceSettings settings, String text) async {
     if (_ohos) {
       lastError = 'unsupported voice format';
       // Keep the existing per-line system fallback, including a first line
@@ -319,10 +319,10 @@ class CompanionSpeaker {
     }
     final client = _client();
     try {
-      final audio = await fetchCompanionVoice(settings, text, client, deepseek: _deepseek);
+      final audio = await fetchSpeechVoice(settings, text, client, deepseek: _deepseek);
       lastError = null;
       return audio;
-    } on CompanionVoiceError catch (error) {
+    } on SpeechVoiceError catch (error) {
       lastError = error.reason;
       return null;
     } finally {
@@ -330,7 +330,7 @@ class CompanionSpeaker {
     }
   }
 
-  Future<File> _write(String id, CompanionVoiceAudio audio) async {
+  Future<File> _write(String id, SpeechVoiceAudio audio) async {
     final file = File('${(await _folder()).path}/companion-voice-$id.${audio.ext}');
     await file.writeAsBytes(audio.bytes, flush: true);
     return file;
@@ -344,7 +344,7 @@ class CompanionSpeaker {
         final line = _queue.removeFirst();
         if (line.generation != _generation) continue;
         final cut = _cut.future;
-        CompanionVoiceAudio? audio;
+        SpeechVoiceAudio? audio;
         // Complete with nothing: the long-lived cut keeps every race's result
         // until the next stop, and the audio bytes shouldn't stay with it.
         await Future.any([
@@ -363,7 +363,7 @@ class CompanionSpeaker {
               _files[line.id] = file;
               if (line.generation != _generation) continue;
               if (fetched.ext == 'wav') {
-                if (companionLoudness(fetched.bytes) case final levels?) _loudness[line.id] = levels;
+                if (speechLoudness(fetched.bytes) case final levels?) _loudness[line.id] = levels;
               }
               started = await _voice.play(line.id, file.path);
             } on FileSystemException {
@@ -372,7 +372,7 @@ class CompanionSpeaker {
           }
           if (line.generation != _generation) continue;
           if (!started && _phoneReady) {
-            _events.add(CompanionVoiceEvent(CompanionVoiceEventType.fallback, line.id));
+            _events.add(SpeechVoiceEvent(SpeechVoiceEventType.fallback, line.id));
             if (line.text.length > _systemSpeechLimit) {
               await _speakLongFallback(line);
               continue;
@@ -380,7 +380,7 @@ class CompanionSpeaker {
             started = await _voice.speak(line.id, line.text);
           }
           if (!started) {
-            _events.add(CompanionVoiceEvent(CompanionVoiceEventType.error, line.id));
+            _events.add(SpeechVoiceEvent(SpeechVoiceEventType.error, line.id));
           } else {
             await end.future.timeout(const Duration(minutes: 1), onTimeout: () {});
           }
@@ -401,11 +401,11 @@ class CompanionSpeaker {
     try {
       // Use the reader's normal group size under the existing one-minute
       // watchdog. A 3999-unit utterance can take many minutes to say.
-      for (final part in companionSystemSpeechParts(line.text, limit: SpeechChunker().target)) {
+      for (final part in systemSpeechParts(line.text, limit: SpeechChunker().target)) {
         final nativeId = '$_fallbackPrefix${++_fallbackSerial}';
         final end = _ends[line.id] = Completer<void>();
-        var result = CompanionVoiceEventType.error;
-        void finish(CompanionVoiceEventType type) {
+        var result = SpeechVoiceEventType.error;
+        void finish(SpeechVoiceEventType type) {
           if (end.isCompleted) return;
           result = type;
           end.complete();
@@ -414,70 +414,70 @@ class CompanionSpeaker {
         Timer? watchdog;
         void progress() {
           watchdog?.cancel();
-          watchdog = Timer(const Duration(minutes: 1), () => finish(CompanionVoiceEventType.error));
+          watchdog = Timer(const Duration(minutes: 1), () => finish(SpeechVoiceEventType.error));
         }
 
         _fallbackReceipt = (event) {
           if (event.id != nativeId || end.isCompleted || line.generation != _generation) return;
           switch (event.type) {
-            case CompanionVoiceEventType.start:
+            case SpeechVoiceEventType.start:
               progress();
               if (announced) return;
               announced = true;
-              _events.add(CompanionVoiceEvent(event.type, line.id));
-            case CompanionVoiceEventType.range:
+              _events.add(SpeechVoiceEvent(event.type, line.id));
+            case SpeechVoiceEventType.range:
               progress();
               _events.add(
-                CompanionVoiceEvent(
+                SpeechVoiceEvent(
                   event.type,
                   line.id,
                   start: event.start == null ? null : offset + event.start!,
                   end: event.end == null ? null : offset + event.end!,
                 ),
               );
-            case CompanionVoiceEventType.done || CompanionVoiceEventType.stopped || CompanionVoiceEventType.error:
+            case SpeechVoiceEventType.done || SpeechVoiceEventType.stopped || SpeechVoiceEventType.error:
               finish(event.type);
-            case CompanionVoiceEventType.fallback:
+            case SpeechVoiceEventType.fallback:
               break;
           }
         };
         progress();
         unawaited(
           _voice.speak(nativeId, part).then((ok) {
-            if (!ok) finish(CompanionVoiceEventType.error);
+            if (!ok) finish(SpeechVoiceEventType.error);
           }),
         );
         await end.future;
         watchdog?.cancel();
         if (line.generation != _generation) {
-          if (!_events.isClosed) _events.add(CompanionVoiceEvent(CompanionVoiceEventType.stopped, line.id));
+          if (!_events.isClosed) _events.add(SpeechVoiceEvent(SpeechVoiceEventType.stopped, line.id));
           return;
         }
-        if (result != CompanionVoiceEventType.done) {
-          _events.add(CompanionVoiceEvent(result, line.id));
+        if (result != SpeechVoiceEventType.done) {
+          _events.add(SpeechVoiceEvent(result, line.id));
           return;
         }
         offset += part.length;
       }
-      _events.add(CompanionVoiceEvent(CompanionVoiceEventType.done, line.id));
+      _events.add(SpeechVoiceEvent(SpeechVoiceEventType.done, line.id));
     } finally {
       _fallbackReceipt = null;
     }
   }
 
-  void _heard(CompanionVoiceEvent event) {
+  void _heard(SpeechVoiceEvent event) {
     if (event.id.startsWith(_fallbackPrefix)) {
       _fallbackReceipt?.call(event);
       return;
     }
     switch (event.type) {
-      case CompanionVoiceEventType.start:
-        _events.add(CompanionVoiceEvent(event.type, event.id, loudness: _loudness[event.id]));
+      case SpeechVoiceEventType.start:
+        _events.add(SpeechVoiceEvent(event.type, event.id, loudness: _loudness[event.id]));
         return;
-      case CompanionVoiceEventType.done || CompanionVoiceEventType.stopped || CompanionVoiceEventType.error:
+      case SpeechVoiceEventType.done || SpeechVoiceEventType.stopped || SpeechVoiceEventType.error:
         final end = _ends.remove(event.id);
         if (end != null && !end.isCompleted) end.complete();
-      case CompanionVoiceEventType.range || CompanionVoiceEventType.fallback:
+      case SpeechVoiceEventType.range || SpeechVoiceEventType.fallback:
         break;
     }
     _events.add(event);
@@ -497,11 +497,11 @@ class CompanionSpeaker {
   }
 }
 
-final companionSpeakerProvider = Provider<CompanionSpeaker>((ref) {
-  final speaker = CompanionSpeaker(
-    ref.watch(companionVoiceProvider),
-    ref.watch(companionVoiceClientProvider),
-    ref.watch(companionVoiceFolderProvider),
+final companionSpeakerProvider = Provider<SpeechSpeaker>((ref) {
+  final speaker = SpeechSpeaker(
+    ref.watch(speechVoiceEngineProvider),
+    ref.watch(speechVoiceClientProvider),
+    ref.watch(speechVoiceFolderProvider),
     ref.watch(deepSeekSpeechProvider),
     null,
     null,
@@ -514,16 +514,16 @@ final companionSpeakerProvider = Provider<CompanionSpeaker>((ref) {
 /// The same kind of speaker for 朗读 and 语音通话 when their voice isn't
 /// DeepSeek's (that one streams: speech_out.dart). Its own queue: reading a
 /// reply aloud never cuts into her lines' bookkeeping.
-final speechSpeakerProvider = Provider<CompanionSpeaker>((ref) {
+final speechSpeakerProvider = Provider<SpeechSpeaker>((ref) {
   if (Platform.operatingSystem == 'ohos') {
     late final OhosSpeechSpeaker speaker;
     speaker = OhosSpeechSpeaker(
       ref.watch(deepSeekSpeechProvider),
       ref.watch(speechAudioProvider),
-      CompanionSpeaker(
-        ref.watch(companionVoiceProvider),
-        ref.watch(companionVoiceClientProvider),
-        ref.watch(companionVoiceFolderProvider),
+      SpeechSpeaker(
+        ref.watch(speechVoiceEngineProvider),
+        ref.watch(speechVoiceClientProvider),
+        ref.watch(speechVoiceFolderProvider),
         null,
         () => speaker.systemCall,
         () => speaker.systemOutput,
@@ -532,10 +532,10 @@ final speechSpeakerProvider = Provider<CompanionSpeaker>((ref) {
     ref.onDispose(speaker.dispose);
     return speaker;
   }
-  final speaker = CompanionSpeaker(
-    ref.watch(companionVoiceProvider),
-    ref.watch(companionVoiceClientProvider),
-    ref.watch(companionVoiceFolderProvider),
+  final speaker = SpeechSpeaker(
+    ref.watch(speechVoiceEngineProvider),
+    ref.watch(speechVoiceClientProvider),
+    ref.watch(speechVoiceFolderProvider),
     ref.watch(deepSeekSpeechProvider),
   );
   ref.onDispose(speaker.dispose);
@@ -544,16 +544,16 @@ final speechSpeakerProvider = Provider<CompanionSpeaker>((ref) {
 
 // Android 9 rejects even exactly getMaxSpeechInputLength() (4000 UTF-16 units).
 const _systemSpeechLimit = 3999;
-final companionSentenceEnd = RegExp(r'[。！？!?…~～]');
+final speechSentenceEnd = RegExp(r'[。！？!?…~～]');
 
 /// Lossless, bounded pieces for the phone's synthesizer. Keep surrogate pairs
 /// together and prefer the last sentence end inside the available space.
-Iterable<String> companionSystemSpeechParts(String text, {int limit = _systemSpeechLimit}) sync* {
+Iterable<String> systemSpeechParts(String text, {int limit = _systemSpeechLimit}) sync* {
   for (var start = 0; start < text.length;) {
     var end = text.length;
     if (end - start > limit) {
       end = start + limit;
-      final boundary = companionSentenceEnd.allMatches(text.substring(start, end)).lastOrNull;
+      final boundary = speechSentenceEnd.allMatches(text.substring(start, end)).lastOrNull;
       if (boundary != null) {
         end = start + boundary.end;
       } else if ((text.codeUnitAt(end - 1) & 0xfc00) == 0xd800) {
@@ -567,7 +567,7 @@ Iterable<String> companionSystemSpeechParts(String text, {int limit = _systemSpe
 
 /// The sentences ready to be read aloud in [words] after [from]: up to the last
 /// sentence end, or all of it once [final_] (a reply that has finished).
-(String, int) companionSpeakable(String words, int from, {required bool final_}) {
+(String, int) speechSpeakable(String words, int from, {required bool final_}) {
   if (from >= words.length) return ('', words.length.clamp(0, from));
   final rest = words.substring(from);
   if (final_) return (rest.trim(), words.length);
@@ -600,7 +600,7 @@ class CompanionPhoneLines {
     // Never between an emoji's two halves: "😀" rewritten as "😁" shares the first.
     if (same > 0 && words.codeUnitAt(same - 1) & 0xFC00 == 0xD800) same--;
     _words = words;
-    final (say, said) = companionSpeakable(words, min(_said, same), final_: !running || stepped);
+    final (say, said) = speechSpeakable(words, min(_said, same), final_: !running || stepped);
     _said = said;
     final line = words.substring(min(_lineFrom, same)).trim();
     if (stepped) _lineFrom = words.length;

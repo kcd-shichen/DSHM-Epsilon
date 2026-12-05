@@ -4,7 +4,7 @@ import Darwin
 import Flutter
 import Foundation
 
-/// The existing dsh/companion_voice contract. Text-to-speech and fetched clips
+/// The existing dsh/speech_voice contract. Text-to-speech and fetched clips
 /// are separate output domains, as on Android. Admission and events run on
 /// MainActor and use the App's main-thread audio coordinator. Bounded file
 /// reading and decoder construction run away from it. No microphone, network,
@@ -18,7 +18,7 @@ final class IOSCompanionVoice {
 
   init(messenger: any FlutterBinaryMessenger,
        pipAudioConfigured _: @escaping @MainActor () -> Bool) {
-    channel = FlutterMethodChannel(name: "dsh/companion_voice", binaryMessenger: messenger)
+    channel = FlutterMethodChannel(name: "dsh/speech_voice", binaryMessenger: messenger)
     // Keep the old initializer label for AppDelegate source compatibility.
     // A snapshot predicate no longer grants or revokes a shared audio lease.
     let lease = IOSCompanionAudioLease(coordinator: .shared)

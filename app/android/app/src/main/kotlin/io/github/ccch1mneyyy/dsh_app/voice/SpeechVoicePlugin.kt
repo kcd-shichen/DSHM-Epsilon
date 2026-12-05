@@ -1,4 +1,4 @@
-package io.github.ccch1mneyyy.dsh_app.companion
+package io.github.ccch1mneyyy.dsh_app.voice
 
 import android.content.Context
 import android.media.AudioAttributes
@@ -17,7 +17,7 @@ import java.io.File
 import java.util.Locale
 
 /**
- * Her voice in 伙伴小屋: the phone's own text-to-speech, MethodChannel `dsh/companion_voice`
+ * Her voice in 伙伴小屋: the phone's own text-to-speech, MethodChannel `dsh/speech_voice`
  * (lib/companion/companion_voice.dart). The app keeps no audio; the system's engine does what it
  * does with the text.
  *
@@ -32,7 +32,7 @@ import java.util.Locale
  * and a moment after (she often talks while operating another app). Losing it ends what she is
  * saying. A refused request still speaks, as before: focus is for the others, not a gate on her voice.
  */
-class CompanionVoicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
+class SpeechVoicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private lateinit var methods: MethodChannel
     private lateinit var context: Context
     private val main = Handler(Looper.getMainLooper())
@@ -233,7 +233,7 @@ class CompanionVoicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
 
     companion object {
-        private const val CHANNEL = "dsh/companion_voice"
+        private const val CHANNEL = "dsh/speech_voice"
 
         /** The same as an external voice's sentences (ClipPlayer): speech on the media volume. */
         private val SPEECH: AudioAttributes = AudioAttributes.Builder()
