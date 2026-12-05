@@ -6,6 +6,11 @@
 > **“连根拔起”的验收门槛**：删完后 `grep -ri` 在 `app/lib`、`app/android/app/src/main`、`app/assets` 里 0 命中；
 > 设置搜索、全部功能、抽屉、深链、快捷方式里都不再出现；包内无对应资源。
 
+> **2026-12-05 顺序调整：第二刀提前。** 宠物不是独立一块：`lib/pets` 的 pack/prefs/signals 被伙伴、工坊、主题包、实时通知共用，
+> `ui/pets/pet_sprite` 被伙伴页共用，聊天页的浮层也直接接在 chat/composer 上。先删宠物会留下 288K 共享库和大量接线，
+> 等第二刀还要再动一次。实际顺序改为：组 1 → 组 2 → **第二刀（酒馆 → 工坊 → 伙伴）** → 组 3 宠物 → 组 4 主题包 → 组 5–7。
+> 第二刀也按小组推进，一组一验。
+
 ## 0. 明确保留（不要误删）
 
 | 项 | 原因 |
@@ -56,9 +61,25 @@
   - 共用件抽到 `ui/chat/chat_chrome.dart`、`ui/common/short_time.dart`、`ui/common/confirm_delete.dart`，tavern/pets/phone 改用新位置
   - 深链、ui.json 页面 id、全部功能/抽屉/通知/会话缓存里的 DSbot 接线一并删除
   - 法务与来源注释保留：`third_party_licenses.dart` 的 DS Bot 声明、`GuestSetup.kt` 的 show_view 来源、`dsh_ui_model_test.dart` 的测试来源
-- [ ] 组 3 宠物
-- [ ] 组 4 主题包与工坊
-- [ ] 组 5 匿名统计
-- [ ] 组 6 托管分享链接
-- [ ] 组 7 问 AI 设置入口
-- [ ] 第二刀 伙伴 / 酒馆 / 工坊
+- [ ] 第二刀 A：酒馆（`lib/tavern` + `ui/tavern` 38k 行、111 文件、117 个测试、`assets/tavern` 736K、`dsh_tavern` 包）
+- [ ] 第二刀 B：创意工坊（`lib/workshop` 2k 行、`ui/workshop`、与主题包共用的工坊 UI）
+- [ ] 第二刀 C：伙伴小屋/陪伴模式/语音（`lib/companion` 23.6k 行、`ui/companion` 504K、`assets/companion` 148K、`assets/whale` 184K、202 个 Kotlin 文件牵连）
+- [ ] 组 3 宠物（在第二刀之后：`ui/pets`、`lib/pets`、`assets/pets` 2.7M、聊天浮层、设置入口、桌面浮窗、快捷方式）
+- [ ] 组 4 主题包与工坊（只删社区主题与投稿，保留本地主题/壁纸）
+- [ ] 组 5 匿名统计（只删上报，保留本地用量）
+- [ ] 组 6 托管分享链接（`HostedLinksPage`，不动导出会话）
+- [ ] 组 7 “问 AI”设置入口（只删入口，保留风险提示里的内联）
+
+### 4.1 宠物耦合图（删宠物前必须一起处理）
+
+| 被宠物提供的能力 | 现在的使用方 | 处理顺序 |
+|---|---|---|
+| `pet_pack` / `pet_pack_validator` / `pet_name_alias` | 主题包校验、伙伴包导入、工坊 | 先删伙伴/工坊，再删宠物；主题包校验在组 4 改 |
+| `pet_prefs` / `pet_library` / `pet_sheets` | 伙伴浮窗、工坊、设置 | 伙伴/工坊删完后只剩宠物 |
+| `pet_signals` / `pet_state` / `pet_mood` | 通知、实时活动、星标提示、伙伴 | 先删伙伴与通知里的宠物分支 |
+| `overlay_channel` / `pet_overlay_bridge` | 伙伴浮窗、桌面浮窗、原生 `PetOverlay` | 伙伴浮窗删掉后再删原生浮窗 |
+| `ui/pets/pet_sprite` | 伙伴页 | 伙伴删完后宠物才可整目录删 |
+| `ui/pets/pet_perch` / `pet_stage` / `petHeadroom` | 聊天列表、聊天页、输入框、dock、活动条 | 删宠物时一并改 chat 布局与测试 |
+| `assets/pets` | 内置宠物包、设置预览、伙伴可能引用 | 确认伙伴/工坊不依赖后再删 |
+
+**判定**：第二刀做完后，`grep -rn "pets/" app/lib app/test` 应只剩宠物自身；那时再按组 3 清单一次删干净。
