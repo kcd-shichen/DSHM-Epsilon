@@ -25,10 +25,8 @@ import java.util.concurrent.Executors
  * Launcher shortcuts and the Quick Settings tile: MethodChannel `dsh/shortcuts`.
  *
  * Entries ([EntryActivity] → MainActivity as [ACTION_ENTRY]) are pushed to Dart as `entry`
- * calls, `{kind: new | voice | chat | screenshot, sessionId?, host?, text?, path?}`, after
- * Dart's `ready` (held until then, like links/LinksPlugin). An entry without this process's
- * [token] is ignored. `text` is
- * 问一句's text the floating pet couldn't send itself (pet/PetOverlay.kt): it waits in the composer.
+ * calls, `{kind: new | voice | chat, sessionId?, host?}`, after Dart's `ready` (held until
+ * then, like links/LinksPlugin). An entry without this process's [token] is ignored.
  *
  * - `setRecent {items: [{id, title, host}]}`: the recent conversations as dynamic shortcuts
  *   (newest first, at most [MAX_RECENT]; an empty list clears them). Pinned copies of a
@@ -140,12 +138,6 @@ class ShortcutsPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHa
     private fun take(intent: Intent): Boolean {
         if (intent.action != ACTION_ENTRY) return false
         val kind = intent.getStringExtra(EXTRA_KIND) ?: return true
-        if (kind == KIND_SCREENSHOT) {
-            val event = ScreenshotEntry.event(context.cacheDir, token,
-                intent.getStringExtra(EXTRA_TOKEN), intent.getStringExtra(EXTRA_PATH)) ?: return true
-            if (ready) methods.invokeMethod("entry", event) else pending += event
-            return true
-        }
         // Consumed either way: an entry without our token goes nowhere.
         if (intent.getStringExtra(EXTRA_TOKEN) != token) return true
         if (kind != KIND_NEW && kind != KIND_VOICE && kind != KIND_CHAT) return true
@@ -153,7 +145,6 @@ class ShortcutsPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHa
         if (kind == KIND_CHAT && sessionId.isNullOrEmpty()) return true
         val event = mapOf(
             "kind" to kind, "sessionId" to sessionId, "host" to intent.getStringExtra(EXTRA_HOST),
-            "text" to intent.getStringExtra(EXTRA_TEXT),
         )
         if (ready) methods.invokeMethod("entry", event) else pending += event
         return true
@@ -166,15 +157,12 @@ class ShortcutsPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHa
         val EXTRA_KIND = BuildConfig.APPLICATION_ID + ".entry.KIND"
         val EXTRA_SESSION = BuildConfig.APPLICATION_ID + ".entry.SESSION"
         val EXTRA_HOST = BuildConfig.APPLICATION_ID + ".entry.HOST"
-        val EXTRA_TEXT = BuildConfig.APPLICATION_ID + ".entry.TEXT"
-        val EXTRA_PATH = BuildConfig.APPLICATION_ID + ".entry.PATH"
         val EXTRA_TOKEN = BuildConfig.APPLICATION_ID + ".entry.TOKEN"
         private val EXTRA_TAKEN = BuildConfig.APPLICATION_ID + ".entry.TAKEN"
 
         const val KIND_NEW = "new"
         const val KIND_VOICE = "voice"
         const val KIND_CHAT = "chat"
-        const val KIND_SCREENSHOT = "screenshot"
 
         const val MAX_RECENT = 3
         const val RECENT_PREFIX = "chat:"

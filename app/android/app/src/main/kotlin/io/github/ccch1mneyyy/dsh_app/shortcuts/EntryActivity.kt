@@ -6,8 +6,6 @@ import android.content.Intent
 import android.os.Bundle
 import io.github.ccch1mneyyy.dsh_app.BuildConfig
 import io.github.ccch1mneyyy.dsh_app.MainActivity
-import io.github.ccch1mneyyy.dsh_app.pet.PetOverlay
-import io.github.ccch1mneyyy.dsh_app.pet.PetScreenshot
 
 /**
  * Where the launcher shortcuts (res/xml/shortcuts.xml and the recent conversations) and the
@@ -22,28 +20,14 @@ import io.github.ccch1mneyyy.dsh_app.pet.PetScreenshot
 class EntryActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (intent.hasExtra(EXTRA_PET_GENERATION) && !PetOverlay.acceptsOpen(intent.getStringExtra(EXTRA_PET_GENERATION))) {
-            // A screenshot nobody will open doesn't wait in the cache for the next one.
-            if (intent.action == ACTION_SCREENSHOT) intent.getStringExtra(EXTRA_PATH)?.let { PetScreenshot.discard(this, it) }
-            finish()
-            return
-        }
         val kind = kindOf(intent.action)
-        val screenshot = if (kind == ShortcutsPlugin.KIND_SCREENSHOT) {
-            ScreenshotFiles.validate(cacheDir, intent.getStringExtra(EXTRA_PATH)) ?: run { finish(); return }
-        } else null
         if (kind != null || intent.action == ACTION_OPEN_APP) {
             val forward = Intent(this, MainActivity::class.java).apply {
                 if (kind != null) {
                     action = ShortcutsPlugin.ACTION_ENTRY
                     putExtra(ShortcutsPlugin.EXTRA_KIND, kind)
-                    screenshot?.let { putExtra(ShortcutsPlugin.EXTRA_PATH, it.path) }
                     intent.getStringExtra(EXTRA_SESSION)?.let { putExtra(ShortcutsPlugin.EXTRA_SESSION, it) }
                     intent.getStringExtra(EXTRA_HOST)?.let { putExtra(ShortcutsPlugin.EXTRA_HOST, it) }
-                    // 问一句's text the pet couldn't send: into the composer, unsent. Only from the pet.
-                    if (intent.hasExtra(EXTRA_PET_GENERATION)) {
-                        intent.getStringExtra(EXTRA_TEXT)?.take(MAX_TEXT)?.let { putExtra(ShortcutsPlugin.EXTRA_TEXT, it) }
-                    }
                     putExtra(ShortcutsPlugin.EXTRA_TOKEN, ShortcutsPlugin.token)
                 }
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or
@@ -66,20 +50,14 @@ class EntryActivity : Activity() {
         val ACTION_NEW_CHAT = BuildConfig.APPLICATION_ID + ".action.NEW_CHAT"
         val ACTION_VOICE = BuildConfig.APPLICATION_ID + ".action.VOICE_INPUT"
         val ACTION_OPEN_CHAT = BuildConfig.APPLICATION_ID + ".action.OPEN_CHAT"
-        val ACTION_SCREENSHOT = BuildConfig.APPLICATION_ID + ".action.SCREENSHOT"
         private val ACTION_OPEN_APP = BuildConfig.APPLICATION_ID + ".action.OPEN_APP"
-        const val EXTRA_PET_GENERATION = "pet_generation"
         const val EXTRA_SESSION = "session_id"
         const val EXTRA_HOST = "host"
-        const val EXTRA_TEXT = "text"
-        private const val EXTRA_PATH = "screenshot_path"
-        private const val MAX_TEXT = 4_000
 
         fun kindOf(action: String?): String? = when (action) {
             ACTION_NEW_CHAT -> ShortcutsPlugin.KIND_NEW
             ACTION_VOICE -> ShortcutsPlugin.KIND_VOICE
             ACTION_OPEN_CHAT -> ShortcutsPlugin.KIND_CHAT
-            ACTION_SCREENSHOT -> ShortcutsPlugin.KIND_SCREENSHOT
             else -> null
         }
 
@@ -87,9 +65,6 @@ class EntryActivity : Activity() {
 
         fun voice(context: Context): Intent = Intent(context, EntryActivity::class.java).setAction(ACTION_VOICE)
         fun openApp(context: Context): Intent = Intent(context, EntryActivity::class.java).setAction(ACTION_OPEN_APP)
-
-        fun screenshot(context: Context, path: String): Intent =
-            Intent(context, EntryActivity::class.java).setAction(ACTION_SCREENSHOT).putExtra(EXTRA_PATH, path)
 
         fun openChat(context: Context, sessionId: String, host: String?): Intent =
             Intent(context, EntryActivity::class.java).setAction(ACTION_OPEN_CHAT).apply {

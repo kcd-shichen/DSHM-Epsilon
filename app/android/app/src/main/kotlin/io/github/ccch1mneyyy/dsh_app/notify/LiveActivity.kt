@@ -22,7 +22,6 @@ import android.provider.Settings
 import io.github.ccch1mneyyy.dsh_app.MainActivity
 import io.github.ccch1mneyyy.dsh_app.R
 import io.github.ccch1mneyyy.dsh_app.i18n.AppStrings
-import io.github.ccch1mneyyy.dsh_app.pet.PetOverlay
 import io.github.ccch1mneyyy.dsh_app.phone.PhoneControl
 import io.github.ccch1mneyyy.dsh_app.phone.a11y.IconPainter
 import io.github.ccch1mneyyy.dsh_app.phone.a11y.StatusLines
@@ -88,8 +87,6 @@ object LiveActivity {
     private var postedAt = 0L
     private var phoneTask = 0L
     private var phoneSince = 0L
-    private var portraitKey: String? = null
-    private var portrait: Bitmap? = null
 
     /** The app DSH works in and its icon as the island shows it (the floating bar found it; [setPhoneIcon]). */
     @Volatile private var phoneIcon: Pair<String, Bitmap>? = null
@@ -119,22 +116,6 @@ object LiveActivity {
         this.packId = packId?.takeIf { it.isNotEmpty() && it != "none" }
         this.agent = agent
         refresh(ctx)
-    }
-
-    /**
-     * A brought pet's files changed (imported again, removed): its cached portrait is stale though
-     * its id isn't. Drawn again from the files, and a post showing it is redone. Any thread.
-     */
-    fun forgetPack(context: Context, pack: String) {
-        val ctx = attach(context)
-        handler.post {
-            if (portraitKey?.startsWith("$pack/") != true) return@post
-            portraitKey = null
-            portrait = null
-            // The post carries the old picture; the same content would not be posted again.
-            shown = null
-            refresh(ctx)
-        }
     }
 
     /** Something it shows changed: post the latest within [MIN_GAP_MS] of the last post. Any thread. */
@@ -294,8 +275,8 @@ object LiveActivity {
         val nm = nm(ctx)
         ensureChannel(ctx, nm)
         val color = ThemeAccent.notificationColor(ctx)
-        // Phone control shows the app DSH works in; otherwise the pet doing what the activity says.
-        val picture = c.iconApp?.let { app -> phoneIcon?.takeIf { it.first == app }?.second } ?: c.packId?.let { portraitOf(ctx, it, c.mood) }
+        // Phone control shows the app DSH works in; nothing else has a picture.
+        val picture = c.iconApp?.let { app -> phoneIcon?.takeIf { it.first == app }?.second }
         val builder = Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_dsh)
             .setColor(color)
@@ -371,16 +352,6 @@ object LiveActivity {
             ctx, ID, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-    }
-
-    /** The pet doing what the activity says, in the shade and in HyperOS's island. */
-    private fun portraitOf(ctx: Context, pack: String, mood: String): Bitmap? {
-        val key = "$pack/$mood"
-        if (key == portraitKey) return portrait
-        val px = (PORTRAIT_DP * ctx.resources.displayMetrics.density).toInt().coerceIn(96, 256)
-        portrait = PetOverlay.portrait(pack, mood, px)
-        portraitKey = key
-        return portrait
     }
 
     private fun ensureChannel(ctx: Context, nm: NotificationManager) {
