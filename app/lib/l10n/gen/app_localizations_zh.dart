@@ -16120,9 +16120,6 @@ class L10nZh extends L10n {
   String get shellAccentColor => '强调色';
 
   @override
-  String get shellPet => '宠物';
-
-  @override
   String get shellConfigured => '已设置';
 
   @override
@@ -16229,9 +16226,6 @@ class L10nZh extends L10n {
 
   @override
   String get shellConfigAccentBoth => '和 accentPreset 二选一，已用 accentPreset';
-
-  @override
-  String get shellConfigPetId => 'id 只能用小写字母、数字和 -';
 
   @override
   String get shellConfigKeysFormat => '写法不对，例如 ctrl+k';

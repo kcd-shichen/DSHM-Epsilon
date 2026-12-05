@@ -158,7 +158,7 @@ class ActivityStrip extends StatefulWidget {
   /// 右端的待办进度;聊天页上方有待办条时关掉,免得说两遍。
   final bool todoProgress;
 
-  /// 左端的鲸尾。宠物站在胶囊上时收起(位置一起收掉,左右内边距相等)。
+  /// 左端的鲸尾。
   final bool whale;
 
   /// 长按后统计显示多久。

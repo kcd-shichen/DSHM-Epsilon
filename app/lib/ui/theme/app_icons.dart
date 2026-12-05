@@ -417,7 +417,6 @@ abstract final class AppIcons {
   static const shareConfig = DshGlyphs.export;
   static const chart = DshGlyphs.chartBar;
 
-  /// 设置 › 宠物.
   static const pet = DshGlyphs.smiley;
 
   /// The drawer's key to 模式.

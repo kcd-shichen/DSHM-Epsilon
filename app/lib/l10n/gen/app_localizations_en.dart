@@ -17045,9 +17045,6 @@ class L10nEn extends L10n {
   String get shellAccentColor => 'Accent color';
 
   @override
-  String get shellPet => 'Pet';
-
-  @override
   String get shellConfigured => 'Set';
 
   @override
@@ -17172,9 +17169,6 @@ class L10nEn extends L10n {
 
   @override
   String get shellConfigAccentBoth => 'Choose either this or accentPreset; accentPreset used';
-
-  @override
-  String get shellConfigPetId => 'IDs can only use lowercase letters, numbers, and -';
 
   @override
   String get shellConfigKeysFormat => 'Invalid format, for example ctrl+k';

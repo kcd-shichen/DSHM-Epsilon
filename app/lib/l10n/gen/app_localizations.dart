@@ -29696,12 +29696,6 @@ abstract class L10n {
   /// **'强调色'**
   String get shellAccentColor;
 
-  /// No description provided for @shellPet.
-  ///
-  /// In zh, this message translates to:
-  /// **'宠物'**
-  String get shellPet;
-
   /// No description provided for @shellConfigured.
   ///
   /// In zh, this message translates to:
@@ -29893,12 +29887,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'和 accentPreset 二选一，已用 accentPreset'**
   String get shellConfigAccentBoth;
-
-  /// No description provided for @shellConfigPetId.
-  ///
-  /// In zh, this message translates to:
-  /// **'id 只能用小写字母、数字和 -'**
-  String get shellConfigPetId;
 
   /// No description provided for @shellConfigKeysFormat.
   ///

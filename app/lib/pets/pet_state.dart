@@ -28,7 +28,7 @@ enum PetStateName {
   static PetStateName fromName(String? name) => values.asNameMap()[name] ?? idle;
 }
 
-/// The sizes in 宠物设置, by body height (docs/design/pets.md §2.10): three
+/// Display sizes by body height (docs/design/pets.md §2.10): three
 /// presets, and [custom] at the height the person dragged to
 /// ([PetPrefs.customHeight]). The name is the persisted value.
 enum PetSize {

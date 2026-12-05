@@ -7,7 +7,7 @@
 // `autoReturn`). Turn ends are debounced: a goal's next round starting at once
 // is not a finish.
 //
-// | 宠物状态 | 信号 | 类型 |
+// | 状态 | 信号 | 类型 |
 // |---|---|---|
 // | idle | nothing in scope runs | level |
 // | thinking | waiting for the model, reasoning, retrying | level |
