@@ -224,3 +224,62 @@
 3. C3 删 Android 伙伴原生，保留像素宠物；Gradle 编译。
 4. C4 删文案/资源/指南/工具，`l10n_merge.py`、`guide_sync.py` 检查。
 5. 全量测试、CI 出包、真机验收（清单见新交接）。
+
+
+### 4.4 宠物逐文件清单（2026-12-06 盘点）
+
+**范围**
+
+- 删：设置 › 外观 › 宠物整页（大小 / 安静 / App 外显示 / 显示时机 / 换宠物 / 导入 / 让 AI 做一只宠物）；聊天里的宠物（`pet_perch` 输入条/dock/活动条、`pet_stage` 聊天层、`pet_bubble`、空态鲸尾让位）；桌面浮窗（Android `PetOverlay`/`PetOverlayService`、iOS PiP）；快捷方式截图；通知宠物气泡；访问引导的桌宠权限；星标提示里的宠物运行/等待条件。
+- 保留（组 4 主题包校验还在用）：`pet_pack.dart`、`pet_pack_validator.dart`、`pet_pack_rules.g.dart`、`pet_archive.dart`、`pet_json.dart`、`pet_png.dart`（后三个是 validator 的 part）、`pet_name_alias.dart`、`pet_unicode_data.g.dart`。
+- 不是宠物：`assets/star/star_whale.webp`（星标弹窗）与 `assets/whale`（聊天鲸尾）。**更正 4.3 的说法**：`assets/pets/whale-girl` 不是星标用图，只被宠物自身、dev probe 与测试引用，可随 `assets/pets` 删。
+- 待决策：实时活动（`live_*`）完全由 `petState`/`petSignals` 驱动，默认开启；删宠物必须连它一起删，或改造成无宠物的状态源。iOS PiP 还被手机操控用作任务状态浮窗，本机不能编译 iOS，建议像伙伴小组件一样暂留原生、只删 Dart 入口（待确认）。
+
+**先抽公共层：`PetStateName`**
+
+`pet_pack.dart` 只为 `PetStateName` 依赖 `pet_state.dart`（`animFor`/`bonusOf`/`variants`/`roam`）。先把该枚举留在 `pet_pack.dart` 或新 `pet_pack_state.dart`，其余 `pet_state.dart` 随宠物删；否则组 4 的主题包校验会断。
+
+**Dart**
+
+| 面 | 数量 | 位置 |
+|---|---|---|
+| 宠物逻辑 | 20 文件 6,894 行 | `app/lib/pets/`（保留上面 8 个共享文件，其余删） |
+| 宠物页面 | 9 文件 1,931 行 | `app/lib/ui/pets/`（整目录删） |
+| 测试 | 30 文件 7,194 行 + 23M goldens/failures | `app/test/pets/`、`test/access/access_pet_default_test.dart`、`test/notify/pet_answer_generation_test.dart`、`test/phone/ios_pet_pip_section_test.dart`、`test/ui_config/pet_theme_skill_test.dart` |
+| dev | 1 文件 | `app/lib/dev/pet_actions_probe_main.dart` |
+
+**Dart 接线（目录外）**
+
+`app.dart`（`PetSheets` 内存压力）、`state/access_state.dart`（桌宠权限/overlay 项）、`state/star_prompt.dart`（`petFocus`/`petPending` 改成 `ChatState.running`/`approvals`/`questions`）、`state/notify_state.dart`（`AlertDelivery.pet`、`petOnScreen`、`answerFromPet`、`petHearAlert`）、`state/live_activity_state.dart`（实时活动）、`notify/live_activity.dart`、`notify/live_art.dart`、`notify/chat_alerts.dart`（`petToken`/`petChoices`）、`ui/chat/{chat_list,chat_screen,composer,empty_state}.dart`、`ui/chat/dock/dock_pill.dart`、`ui/chat/widgets/activity_strip.dart`、`ui/plugins/native/{composer_capsules,composer_strip}.dart`、`ui/settings/{settings_screen,notification_settings}.dart`、`ui/settings/index/{settings_pages,spots}.dart`、`ui/settings/appearance/theme_studio_preview.dart`、`ui/shell/{home_shell}.dart`、`ui/web/web_home.dart`、`ui/phone/{ios_pet_pip_section,restricted_settings_guide}.dart`、`ui/common/risk_notice.dart`、`plugins/seams/adapters/pet_adapter.dart`、`ui/access/*`。
+
+**Android 原生**
+
+| 面 | 数量 | 位置 |
+|---|---|---|
+| 宠物包 | 19 文件 6,370 行 | `android/.../dsh_app/pet/`；**保留 `EdgeSnap.kt`**（`SafeArea`/`Side`/`Dock`/`WindowPos`/`EdgeSnap` 被 `phone/a11y` 的悬浮球/控制条使用），删其余 18 文件 |
+| 单测 | 16 文件 2,971 行 | `android/app/src/test/.../pet/` 整目录 |
+| 插件/清单 | — | `DshFlutterEngine.kt` 的 `PetOverlayPlugin`；`AndroidManifest.xml` 的 `PetOverlayService`；`shortcuts/EntryActivity.kt`/`ShortcutsPlugin.kt` 的截图与问一句；`notify/ChatNotifier.kt` 的 `ResultSilence`；`notify/LiveActivity.kt` 的 `PetOverlay.portrait`；`PhoneA11yService.hideControlOverlayForPetScreenshot` |
+
+**iOS**
+
+`ios/Runner/PetOverlay/` 5 文件 1,713 行（`IOSPetOverlay`、`PetOverlayState`、`PetOverlayPack`、`PetOverlayFrameRenderer`、`PetOverlayPictureInPicture`）；`AppDelegate`/`EngineChannel`/`IOSPhoneBridge`/`IOSAudioSessionCoordinator`/`RunnerTests` 的接线；`IOSPetOverlay` 同时被手机操控用作后台任务状态浮窗。本机不能编译 iOS，建议暂留原生，只删 `ui/phone/ios_pet_pip_section.dart` 与 Dart 设置入口，待平台清理。
+
+**实时活动（待决策）**
+
+Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`state/live_activity_state.dart`）；Android 2 文件 488 行（`notify/LiveActivity.kt`、`LiveContent.kt`）；iOS 3 文件 701 行（`CompanionWidget/LiveActivity*.swift`、`Runner/IOSLiveActivity.swift`）；设置开关 `notify_live` 默认 true。选项：A 随宠物删（最彻底）；B 改造成无宠物的通用状态，另开一刀。
+
+**文案 / 资源 / 指南**
+
+- `lib/l10n/parts/pet_actions_{en,zh}.arb` 整片；`bots_*.arb` 的 `botsPet*`/`botsPets`；`view_*.arb` 的 `viewTipPetBubble`/`viewTipPetPlay`；`live_*.arb` 整片（若删实时活动）；`risk_*` 的 `riskPetOverlay*`；`access_*` 的 `accessFeaturePet*`；`search_*` 的 `searchKwPets`/`searchKwPetOverlayShows`/`harmonyKwPets`。
+- `assets/pets/` 2.7M、`pubspec.yaml` 三条；`assets/star/` 与 `assets/whale/` 保留。
+- 指南 `06-pets` 四份、`10-settings` 四份、`11-faq` 四份、README/SKILL（普通 + 鸿蒙）；`guide_sync.py` 重建。
+- `docs/design/pets*.md` 留作历史；`THIRD_PARTY_NOTICES.md` 若有宠物资源来源随资源删。
+
+**顺序**
+
+1. P1 抽 `PetStateName`；删聊天/设置/访问/星标接线，`flutter analyze` 到 0 error。
+2. P2 删通知宠物气泡与 pet UI/库（保留 pack 共享层），analyze。
+3. P3 删 Android 原生（保留 `EdgeSnap.kt`），Gradle 编译。
+4. P4 删文案/资源/指南/测试，`l10n_merge.py`、`guide_sync.py`。
+5. P5 按决定处理实时活动与 iOS PiP。
+6. 全量测试、CI 出包、真机验收（清单见新交接）。
