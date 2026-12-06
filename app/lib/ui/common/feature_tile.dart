@@ -248,13 +248,13 @@ class _GlassTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 3;
     Widget image = Image.asset(
       GlassTint.asset(kind),
       width: size,
       height: size,
-      // Decode the 288px master at its native size and let the raster scale it.
-      // Resizing inside the codec (cacheWidth) left magenta stripes across the
-      // top of terminal.webp on Android/Impeller at small preview sizes.
+      // Decode at the drawn size: one 288px master serves every size.
+      cacheWidth: math.min(GlassTint.assetPixels, (size * dpr).ceil()),
       filterQuality: FilterQuality.medium,
       excludeFromSemantics: true,
       gaplessPlayback: true,
