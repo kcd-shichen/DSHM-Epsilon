@@ -32,6 +32,10 @@ on:
         description: '要构建的分支（默认 Epsilon-MOD）；配合 base=none 可原样构建任意分支，例如 sync/v1.4'
         required: false
         default: 'Epsilon-MOD'
+      flutter_version:
+        description: 'Flutter SDK 版本（默认 3.50.1；3.50.2 疑有 WebP codec 回归）'
+        required: false
+        default: '3.50.1'
 
 concurrency:
   group: sync-check
@@ -159,7 +163,9 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable        # pubspec 要求 Dart ^3.13.5；稳定版满足即可
+          # 固定到验证过的 3.50.1：3.50.2 的 WebP codec 缩放回归见交接 06d §6。
+          # workflow_dispatch 可覆盖；schedule 没有 inputs，走 fallback。
+          flutter-version: ${{ github.event.inputs.flutter_version || '3.50.1' }}
           cache: true
 
       - name: 环境自检
