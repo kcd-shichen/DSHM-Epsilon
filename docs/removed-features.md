@@ -318,3 +318,17 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 
 - 用户确认真机验收通过。独立复核：CI 日志实际 checkout `2a4cbb5d9`；本机 APK 与 artifact `15949799141` 解出的 `app-arm64-release.apk` 字节一致（sha256 `64dc576d…`）；`aapt2`/runtime/baseId 与记录相符。
 - 未清完、随组 4 出包一起处理：`plugins/seams/adapters/pet_adapter.dart`、`AppIcons.pet`/`native_icons` 的 `'pet'` 映射（死适配器）；`docs/guide/en/04-phone-control.md` 的 “pet PiP” 段；`THIRD_PARTY_NOTICES.md` 的“主题包/宠物包”与 Clawd“宠物包通用”措辞；`README.md` 的宠物 GIF 与 `docs/pets/` 链接。本机 `app/test/pets/failures/` 18M 旧 golden 图未入库，可删。
+
+### 4.6 组 4 实施清单（2026-12-06 盘点）
+
+**现状**：工坊在第二刀 B 已删；设置里已无社区主题浏览/投稿入口。`grep -rn "workshop|Workshop" app/lib app/test docs/guide` 为 0，指南与 l10n 也没有工坊/社区主题键。组 4 只剩三块：
+
+1. **社区投稿校验门槛**：`ThemePackValidator` 的 `market: true` 只被 `test/themes/theme_pack_test.dart` 调用，作用是要求 `author`/`license`/`source` 齐全；本机导入与 Theme Studio 都不走它。`packs/pack_limits.dart` 只有 `packLicenses` 被这条门槛引用，其余 7 个常量 0 引用。删 `market` 参数与 `pack_limits.dart`，主题元数据字段仍保留（本地导出可带作者/许可/来源）。
+2. **共享校验层改名/拆分**：
+   - 迁移到 `packs/`：`pet_archive.dart`、`pet_json.dart`、`pet_png.dart`、`pet_name_alias.dart`、`pet_unicode_data.g.dart`、`pet_pack_rules.g.dart`；`PetArchive`→`PackArchive`、`PetValidationException`→`PackValidationException`、`decodePetJson`→`decodePackJson`、`petNameAlias`→`packNameAlias`、`petArchiveByteCap`→`packArchiveByteCap` 等。
+   - 删除：`pet_pack.dart`（仅 `PetTimings.of(PetPack?)` 引用，该方法无调用方）、宠物 schema 校验（`PetPackValidator`/`ValidatedPetPack`）、`pet_pack_rules` 的 sheet 专用上限。
+   - 结果：`pets/` 只留 `pet_mood`/`pet_state`/`pet_signals`（实时活动引擎）；主题包只依赖 `packs/pack_*`。
+3. **组 3 尾巴**：`plugins/seams/adapters/pet_adapter.dart` + `AppIcons.pet`/`native_icons` 的 `'pet'` 映射；`docs/guide/en/04-phone-control.md` 的 “pet PiP” 段；`THIRD_PARTY_NOTICES.md` 的宠物包措辞；`README.md` 的宠物 GIF 与 `docs/pets/` 链接；本机 `app/test/pets/failures/` 18M（未入库）。
+
+**保留**：本地主题导入/导出、Theme Studio、内置主题、壁纸、`packs/pack_export.dart`、主题包 `author`/`license`/`source` 可选字段。
+
