@@ -32,7 +32,6 @@
 import 'package:flutter/foundation.dart';
 
 import '../state/hosts_state.dart';
-import 'pet_pack.dart';
 import 'pet_state.dart';
 
 /// Whose state the pet shows.
@@ -270,7 +269,7 @@ class PetEvent {
   };
 }
 
-/// The reducer's clock settings: the pack's, over Clawd's defaults.
+/// The reducer's clock settings (Clawd on Desk's defaults).
 @immutable
 class PetTimings {
   const PetTimings({
@@ -279,17 +278,6 @@ class PetTimings {
     this.sleepAfter = const Duration(seconds: 60),
     this.wake = const Duration(milliseconds: 1500),
   });
-
-  factory PetTimings.of(PetPack? pack) {
-    if (pack == null) return const PetTimings();
-    return PetTimings(
-      minDisplay: {...defaultMinDisplay, ...pack.minDisplay},
-      // notification waits until handled (§4.2): no fold-back for it.
-      autoReturn: {...defaultAutoReturn, ...pack.autoReturn}..remove('notification'),
-      sleepAfter: pack.sleepAfter,
-      wake: Duration(milliseconds: pack.wakeDuration),
-    );
-  }
 
   /// Clawd on Desk's defaults (Deepy's theme.json), ms.
   static const defaultMinDisplay = {

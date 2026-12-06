@@ -70,7 +70,6 @@ class SeatInventory {
                   if (namespaces[row] case final view? when !isPluginForm(view) && schemaSections(view).isNotEmpty) row,
             ],
             panels: p.panels,
-            pet: p.pet,
           ),
       },
       occupancy: inventory.slots?.map(

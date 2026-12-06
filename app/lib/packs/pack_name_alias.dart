@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:archive/archive.dart';
 
-import 'pet_unicode_data.g.dart';
+import 'pack_unicode_data.g.dart';
 
-// Unicode data is trusted, generated, and versioned with the market checker.
+// Unicode data is trusted, generated, and versioned with the pack validator.
 final List<dynamic> _tables =
-    jsonDecode(utf8.decode(ZLibDecoder().decodeBytes(base64Decode(petUnicodeData)))) as List<dynamic>;
+    jsonDecode(utf8.decode(ZLibDecoder().decodeBytes(base64Decode(packUnicodeData)))) as List<dynamic>;
 Map<String, dynamic> get _decomp => _tables[0] as Map<String, dynamic>;
 Map<String, dynamic> get _classes => _tables[1] as Map<String, dynamic>;
 Map<String, dynamic> get _compositions => _tables[2] as Map<String, dynamic>;
@@ -41,7 +41,7 @@ int? _compose(int a, int b) {
 
 /// Exactly Python 3.12's unicodedata.normalize('NFC', name).casefold().
 /// This is an alias key only: the original spelling remains the file name.
-String petNameAlias(String name) {
+String packNameAlias(String name) {
   if (name.codeUnits.every((unit) => unit <= 0x7f)) return name.toLowerCase();
   final decomposed = <int>[];
   for (final cp in name.runes) {

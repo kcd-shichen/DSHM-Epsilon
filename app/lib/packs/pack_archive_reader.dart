@@ -1,7 +1,7 @@
-part of 'pet_pack_validator.dart';
+part of 'pack_archive.dart';
 
-class _PetArchiveEntry {
-  const _PetArchiveEntry(this.header, this.rawName, this.name);
+class _PackArchiveEntry {
+  const _PackArchiveEntry(this.header, this.rawName, this.name);
   final ZipFileHeader header;
   final Uint8List rawName;
   final String name;
@@ -9,10 +9,10 @@ class _PetArchiveEntry {
 
 /// A ZIP directory inspected without extracting paths or decompressing entries.
 /// Headers are visited individually, before duplicate names can be collapsed.
-class PetArchive {
-  PetArchive._(this._bytes, this._entries, this._centralStart, this._offsets);
+class PackArchive {
+  PackArchive._(this._bytes, this._entries, this._centralStart, this._offsets);
   final Uint8List _bytes;
-  final Map<String, _PetArchiveEntry> _entries;
+  final Map<String, _PackArchiveEntry> _entries;
   final int _centralStart;
   final List<int> _offsets;
 
@@ -22,12 +22,12 @@ class PetArchive {
   List<String> manifestPaths(String basename) =>
       _entries.keys.where((n) => n == basename || (n.endsWith('/$basename') && n.split('/').length == 2)).toList();
 
-  static PetArchive read(Uint8List bytes) {
-    _require(bytes.length <= petArchiveByteCap, 'archive-size');
+  static PackArchive read(Uint8List bytes) {
+    _require(bytes.length <= packArchiveByteCap, 'archive-size');
     try {
       final directory = ZipDirectory();
-      final entries = <String, _PetArchiveEntry>{};
-      final members = <_PetArchiveEntry>[];
+      final entries = <String, _PackArchiveEntry>{};
+      final members = <_PackArchiveEntry>[];
       final aliases = <String>{};
       final offsets = <int>[];
       final data = ByteData.sublistView(bytes);
@@ -36,7 +36,7 @@ class PetArchive {
         // The iterator allocates at most one header before this gate; never a
         // list sized by a possibly forged declared member count.
         _require(
-          ++count <= petArchiveEntryCap && directory.totalCentralDirectoryEntries <= petArchiveEntryCap,
+          ++count <= packArchiveEntryCap && directory.totalCentralDirectoryEntries <= packArchiveEntryCap,
           'archive-entries',
         );
         _require(
@@ -56,7 +56,7 @@ class PetArchive {
           'archive-directory',
         );
         final rawName = Uint8List.sublistView(bytes, cursor + 46, cursor + 46 + nameLength);
-        // Python zipfile (market CI) uses UTF-8 flag / CP437 and does not apply
+        // Python zipfile uses UTF-8 flag / CP437 and does not apply
         // the optional Unicode Path extra field. Match that exact choice.
         final name = header.generalPurposeBitFlag & 0x800 != 0
             ? '${_hasUtf8Bom(rawName) ? '\uFEFF' : ''}${utf8.decode(rawName)}'
@@ -72,7 +72,7 @@ class PetArchive {
           'archive-path',
           name,
         );
-        _require(aliases.add(petNameAlias(name)), 'archive-duplicate', name);
+        _require(aliases.add(packNameAlias(name)), 'archive-duplicate', name);
         final isDirectory = name.endsWith('/');
         final kind = (header.externalFileAttributes >> 16) & 0xf000;
         _require(kind == 0 || kind == (isDirectory ? 0x4000 : 0x8000), 'archive-type', name);
@@ -82,21 +82,21 @@ class PetArchive {
           name,
         );
         _require(
-          header.uncompressedSize >= 0 && header.uncompressedSize <= petArchiveExpandedCap - expanded,
+          header.uncompressedSize >= 0 && header.uncompressedSize <= packArchiveExpandedCap - expanded,
           'archive-expanded-size',
           name,
         );
         expanded += header.uncompressedSize;
         offsets.add(header.localHeaderOffset);
-        final entry = _PetArchiveEntry(header, rawName, name);
+        final entry = _PackArchiveEntry(header, rawName, name);
         members.add(entry);
         if (!isDirectory) entries[name] = entry;
       }
       _require(directory.filePosition >= 0, 'archive-invalid');
       _require(count == directory.totalCentralDirectoryEntries, 'archive-directory');
-      _require(count <= petArchiveEntryCap, 'archive-entries');
+      _require(count <= packArchiveEntryCap, 'archive-entries');
       offsets.sort();
-      final archive = PetArchive._(bytes, entries, directory.centralDirectoryOffset, offsets);
+      final archive = PackArchive._(bytes, entries, directory.centralDirectoryOffset, offsets);
       // Even a dropped extra (or a directory) may claim another member's local
       // header as its payload. Validate every declared interval before returning;
       // actual decompression and CRC checks remain bounded, on-demand reads.
@@ -104,14 +104,14 @@ class PetArchive {
         archive._memberStart(entry);
       }
       return archive;
-    } on PetValidationException {
+    } on PackValidationException {
       rethrow;
     } on Object {
-      throw const PetValidationException('archive-invalid');
+      throw const PackValidationException('archive-invalid');
     }
   }
 
-  int _memberStart(_PetArchiveEntry entry) {
+  int _memberStart(_PackArchiveEntry entry) {
     final header = entry.header, path = entry.name;
     final offset = header.localHeaderOffset;
     _require(offset >= 0 && offset <= _bytes.length - 30, 'archive-header', path);
@@ -163,10 +163,10 @@ class PetArchive {
       }
       _require(getCrc32(result) == header.crc32, 'archive-member-crc', path);
       return result;
-    } on PetValidationException {
+    } on PackValidationException {
       rethrow;
     } on Object {
-      throw PetValidationException('archive-member-invalid', path);
+      throw PackValidationException('archive-member-invalid', path);
     }
   }
 }
@@ -193,10 +193,10 @@ Uint8List _inflateAtMost(Uint8List bytes, int cap, String kind, String path, {bo
     _require(inflater.isFinished, '$kind-deflate-truncated', path);
     _require(input.isEOS, '$kind-deflate-trailing', path);
     return output.getBytes();
-  } on PetValidationException {
+  } on PackValidationException {
     rethrow;
   } on Object {
-    throw PetValidationException('$kind-deflate-invalid', path);
+    throw PackValidationException('$kind-deflate-invalid', path);
   }
 }
 

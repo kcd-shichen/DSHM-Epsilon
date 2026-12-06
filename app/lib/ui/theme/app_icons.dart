@@ -33,7 +33,6 @@ abstract final class AppIcons {
   /// Operit2 那两态就是这两个：`Icons.fullscreen` / `Icons.fullscreen_exit`。
   static const collapseInput = Icons.fullscreen_exit;
 
-
   /// 全屏输入的撤回 / 重做（同一骨架的两个回转箭头，和"重新生成"共用图形）。
   static const undo = DshGlyphs.arrowCounterClockwise;
   static const redo = DshGlyphs.arrowClockwise;
@@ -416,8 +415,6 @@ abstract final class AppIcons {
   static const balance = DshGlyphs.wallet;
   static const shareConfig = DshGlyphs.export;
   static const chart = DshGlyphs.chartBar;
-
-  static const pet = DshGlyphs.smiley;
 
   /// The drawer's key to 模式.
   static const modes = DshGlyphs.stack;

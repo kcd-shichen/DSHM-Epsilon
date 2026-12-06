@@ -332,3 +332,13 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 
 **保留**：本地主题导入/导出、Theme Studio、内置主题、壁纸、`packs/pack_export.dart`、主题包 `author`/`license`/`source` 可选字段。
 
+**实施（2026-12-06）**
+
+- 删 `market` 参数与 `packs/pack_limits.dart`；`theme_pack_test` 的投稿用例改为普通导入校验。
+- 通用归档/JSON/PNG/名称归一化迁到 `packs/pack_archive.dart`（+ `pack_archive_reader`/`pack_json`/`pack_png`/`pack_name_alias`/`pack_rules.g.dart`/`pack_unicode_data.g.dart`）；符号改 `Pack*`。主题库、校验器、Theme Studio 改用新层。
+- 删 `pets/pet_pack.dart`、`pet_pack_validator.dart`、`pet_pack_rules.g.dart` 及旧 part 文件；`PetTimings.of(PetPack?)` 无调用方，一并删。`pets/` 只剩 `pet_mood`/`pet_state`/`pet_signals`。
+- 生成器改名 `tool/generate_pack_validation_data.py`，规则文件改名 `tool/pack.rules.json`，输出 `lib/packs/pack_*`；Unicode 表不变（15.0.0）。
+- 组 3 尾巴：删 `pet_adapter`/`seams` export/注册/测试、`PluginClientInfo.pet`、`AppIcons.pet` 与 native icon 映射；iOS 实时活动补 `artKey: null`（`live_ios_test` 原来就此失败）；`guide/en/04` 去 pet PiP、`THIRD_PARTY_NOTICES` 与 `README` 去宠物包/宠物图；本机 `test/pets/failures` 18M 删除。
+- 验证：`flutter analyze` 0 error（6 条既有 unused import 警告）；`theme_pack_test`、`adapters_test`、`live_ios_test` 通过；`l10n_merge --check` 70 parts/6247 keys；`guide_sync --check` 32 文件。既有红仍是 `theme_seams_wiring` 两条（BoxDecoration/ShapeDecoration 断言）与 golden 字体环境，不新增基线。
+- 待办：CI 出包与真机验收；未勾组 4。
+

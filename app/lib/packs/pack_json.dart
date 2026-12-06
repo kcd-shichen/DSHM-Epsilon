@@ -1,15 +1,15 @@
-part of 'pet_pack_validator.dart';
+part of 'pack_archive.dart';
 
 /// Strict bounded JSON: checks decoded keys before a Map could overwrite them.
 /// The returned values still use Dart's own string and number decoder.
-Object? decodePetJson(Uint8List bytes, {int maxBytes = petJsonCap}) {
+Object? decodePackJson(Uint8List bytes, {int maxBytes = packJsonCap}) {
   _require(bytes.length <= maxBytes, 'pack-size');
   // utf8.decode silently removes this marker; Python's JSON parser rejects it.
   _require(!_hasUtf8Bom(bytes), 'json-bom');
   try {
-    return _PetJsonReader(utf8.decode(bytes)).read();
+    return _PackJsonReader(utf8.decode(bytes)).read();
   } on FormatException {
-    throw const PetValidationException('json-syntax');
+    throw const PackValidationException('json-syntax');
   }
 }
 
@@ -30,32 +30,8 @@ void _checkUnicode(String value) {
   }
 }
 
-void _checkJsonValue(Object? value, int depth) {
-  _require(depth <= petJsonDepthCap, 'json-depth');
-  switch (value) {
-    case num():
-      _require(value.isFinite, 'json-number');
-    case String():
-      _checkUnicode(value);
-    case Map():
-      for (final e in value.entries) {
-        _require(e.key is String, 'json-key');
-        _checkJsonValue(e.key, depth + 1);
-        _checkJsonValue(e.value, depth + 1);
-      }
-    case List():
-      for (final item in value) {
-        _checkJsonValue(item, depth + 1);
-      }
-    case null || bool():
-      break;
-    default:
-      throw const PetValidationException('json-value');
-  }
-}
-
-class _PetJsonReader {
-  _PetJsonReader(this.text);
+class _PackJsonReader {
+  _PackJsonReader(this.text);
   final String text;
   int at = 0;
   static final number = RegExp(r'-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?');
@@ -99,11 +75,11 @@ class _PetJsonReader {
       }
       if (c == 92) at++; // jsonDecode validates this escape, including \u.
     }
-    throw const PetValidationException('json-syntax');
+    throw const PackValidationException('json-syntax');
   }
 
   Object? valueAt(int depth) {
-    _require(depth <= petJsonDepthCap, 'json-depth');
+    _require(depth <= packJsonDepthCap, 'json-depth');
     whitespace();
     _require(at < text.length, 'json-syntax');
     final c = text[at];
@@ -113,7 +89,7 @@ class _PetJsonReader {
       final map = <String, Object?>{};
       if (take('}')) return map;
       do {
-        _require(depth + 1 <= petJsonDepthCap, 'json-depth');
+        _require(depth + 1 <= packJsonDepthCap, 'json-depth');
         final key = string();
         _require(!map.containsKey(key), 'json-duplicate-key', key);
         _require(take(':'), 'json-syntax');

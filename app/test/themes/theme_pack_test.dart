@@ -330,7 +330,7 @@ void main() {
       ..add(ArchiveFile.bytes('book.otf', fontBytes));
     final zipBytes = Uint8List.fromList(ZipEncoder().encode(archive));
 
-    final validated = ThemePackValidator.validateArchive(zipBytes, market: true);
+    final validated = ThemePackValidator.validateArchive(zipBytes);
     expect(validated.pack.id, 'ink-scroll');
     expect(validated.pack.surfaces.backdropRepeat, isTrue);
     expect(validated.pack.components.codeBlockStyle, ThemeCodeBlockStyle.outlined);

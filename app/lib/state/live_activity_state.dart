@@ -40,10 +40,7 @@ final liveActivityProvider = Provider<LiveActivity?>((ref) {
 /// activity.
 final livePushProvider = Provider<LivePush>((ref) {
   final enabled = ref.watch(notifyPrefsProvider.select((p) => p.enabled && p.live));
-  return LivePush(
-    enabled: enabled,
-    activity: enabled ? ref.watch(liveActivityProvider) : null,
-  );
+  return LivePush(enabled: enabled, activity: enabled ? ref.watch(liveActivityProvider) : null);
 });
 
 /// What iOS draws besides the [LivePush]: the theme's accent (light, dark) and
@@ -99,6 +96,8 @@ class _IosLiveSender {
       'tintDark': live.tintDark,
       'canStop': live.canStop,
       'labels': {'stop': l10n.liveStop, 'stale': l10n.liveStale},
+      // Sent as null so native drops any picture a previous build drew.
+      'artKey': null,
     });
   }
 }

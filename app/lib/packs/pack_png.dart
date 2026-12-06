@@ -1,4 +1,4 @@
-part of 'pet_pack_validator.dart';
+part of 'pack_archive.dart';
 
 /// Header probe retained for callers; import validation always checks the
 /// complete PNG, including CRCs, bounded IDAT and an actual pixel decode.
@@ -17,7 +17,7 @@ part of 'pet_pack_validator.dart';
 /// Retained for existing callers; there is only one PNG validation path.
 bool pngIntact(Uint8List bytes) {
   try {
-    _validatePng(bytes, 'sheet');
+    _validatePng(bytes, 'image');
     return true;
   } on Object {
     return false;
@@ -25,12 +25,12 @@ bool pngIntact(Uint8List bytes) {
 }
 
 (int, int) _validatePng(Uint8List bytes, String path) {
-  _require(bytes.length <= petSheetByteCap, 'sheet-size', path);
+  _require(bytes.length <= packPngByteCap, 'sheet-size', path);
   final size = pngSize(bytes);
   _require(size != null && bytes.length >= 33, 'png-header', path);
   final (w, h) = size!;
   _require(
-    w > 0 && h > 0 && w <= petSheetSideCap && h <= petSheetSideCap && w * h * 4 <= petSheetDecodedCap,
+    w > 0 && h > 0 && w <= packPngSideCap && h <= packPngSideCap && w * h * 4 <= packPngDecodedCap,
     'sheet-decoded-size',
     path,
   );
@@ -76,7 +76,7 @@ bool pngIntact(Uint8List bytes) {
       metadataBytes += _pngMetadataSize(
         kind,
         Uint8List.sublistView(bytes, at + 8, at + 8 + length),
-        petPngMetadataTotalCap - metadataBytes,
+        packPngMetadataTotalCap - metadataBytes,
         path,
       );
     }
@@ -164,10 +164,10 @@ bool pngIntact(Uint8List bytes) {
       'png-decode',
       path,
     );
-  } on PetValidationException {
+  } on PackValidationException {
     rethrow;
   } on Object {
-    throw PetValidationException('png-decode', path);
+    throw PackValidationException('png-decode', path);
   }
   return (w, h);
 }
@@ -221,7 +221,7 @@ int _pngMetadataSize(String kind, Uint8List data, int remaining, String path) {
     _require(text.length <= remaining, 'png-metadata-total-size', path);
     return text.length;
   }
-  final cap = remaining < petPngMetadataChunkCap ? remaining : petPngMetadataChunkCap;
+  final cap = remaining < packPngMetadataChunkCap ? remaining : packPngMetadataChunkCap;
   return _pngZlib(text, cap, 'png-metadata', path).length;
 }
 
