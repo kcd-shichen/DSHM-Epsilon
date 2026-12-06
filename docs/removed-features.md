@@ -317,7 +317,7 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 **验收（2026-12-06）**
 
 - 用户确认真机验收通过。独立复核：CI 日志实际 checkout `2a4cbb5d9`；本机 APK 与 artifact `15949799141` 解出的 `app-arm64-release.apk` 字节一致（sha256 `64dc576d…`）；`aapt2`/runtime/baseId 与记录相符。
-- 未清完、随组 4 出包一起处理：`plugins/seams/adapters/pet_adapter.dart`、`AppIcons.pet`/`native_icons` 的 `'pet'` 映射（死适配器）；`docs/guide/en/04-phone-control.md` 的 “pet PiP” 段；`THIRD_PARTY_NOTICES.md` 的“主题包/宠物包”与 Clawd“宠物包通用”措辞；`README.md` 的宠物 GIF 与 `docs/pets/` 链接。本机 `app/test/pets/failures/` 18M 旧 golden 图未入库，可删。
+- 未清完、随组 4 出包一起处理：`plugins/seams/adapters/pet_adapter.dart`、`AppIcons.pet`/`native_icons` 的 `'pet'` 映射（死适配器）；`docs/guide/en/04-phone-control.md` 的 “pet PiP” 段；`THIRD_PARTY_NOTICES.md` 的“主题包/宠物包”与 Clawd“宠物包通用”措辞；`README.md`/`README.en.md` 的宠物段与 32 张未引用 pet GIF。本机 `app/test/pets/failures/` 18M 旧 golden 图未入库，已删。
 
 ### 4.6 组 4 实施清单（2026-12-06 盘点）
 
