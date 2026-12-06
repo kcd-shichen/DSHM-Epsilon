@@ -99,7 +99,7 @@
   - 验证：`flutter analyze` 0 error；`test/speech`、`test/pets`、`test/notify`、`test/system_entry`、`test/themes`、`test/usage`、`test/arch` 等定向跑过；已知红是 golden（字体环境）、聊天头/输入条几何（本机字体度量）与两条既有 theme seams；Android `:app:compileX64DebugKotlin`、`processX64DebugMainManifest`、`processX64DebugResources` 通过
   - 0 命中（按伙伴功能词/路径）：`app/lib` 只剩上面 5 处持久化/外部键（`grep -ri companion`）；`app/assets` 为 0；`app/android/app/src/main` 的伙伴包/资源/服务为 0——Kotlin `companion object` 与手机技能 API `prepareCompanionAuxiliaryCall` 不算
   - 遗留（不影响功能）：`iosSpeechCallEndNoRecognizerSignedIn` 无引用键；`speech_audio` 通话 API 与 ohos `OhosSpeechCall` 无调用方；iOS/ohos 小组件与 `IOSCompanionVoice` 类名暂留
-- [ ] 组 3 宠物（实现完成，待 CI/真机验收；`ui/pets`、宠物库/资源、聊天浮层、设置入口、Android 桌面浮窗、快捷方式截图已删；实时活动保留文字/计时，去掉宠物图；见 §4.5）
+- [ ] 组 3 宠物（CI 成功、包内三检通过，待真机验收；`ui/pets`、宠物库/资源、聊天浮层、设置入口、Android 桌面浮窗、快捷方式截图已删；实时活动保留文字/计时，去掉宠物图；见 §4.5）
 - [ ] 组 4 主题包与工坊（只删社区主题与投稿，保留本地主题/壁纸）
 - [ ] 组 5 匿名统计（只删上报，保留本地用量）
 - [ ] 组 6 托管分享链接（`HostedLinksPage`，不动导出会话）
@@ -303,7 +303,7 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 
 **文案 / 资源 / 指南 / 法务**
 
-- 删 `lib/l10n/parts/pet_actions_*`；清 `botsPet*`/`searchKwPet*`/`harmonyKwPets`/`riskPetOverlay*`/`accessFeaturePet*`/`iosPetPip*`/`viewTipPet*`；`liveIosSubtitle`、`performanceChoiceHint` 去掉宠物措辞。`l10n_merge.py` 重建。
+- 删 `lib/l10n/parts/pet_actions_*`；清 `botsPet*`/`searchKwPet*`/`harmonyKwPets`/`riskPetOverlay*`/`accessFeaturePet*`/`iosPetPip*`/`viewTipPet*`；`liveIosSubtitle`、`performanceChoiceHint` 去掉宠物措辞。`l10n_merge.py` 重建。`ui_config` 的 `pet` 字段（id/position/quiet）与 `shellPet`/`shellConfigPetId` 一并删，主题配置不再接受宠物项。
 - 删 `assets/pets/` 2.7M、`assets/skills/pet-theme/`，`pubspec.yaml` 对应 4 条；`tool/` 的宠物打包/转换/探针工具；`06-pets` 四份指南与相关链接/段落，`guide_sync.py` 重建 32 文件。
 - `THIRD_PARTY_NOTICES.md` 去掉 `ic_pet_*` 与 Codex Pet 转换说明（Unicode 表仍用于包名校验）。
 
@@ -312,4 +312,4 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - `lib/pets` 只剩状态引擎 + 组 4 共享的包校验层；不是宠物 UI。实时活动仍是宠物状态名驱动，但不再有宠物图；后续可把 `pet_*` 引擎改名为 `live_*`。
 - iOS/ohos 的 PiP/宠物小组件原生暂留（Dart 入口/PiP 设置已删）；整平台删除按用户决定另开一刀，不影响本刀 Android 包。
 - `iosSpeechCallEndNoRecognizerSignedIn` 等语音通话死文案仍待 l10n 清理（不影响本刀）。
-- 本机 `flutter analyze` 0 error，剩 6 条既有 unused import 警告；Android `compileX64DebugKotlin`、`processX64DebugMainManifest`、`processX64DebugResources` 通过。本机测试仍受 Noto CJK Light/Bold 缺失限制，未复跑全量。
+- 本机 `flutter analyze` 0 error，剩 6 条既有 unused import 警告；Android `compileX64DebugKotlin`、`compileX64DebugUnitTestKotlin`、`processX64DebugMainManifest`、`processX64DebugResources` 通过。CI run `47559417746` 成功，包 `simplify6-12060326`（sha256 `64dc576d…`）；`libapp.so` 的 `宠物`/`桌宠`/`悬浮宠物` 均 0，`assets/pets`/`pet-theme` 条目 0，runtime/baseId 与已装一致。本机测试仍受 Noto CJK Light/Bold 缺失限制，未复跑全量。
