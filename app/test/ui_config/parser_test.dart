@@ -75,7 +75,7 @@ void main() {
       expect(c.seats, {
         'conversation.input.dock': {'dsh-cost-meter': UiSeatMode.hidden},
       });
-      expect(load.appliedCount, 15);
+      expect(load.appliedCount, 14);
       expect(c.entries[UiSettingKey.themeMode]!.pointer, '/theme/mode');
       expect(c.entries[UiSettingKey.hide(UiHideItem.tokenCount)]!.pointer, '/hide/1');
       expect(

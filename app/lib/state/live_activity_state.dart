@@ -96,8 +96,6 @@ class _IosLiveSender {
       'tintDark': live.tintDark,
       'canStop': live.canStop,
       'labels': {'stop': l10n.liveStop, 'stale': l10n.liveStale},
-      // Sent as null so native drops any picture a previous build drew.
-      'artKey': null,
     });
   }
 }

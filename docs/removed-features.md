@@ -328,7 +328,7 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
    - 迁移到 `packs/`：`pet_archive.dart`、`pet_json.dart`、`pet_png.dart`、`pet_name_alias.dart`、`pet_unicode_data.g.dart`、`pet_pack_rules.g.dart`；`PetArchive`→`PackArchive`、`PetValidationException`→`PackValidationException`、`decodePetJson`→`decodePackJson`、`petNameAlias`→`packNameAlias`、`petArchiveByteCap`→`packArchiveByteCap` 等。
    - 删除：`pet_pack.dart`（仅 `PetTimings.of(PetPack?)` 引用，该方法无调用方）、宠物 schema 校验（`PetPackValidator`/`ValidatedPetPack`）、`pet_pack_rules` 的 sheet 专用上限。
    - 结果：`pets/` 只留 `pet_mood`/`pet_state`/`pet_signals`（实时活动引擎）；主题包只依赖 `packs/pack_*`。
-3. **组 3 尾巴**：`plugins/seams/adapters/pet_adapter.dart` + `AppIcons.pet`/`native_icons` 的 `'pet'` 映射；`docs/guide/en/04-phone-control.md` 的 “pet PiP” 段；`THIRD_PARTY_NOTICES.md` 的宠物包措辞；`README.md` 的宠物 GIF 与 `docs/pets/` 链接；本机 `app/test/pets/failures/` 18M（未入库）。
+3. **组 3 尾巴**：`plugins/seams/adapters/pet_adapter.dart`（`AppIcons.pet`/native icon 的 `'pet'` 映射是插件 schema 的一部分，保留）；`docs/guide/en/04-phone-control.md` 的 “pet PiP” 段；`THIRD_PARTY_NOTICES.md` 的宠物包措辞；`README.md`/`README.en.md` 的宠物 GIF 与 `docs/pets/` 链接；本机 `app/test/pets/failures/` 18M（未入库）。
 
 **保留**：本地主题导入/导出、Theme Studio、内置主题、壁纸、`packs/pack_export.dart`、主题包 `author`/`license`/`source` 可选字段。
 
@@ -338,7 +338,9 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 通用归档/JSON/PNG/名称归一化迁到 `packs/pack_archive.dart`（+ `pack_archive_reader`/`pack_json`/`pack_png`/`pack_name_alias`/`pack_rules.g.dart`/`pack_unicode_data.g.dart`）；符号改 `Pack*`。主题库、校验器、Theme Studio 改用新层。
 - 删 `pets/pet_pack.dart`、`pet_pack_validator.dart`、`pet_pack_rules.g.dart` 及旧 part 文件；`PetTimings.of(PetPack?)` 无调用方，一并删。`pets/` 只剩 `pet_mood`/`pet_state`/`pet_signals`。
 - 生成器改名 `tool/generate_pack_validation_data.py`，规则文件改名 `tool/pack.rules.json`，输出 `lib/packs/pack_*`；Unicode 表不变（15.0.0）。
-- 组 3 尾巴：删 `pet_adapter`/`seams` export/注册/测试、`PluginClientInfo.pet`、`AppIcons.pet` 与 native icon 映射；iOS 实时活动补 `artKey: null`（`live_ios_test` 原来就此失败）；`guide/en/04` 去 pet PiP、`THIRD_PARTY_NOTICES` 与 `README` 去宠物包/宠物图；本机 `test/pets/failures` 18M 删除。
+- 组 3 尾巴：删 `pet_adapter`/`seams` export/注册/测试、`PluginClientInfo.pet`；`AppIcons.pet` 与 native icon 的 `'pet'` 映射**保留**（插件 SDK 的 view schema 仍列 `pet`，删掉会让 `native_icons_test`/`schema_sync_test` 红）；iOS 实时活动不再发 `artKey`（无 packId 时原生本来不画）；`guide/en/04` 去 pet PiP；`THIRD_PARTY_NOTICES` 与 `README.md`/`README.en.md` 去宠物包/宠物图；本机 `test/pets/failures` 18M 删除。
 - 验证：`flutter analyze` 0 error（6 条既有 unused import 警告）；`theme_pack_test`、`adapters_test`、`live_ios_test` 通过；`l10n_merge --check` 70 parts/6247 keys；`guide_sync --check` 32 文件。既有红仍是 `theme_seams_wiring` 两条（BoxDecoration/ShapeDecoration 断言）与 golden 字体环境，不新增基线。
-- 出包：CI run `47602525506` 成功，artifact `15968043237`；包 `/sdcard/DSHAE/DSH-epsilon-1.4.1-simplify7-12061120.apk`（versionCode `12061120`，sha256 `71b8332b…`，222,624,858 B）；APK 编自 `703b748ef`，构建后只有注释/文档提交。包内 `PetAdapter`/`PetArchive` 0、中文宠物词 0、指南英文 04 无 pet PiP、`assets/pets` 0。待真机验收；未勾组 4。
+- 复查修正（2026-12-06）：`app/assets/skills/dsh-go-ui/` 的 schema/example/SKILL/check.mjs 还留着 `pet` 配置段，导致 `schema_sync_test`/`check_mjs_parity_test`/`parser_test` 红；已删，applied 计数 15→14，夹具与期望同步。`native_icons_test` 要求保留 `pet` 图标，已恢复。`live_ios_test` 改为断言不发 `artKey`。
+- 回归：`flutter analyze` 0 error；`test/ui_config` 的 parser/parity/schema、`test/plugins/seams`、`native_icons_test`、`theme_pack_test`、`theme_studio_test`、`live_ios_test` 共 217 条通过。示例主题包 `/sdcard/DSHAE/sample-theme-paper.zip` 已生成，并用 `ThemeLibrary` 端到端验证：install → list → load → export → 再校验全部通过。
+- 出包：首包 `simplify7-12061120` 已被复查修正取代，需重新 CI 出包（`simplify8`）；旧包仍可装但 UI 配置 skill 里还有 pet 段。待新包与真机验收；未勾组 4。
 

@@ -72,9 +72,8 @@ void main() {
     expect(sent['canStop'], isFalse);
     expect(sent['labels'], {'stop': appL10n.liveStop, 'stale': appL10n.liveStale});
     expect(sent.containsKey('art'), isFalse);
-    // Sent as null, so native drops the last pet's picture instead of keeping it.
-    expect(sent.containsKey('artKey'), isTrue);
-    expect(sent['artKey'], isNull);
+    // No pack id: native has nothing to draw, so no art key is sent at all.
+    expect(sent.containsKey('artKey'), isFalse);
   });
 
   test('pushes go out once each and in order', () async {

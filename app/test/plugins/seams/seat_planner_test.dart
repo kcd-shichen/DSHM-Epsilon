@@ -396,7 +396,6 @@ void main() {
         'schema-config',
         'cordis',
         'dsh-ui-panel',
-        'pet',
       ]);
     });
   });
