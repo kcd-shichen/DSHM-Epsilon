@@ -99,7 +99,7 @@
   - 验证：`flutter analyze` 0 error；`test/speech`、`test/pets`、`test/notify`、`test/system_entry`、`test/themes`、`test/usage`、`test/arch` 等定向跑过；已知红是 golden（字体环境）、聊天头/输入条几何（本机字体度量）与两条既有 theme seams；Android `:app:compileX64DebugKotlin`、`processX64DebugMainManifest`、`processX64DebugResources` 通过
   - 0 命中（按伙伴功能词/路径）：`app/lib` 只剩上面 5 处持久化/外部键（`grep -ri companion`）；`app/assets` 为 0；`app/android/app/src/main` 的伙伴包/资源/服务为 0——Kotlin `companion object` 与手机技能 API `prepareCompanionAuxiliaryCall` 不算
   - 遗留（不影响功能）：`iosSpeechCallEndNoRecognizerSignedIn` 无引用键；`speech_audio` 通话 API 与 ohos `OhosSpeechCall` 无调用方；iOS/ohos 小组件与 `IOSCompanionVoice` 类名暂留
-- [ ] 组 3 宠物（CI 成功、包内三检通过，待真机验收；`ui/pets`、宠物库/资源、聊天浮层、设置入口、Android 桌面浮窗、快捷方式截图已删；实时活动保留文字/计时，去掉宠物图；见 §4.5）
+- [x] 组 3 宠物（CI 成功、包内三检通过、2026-12-06 真机验收通过；`ui/pets`、宠物库/资源、聊天浮层、设置入口、Android 桌面浮窗、快捷方式截图已删；实时活动保留文字/计时，去掉宠物图；见 §4.5）
 - [ ] 组 4 主题包与工坊（只删社区主题与投稿，保留本地主题/壁纸）
 - [ ] 组 5 匿名统计（只删上报，保留本地用量）
 - [ ] 组 6 托管分享链接（`HostedLinksPage`，不动导出会话）
@@ -313,3 +313,8 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - iOS/ohos 的 PiP/宠物小组件原生暂留（Dart 入口/PiP 设置已删）；整平台删除按用户决定另开一刀，不影响本刀 Android 包。
 - `iosSpeechCallEndNoRecognizerSignedIn` 等语音通话死文案仍待 l10n 清理（不影响本刀）。
 - 本机 `flutter analyze` 0 error，剩 6 条既有 unused import 警告；Android `compileX64DebugKotlin`、`compileX64DebugUnitTestKotlin`、`processX64DebugMainManifest`、`processX64DebugResources` 通过。CI run `47559417746` 成功，包 `simplify6-12060326`（sha256 `64dc576d…`）；`libapp.so` 的 `宠物`/`桌宠`/`悬浮宠物` 均 0，`assets/pets`/`pet-theme` 条目 0，runtime/baseId 与已装一致。本机测试仍受 Noto CJK Light/Bold 缺失限制，未复跑全量。
+
+**验收（2026-12-06）**
+
+- 用户确认真机验收通过。独立复核：CI 日志实际 checkout `2a4cbb5d9`；本机 APK 与 artifact `15949799141` 解出的 `app-arm64-release.apk` 字节一致（sha256 `64dc576d…`）；`aapt2`/runtime/baseId 与记录相符。
+- 未清完、随组 4 出包一起处理：`plugins/seams/adapters/pet_adapter.dart`、`AppIcons.pet`/`native_icons` 的 `'pet'` 映射（死适配器）；`docs/guide/en/04-phone-control.md` 的 “pet PiP” 段；`THIRD_PARTY_NOTICES.md` 的“主题包/宠物包”与 Clawd“宠物包通用”措辞；`README.md` 的宠物 GIF 与 `docs/pets/` 链接。本机 `app/test/pets/failures/` 18M 旧 golden 图未入库，可删。
