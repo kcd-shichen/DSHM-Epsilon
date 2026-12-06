@@ -100,7 +100,7 @@
   - 0 命中（按伙伴功能词/路径）：`app/lib` 只剩上面 5 处持久化/外部键（`grep -ri companion`）；`app/assets` 为 0；`app/android/app/src/main` 的伙伴包/资源/服务为 0——Kotlin `companion object` 与手机技能 API `prepareCompanionAuxiliaryCall` 不算
   - 遗留（不影响功能）：`iosSpeechCallEndNoRecognizerSignedIn` 无引用键；`speech_audio` 通话 API 与 ohos `OhosSpeechCall` 无调用方；iOS/ohos 小组件与 `IOSCompanionVoice` 类名暂留
 - [x] 组 3 宠物（CI 成功、包内三检通过、2026-12-06 真机验收通过；`ui/pets`、宠物库/资源、聊天浮层、设置入口、Android 桌面浮窗、快捷方式截图已删；实时活动保留文字/计时，去掉宠物图；见 §4.5）
-- [ ] 组 4 主题包与工坊（社区/工坊已随第二刀删；本刀清投稿校验门槛与宠物共享层；玻璃图标修复包 `simplify9-12070057`，待真机验收；见 §4.6）
+- [x] 组 4 主题包与工坊（社区/工坊已随第二刀删；本刀清投稿校验门槛与宠物共享层；玻璃图标修复包 `simplify9-12070057`，2026-12-06 真机验收通过；见 §4.6）
 - [ ] 组 5 匿名统计（只删上报，保留本地用量）
 - [ ] 组 6 托管分享链接（`HostedLinksPage`，不动导出会话）
 - [ ] 组 7 “问 AI”设置入口（只删入口，保留风险提示里的内联）
@@ -343,5 +343,6 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 复查修正（2026-12-06）：`app/assets/skills/dsh-go-ui/` 的 schema/example/SKILL/check.mjs 还留着 `pet` 配置段，导致 `schema_sync_test`/`check_mjs_parity_test`/`parser_test` 红；已删，applied 计数 15→14，夹具与期望同步。`native_icons_test` 要求保留 `pet` 图标，已恢复。`live_ios_test` 改为断言不发 `artKey`。
 - 回归：`flutter analyze` 0 error；`test/ui_config` 的 parser/parity/schema、`test/plugins/seams`、`native_icons_test`、`theme_pack_test`、`theme_studio_test`、`live_ios_test` 共 217 条通过。示例主题包 `/sdcard/DSHAE/sample-theme-paper.zip` 已生成，并用 `ThemeLibrary` 端到端验证：install → list → load → export → 再校验全部通过。
 - 出包：复查修正包 CI run `47607672809` 成功，artifact `15970671832`；包 `/sdcard/DSHAE/DSH-epsilon-1.4.1-simplify8-12061221.apk`（versionCode `12061221`，sha256 `025c23be…`，222,624,442 B）；APK 编自 `2d03ce086`。包内 `PetAdapter`/`PetArchive` 0、中文宠物词 0、`dsh-go-ui` 技能无 pet、英文 04 指南无 pet PiP、`assets/pets` 0。首包 `simplify7-12061120` 已废弃，不要装。
-- 验收发现（2026-12-06）：外观 › 功能图标 ›「玻璃渐变」预览左上终端图标，顶部出现红/洋红竖条纹；其余三个图标正常。`terminal.webp` 母版与仓库 golden 均正常，判断为 Android/Impeller 上 `cacheWidth` 在 codec 内缩放 WebP 的渲染问题。已去掉 `cacheWidth`，让 288px 母版由绘制阶段缩放；这会改变 tile goldens，按既有字体环境规矩不本机更新基线。修复包 CI run `47675910761` 成功，artifact `15999242663`；包 `/sdcard/DSHAE/DSH-epsilon-1.4.1-simplify9-12070057.apk`（versionCode `12070057`，sha256 `63692495…`，222,623,722 B），APK 编自 `d11f0b778`。待真机验收；组 4 暂不关闭。
+- 验收发现（2026-12-06）：外观 › 功能图标 ›「玻璃渐变」预览左上终端图标，顶部出现红/洋红竖条纹；其余三个图标正常。`terminal.webp` 母版与仓库 golden 均正常，判断为 Android/Impeller 上 `cacheWidth` 在 codec 内缩放 WebP 的渲染问题。已去掉 `cacheWidth`，让 288px 母版由绘制阶段缩放；这会改变 tile goldens，按既有字体环境规矩不本机更新基线。修复包 CI run `47675910761` 成功，artifact `15999242663`；包 `/sdcard/DSHAE/DSH-epsilon-1.4.1-simplify9-12070057.apk`（versionCode `12070057`，sha256 `63692495…`，222,623,722 B），APK 编自 `d11f0b778`。
+- 验收（2026-12-06）：用户确认 `simplify9` 的「玻璃渐变」四个图标全部正常，深/浅色下不再出现顶部条纹或下排裁切。组 4 关闭。
 
