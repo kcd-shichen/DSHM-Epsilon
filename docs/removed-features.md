@@ -346,3 +346,50 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 验收发现（2026-12-06）：外观 › 功能图标 ›「玻璃渐变」预览左上终端图标，顶部出现红/洋红竖条纹，左下图标也有缺块；其余两个正常。`terminal.webp` 母版与仓库 golden 均正常。复核（2026-12-07；2026-12-09 更正）：3.50.1 对照包（`test3501-12070358`）在**玻璃模糊关闭**时同样复现（第三组第一个图标缺块），所以不是 3.50.2 首坏、不是引擎版本回归；问题在 `cacheWidth` 缩放 `terminal.webp`（透明区白/脏 RGB），玻璃模糊关闭时背景变实、白块更明显。已去掉 `cacheWidth`，让 288px 母版由绘制阶段缩放；这会改变 tile goldens，按既有字体环境规矩不本机更新基线。修复包 CI run `47675910761` 成功，artifact `15999242663`；包 `/sdcard/DSHAE/DSH-epsilon-1.4.1-simplify9-12070057.apk`（versionCode `12070057`，sha256 `63692495…`，222,623,722 B），APK 编自 `d11f0b778`。
 - 验收（2026-12-06）：用户在 `simplify8` 上确认组 4 其余判据通过；`simplify9` 只改玻璃解码，用户确认「玻璃渐变」四个图标在深/浅色下全部正常、无顶部条纹或下排裁切。组 4 关闭。2026-12-09 复测 `simplify9b`：玻璃模糊开/关都正常，修复闭环。
 
+
+
+### 4.7 组 5 匿名统计盘点（2026-12-10）
+
+**目标**：删掉匿名上报（Dart + Android/iOS/ohos 的 `dsh/usage` 设备事实 + v1–v4 账本 + 开关/引导/升级提示），保留本地用量与余额（`state/usage_state.dart`、`ui/chat/usage_sheet.dart`、`balance_widgets.dart` 及其测试）。
+
+**Dart 删除**
+- `app/lib/usage/` 整目录：`usage_stats.dart`（控制器/开关/v1–v4 上报）、`usage_net.dart`（endpoint/HTTP/设备通道）、`usage_ledger.dart`（日计数 v1–v3）、`usage_v4_ledger.dart`（v4 日活/token 源）。
+- `app/lib/ui/settings/usage_stats_section.dart`、`app/lib/ui/onboarding/usage_notice_row.dart`、`app/lib/ui/shell/usage_upgrade_notice.dart`。
+
+**接线修改**
+- `app/lib/app.dart` 去掉 `ref.read(usageStatsProvider)`。
+- `ui/onboarding/welcome_page.dart` 去掉 `UsageNoticeRow`；`ui/settings/privacy_page.dart` 去掉 `UsageStatsSection`。
+- `ui/settings/index/spots.dart`：删 `Spots.usageStats` 与对应搜索项。
+- `ui/shell/root_gate.dart`：删 `_setupUsage`/`_observeSetup` 与 `UsageUpgradeNotice` 包裹；保留 `showUsagePrivacyNotice`。
+- `ui/common/usage_privacy_notice.dart`：去掉 `shellUsagePrivacyStats`/`shellUsagePrivacyAndroid` 两段；保留条款/免责/隐私三段。
+- `ui/common/third_party_licenses.dart`：去掉“统计开关不控制 ML Kit”的句子，保留 ML Kit 自身会发统计的披露。
+- `state/chat_state.dart`：删 `_sent`、`_finishUsageTurn`、`_observeUsageTurn`、`_countTokens`、`_usageTurnEnd/_usageFirstText/_usageTurn/_usageAttempt` 及其调用；只删统计分支，不动消息/回合/transcript。
+- `state/connection_state.dart`：`_observeRemoteLink` 只做统计，整段删（含调用）。
+- `state/plugins/installed_plugins.dart`、`state/plugins/plugin_install_queue.dart`：删 `beginOperation` 统计。
+- `ui/chat/chat_screen.dart`：删 voice/gen 计数。
+- `ui/share/share_image_page.dart`、`ui/share/share_panel.dart`、`ui/share_code/share_code_panel.dart`：删 share 计数。
+
+**原生删除**
+- Android：`usage/UsagePlugin.kt`、`test/.../usage/UsageDeviceTest.kt`；`DshFlutterEngine.kt` 去掉注册。
+- iOS：`Runner/UsageChannel.swift`；`DshPlugin.swift` 去掉注册。
+- ohos：`plugins/UsagePlugin.ets`；`EntryAbility.ets` 去掉 import/注册。
+
+**l10n / 指南 / 法务**
+- 删 `parts/usage_{en,zh}.arb`；`search_*.arb` 删 `searchKwUsageStats`；`shell_*.arb` 删 `shellUsagePrivacyStats`/`shellUsagePrivacyAndroid`。
+- 顺手删 `ios_*.arb` 的 `iosSpeechCallEndNoRecognizerSignedIn`（语音通话死键，组 5 的 l10n pass 一起清）。
+- `l10n_merge.py` 重建；`guide/{zh,en,harmony}/10-settings` 与 `11-faq` 删“发送匿名使用统计”段；`THIRD_PARTY_NOTICES.md` 的 ML Kit 段去掉“统计开关”措辞；`guide_sync.py` 重建。
+- 保留本地用量/余额文案与 `usage_sheet` 相关键。
+
+**测试**
+- 删 `app/test/usage/` 整目录（stats/e2e/ledger/v4/upgrade/ui/ohos 契约/support/goldens `usage_notice_*`）。
+- 保留 `test/chat/subscription_usage_*`、`usage_commands_test`、`usage_context_display_test`、`test/state/usage_*`、`test/chat/goldens/usage_sheet_*`（本地用量/余额）。
+
+**验收**
+- `grep -rn "usageStatsProvider|UsageStatsSection|UsageNoticeRow|UsageUpgradeNotice|UsageCount|UsageOperation|dsh/usage" app/lib app/android app/ios app/ohos` 删后应为 0（本地用量用 `SessionUsage`/`UsageState`，不在这组词里）。
+- 首启欢迎页无统计开关；设置 › 隐私与分享无“改进 DSH Go”段；没有升级 toast；会话的本地用量/余额 sheet 正常。
+- `flutter analyze` 0 error；定向测试；`l10n_merge --check`、`guide_sync --check`；CI 出包 + 真机。
+
+**风险**
+- `chat_state` 的统计观察与核心事件流交织，删时要保留 transcript/stream 处理；`_observeUsageTurn`/`_countTokens` 只删统计分支，不动消息/回合状态。
+- `_observeRemoteLink` 只服务统计，可整段删；确认无其他调用。
+- iOS/ohos 本机不能编译，做代码级删除 + 记录；Android 走 `compileX64DebugKotlin`/CI。
