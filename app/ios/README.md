@@ -100,7 +100,7 @@ Python 的原生文件系统回归见 [guest-mmap.md](../../tooling/ios/engine-s
 - 内置浏览器：`mcp__browser__*`，App 内一个独立的 WKWebView，脚本跑在单独的 content world 里。每次运行里，每个站点第一次要用户批准。密码和支付字段不让填，弹页面交给用户。不能访问本机和内网地址，但只查写死的 IP，解析到内网的域名拦不住。iOS 17 以上登录状态和 App 其他网页分开存。
 - 系统工具：`mcp__system__*`，读写提醒事项和联系人、选图片、读一次位置、识别图片里的文字。只在用户看着 App 时才跑，每次都弹确认并写明要读写什么。选图片用系统选择器，它本身就算同意；文字识别只能用这个对话选过的图片，图片 30 分钟或本次运行结束后失效。这部分只编过、没在设备上跑过。
 - 控制其他 App：默认使用本机 CoreDevice 开发者连接查询/打开应用和 OCR 读屏，实际输入能力取决于系统服务；XCTest 是单独启用的增强，需匹配并签名安装的 PhoneRunner。本次引擎和对话的手机任务首次由用户原生授权，最长 30 分钟；普通后续动作不再逐次拉回确认，敏感输入交还用户。开启完成后返回时，CoreDevice 与 XCTest 各自复用本任务仍有效的连接打开 DSH Go，不重建连接、不跨路线重试，是否进入前台以 UIKit 为准。Mac runner 仍是可选路径。参见[手机操控](../../docs/guide/zh/04-phone-control.md)和[设备验证记录](../../tooling/ios/phone-self-runner/DEVICE_TEST_PROGRESS.md)；模拟器通过不代表当前组合版本已经完成真机验收。
-- `dsh/native-media` 的语音不提供：回声消除管不到扬声器。匿名统计的 `device` 通道已删除。`dsh/dynamic_color`、`dsh/picture_shortcut` iOS 没有公开接口，入口隐藏。
+- `dsh/native-media` 的语音不提供：回声消除管不到扬声器。`dsh/dynamic_color`、`dsh/picture_shortcut` iOS 没有公开接口，入口隐藏。
 - 设备档位：内存低于 3.5 GiB 算低档，其余中档，不用 `high`。
 - 通知只在应用运行时发得出去。锁屏和离开应用后的提醒要 APNs，还没做，所以离开应用后等你确认的请求不会提醒你，回到应用才看得到。
 - 凭据存在 Keychain，只留在本机，不随备份迁移。全新安装时会先清掉上一次安装留下的 Keychain。“完整凭据能不能落盘”这件事和安卓一样还没改，发行前要定。

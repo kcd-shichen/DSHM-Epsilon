@@ -403,4 +403,6 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 文案：删 `usage_{zh,en}.arb`，`searchKwUsageStats`、`shellUsagePrivacyStats`/`Android`、`harmonyUsageNotSent`、`iosSpeechCallEndNoRecognizerSignedIn`；`l10n_merge` 重建 69 parts / 6232 keys（原 70 / 6247）。指南 4 个 10-settings 条目、4 个 11-faq「App 会发送哪些数据」段删除，ML Kit 段去“统计开关”句；`guide_sync` 32 文件。`THIRD_PARTY_NOTICES.md` 同句删除。
 - 测试：删 `app/test/usage/`；`settings_search_test` 去统计搜索用例；`direct_send_diagnostics_test` 去计数假实现与 9 条断言。
 - 验证：`flutter analyze` 0 error（25 issues，与删前基线一致，净新增 0）；`l10n_merge --check`、`guide_sync --check` 通过；Android `compileX64DebugKotlin`/`compileX64DebugUnitTestKotlin` BUILD SUCCESSFUL；定向测试 871 通过，剩余失败为 19 条 golden + 6 条 star（其中 2 条逻辑、4 条几何/golden），已用 HEAD `627cbb5c8` 干净工作树逐条复现，均为本机字体替身环境的既有红，不是本刀引入。`ohos_notice*` 调整后 13 条全过。
-- 待办：CI 出包 + 真机验收。
+- 出包：CI run `48436462970` 成功，artifact `16350414287`，构建实际 checkout `aa377f1ad`（Flutter 3.50.2）；包 `/sdcard/DSHAE/DSH-epsilon-1.4.1-simplify10-12100807.apk`（versionCode `12100807`，sha256 `bb3116ab…`，222,571,474 B）。
+- 包内检查：`assets/runtime/manifest.json` 的 `runtimeVersion` `…5b876309ea7c`、`upgrade.baseId` `4e5b05…` 与已装 simplify9b 一致；`libapp.so` 中「匿名使用统计」「发送匿名」「改进 DSH Go」「usage-stats」及 `UsageStatsSection`/`UsageUpgradeNotice`/`UsageNoticeRow`/`dsh/usage` 的 UTF-8/UTF-16LE 计数均为 0，正向对照「用量」「余额」「设置」「隐私与分享」仍在；技能指南无「App 会发送哪些数据」。签名为 CI 新 debug 证书（与 9b 不同），本机已关闭签名校验，可直接覆盖。
+- 待办：真机验收（首启无统计开关；隐私页无「改进 DSH Go」；无升级 toast；本地用量/余额正常；设置搜索「统计」不再命中；分享/语音/插件安装正常）。
