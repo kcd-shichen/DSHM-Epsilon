@@ -89,7 +89,6 @@
   "harmonyVoiceLocalLine": "On-device HarmonyOS has no voice model",
   "harmonyPasswordStorageHelp": "Saved only on this phone, encrypted by the system keystore",
   "harmonyKeyStorageHelp": "Saved only on this phone, encrypted by the system keystore. Supports Ed25519, RSA and ECDSA.",
-  "harmonyUsageNotSent": "Usage statistics aren't sent on HarmonyOS for now",
   "harmonyVoiceSystemHint": "Uses the system's speech recognition",
   "harmonyVoiceSystemHintChinese": "Uses the system's speech recognition, Chinese only",
   "harmonyVoiceAutoHint": "Uses DeepSeek when you're signed in or have an API key, otherwise the system's speech recognition",

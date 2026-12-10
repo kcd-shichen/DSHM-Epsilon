@@ -7286,9 +7286,6 @@ class L10nEn extends L10n {
       'Saved only on this phone, encrypted by the system keystore. Supports Ed25519, RSA and ECDSA.';
 
   @override
-  String get harmonyUsageNotSent => 'Usage statistics aren\'t sent on HarmonyOS for now';
-
-  @override
   String get harmonyVoiceSystemHint => 'Uses the system\'s speech recognition';
 
   @override
@@ -8274,10 +8271,6 @@ class L10nEn extends L10n {
   @override
   String get iosPhoneLinkErrorTunnel =>
       'Can\'t reach this phone\'s services. First check that LocalDevVPN is connected and Developer Mode is on, then check the connection again.';
-
-  @override
-  String get iosSpeechCallEndNoRecognizerSignedIn =>
-      'This connection can\'t use your signed-in account to recognize call recordings (for example, through DSH Remote). Add a DeepSeek API key or configure another available cloud recognizer. The local voice model is not available on iOS yet.';
 
   @override
   String get iosPhoneLinkErrorPairingRejected =>
@@ -16074,9 +16067,6 @@ class L10nEn extends L10n {
   String get searchKwPluginsMarket => 'plugin market,install plugins,marketplace';
 
   @override
-  String get searchKwUsageStats => 'statistics,stats,usage data,analytics,telemetry,anonymous,privacy,data';
-
-  @override
   String get searchKwQuickPanel => 'swipe,left swipe,shortcuts,gesture,quick panel,quick access';
 
   @override
@@ -16578,14 +16568,6 @@ class L10nEn extends L10n {
   @override
   String get shellUsagePrivacyBody =>
       'Running the engine on this phone does not mean the model runs offline. Cloud models, remote hosts, and third-party plugins can process data through the services you choose. If you enable features such as screen reading, related content may also be sent to the model you use.';
-
-  @override
-  String get shellUsagePrivacyStats =>
-      'DSH Go’s anonymous usage stats are on by default and contain no chats, files, or account information. You can adjust the switch in Settings › Privacy & Sharing.';
-
-  @override
-  String get shellUsagePrivacyAndroid =>
-      'Android still reports basic daily activity when anonymous usage stats are turned off. Text recognition and QR pairing use Google ML Kit, whose SDK can send its own usage metrics to Google independently of DSH Go’s stats switch.';
 
   @override
   String get shellSearchChats => 'Search chats';
@@ -19607,38 +19589,6 @@ class L10nEn extends L10n {
   String updateDownloadingPercent(int percent) {
     return 'Downloading $percent%';
   }
-
-  @override
-  String get usageStatsTitle => 'Send anonymous usage stats';
-
-  @override
-  String get usageStatsSection => 'Improve DSH Go';
-
-  @override
-  String get usageStatsFooter =>
-      'This switch controls dsh-go’s own statistics: feature counts, the token counts model replies report, versions, phone maker and model, and system version. It includes no chats, files or accounts, and does not control Google ML Kit SDK statistics.';
-
-  @override
-  String get usageNoticeBody => 'No chats or personal info.\nTurn off anytime.';
-
-  @override
-  String get usageUpgradeNotice => 'New: anonymous usage stats, to help improve DSH Go.\nNo chats or personal info.';
-
-  @override
-  String get usageV4Welcome => 'Daily usage and token counts. No chats. Turn off anytime.';
-
-  @override
-  String get usageV4Notice => 'Anonymous stats summarize feature results, model usage and abnormal exits. No chats.';
-
-  @override
-  String get usageUpgradeLearn => 'Learn more';
-
-  @override
-  String get usageUpgradeOff => 'Turn off';
-
-  @override
-  String get usageStatsAndroidFooter =>
-      'Anonymous stats report how some features are used (no chats, files, or account info). When turned off, Android only collects daily activity data.';
 
   @override
   String viewArtifactSaved(String value) {

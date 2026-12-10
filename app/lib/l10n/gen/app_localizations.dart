@@ -12746,12 +12746,6 @@ abstract class L10n {
   /// **'只保存在这台手机上，由系统密钥库加密。支持 Ed25519、RSA、ECDSA'**
   String get harmonyKeyStorageHelp;
 
-  /// No description provided for @harmonyUsageNotSent.
-  ///
-  /// In zh, this message translates to:
-  /// **'鸿蒙版暂不发送使用统计'**
-  String get harmonyUsageNotSent;
-
   /// No description provided for @harmonyVoiceSystemHint.
   ///
   /// In zh, this message translates to:
@@ -14503,12 +14497,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'连不上本机服务。先确认用于本机连接的 LocalDevVPN 已接通、开发者模式已打开，再检查连接。'**
   String get iosPhoneLinkErrorTunnel;
-
-  /// No description provided for @iosSpeechCallEndNoRecognizerSignedIn.
-  ///
-  /// In zh, this message translates to:
-  /// **'当前连接不能用已登录账号识别通话录音（例如经 DSH Remote 中继）；请填写 DeepSeek API Key 或配置其他可用的云端识别。iOS 暂不提供本地语音模型下载。'**
-  String get iosSpeechCallEndNoRecognizerSignedIn;
 
   /// No description provided for @iosPhoneLinkErrorPairingRejected.
   ///
@@ -28100,12 +28088,6 @@ abstract class L10n {
   /// **'插件市场,安装插件,市场,获取插件'**
   String get searchKwPluginsMarket;
 
-  /// No description provided for @searchKwUsageStats.
-  ///
-  /// In zh, this message translates to:
-  /// **'统计,使用统计,匿名,隐私,数据,改进,遥测,分析'**
-  String get searchKwUsageStats;
-
   /// No description provided for @searchKwQuickPanel.
   ///
   /// In zh, this message translates to:
@@ -28927,18 +28909,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'本机运行不代表模型离线。使用云模型、远程主机或第三方插件时，相关数据可能由你所选的服务处理。开启读屏等功能后，相关内容也可能交给你使用的模型处理。'**
   String get shellUsagePrivacyBody;
-
-  /// No description provided for @shellUsagePrivacyStats.
-  ///
-  /// In zh, this message translates to:
-  /// **'DSH Go 的匿名使用统计默认开启，不包含对话、文件或账号信息。你可以在「设置 › 隐私与分享」调整统计开关。'**
-  String get shellUsagePrivacyStats;
-
-  /// No description provided for @shellUsagePrivacyAndroid.
-  ///
-  /// In zh, this message translates to:
-  /// **'关闭匿名使用统计后，Android 仍会上报基础日活。文字识别与扫码配对使用 Google ML Kit，SDK 可独立向 Google 发送使用统计，不受 DSH Go 的匿名统计开关控制。'**
-  String get shellUsagePrivacyAndroid;
 
   /// No description provided for @shellSearchChats.
   ///
@@ -34147,66 +34117,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'正在下载 {percent}%'**
   String updateDownloadingPercent(int percent);
-
-  /// No description provided for @usageStatsTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'发送匿名使用统计'**
-  String get usageStatsTitle;
-
-  /// No description provided for @usageStatsSection.
-  ///
-  /// In zh, this message translates to:
-  /// **'改进 DSH Go'**
-  String get usageStatsSection;
-
-  /// No description provided for @usageStatsFooter.
-  ///
-  /// In zh, this message translates to:
-  /// **'这个开关只控制 dsh-go 自身的统计：各功能使用次数、模型回复报告的 token 数、版本、手机品牌和型号、系统版本，不含对话、文件和账号；它不控制 Google ML Kit SDK 的统计。'**
-  String get usageStatsFooter;
-
-  /// No description provided for @usageNoticeBody.
-  ///
-  /// In zh, this message translates to:
-  /// **'不含对话和个人信息，可随时关闭'**
-  String get usageNoticeBody;
-
-  /// No description provided for @usageUpgradeNotice.
-  ///
-  /// In zh, this message translates to:
-  /// **'新增匿名使用统计，帮助改进 DSH Go。\n不含对话和个人信息'**
-  String get usageUpgradeNotice;
-
-  /// No description provided for @usageV4Welcome.
-  ///
-  /// In zh, this message translates to:
-  /// **'按日汇总使用和模型用量，不含对话。可随时关闭。'**
-  String get usageV4Welcome;
-
-  /// No description provided for @usageV4Notice.
-  ///
-  /// In zh, this message translates to:
-  /// **'匿名统计按日汇总功能结果、模型用量和异常退出，不含对话。'**
-  String get usageV4Notice;
-
-  /// No description provided for @usageUpgradeLearn.
-  ///
-  /// In zh, this message translates to:
-  /// **'了解'**
-  String get usageUpgradeLearn;
-
-  /// No description provided for @usageUpgradeOff.
-  ///
-  /// In zh, this message translates to:
-  /// **'关闭'**
-  String get usageUpgradeOff;
-
-  /// No description provided for @usageStatsAndroidFooter.
-  ///
-  /// In zh, this message translates to:
-  /// **'匿名统计会上报部分功能的使用情况（不含对话、文件或账号信息）。关闭后，Android 仅收集日活数据。'**
-  String get usageStatsAndroidFooter;
 
   /// No description provided for @viewArtifactSaved.
   ///

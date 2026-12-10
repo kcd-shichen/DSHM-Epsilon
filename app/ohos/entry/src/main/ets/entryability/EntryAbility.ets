@@ -18,7 +18,6 @@ import { NativeVoiceStopControl } from '../plugins/NativeVoiceStopControl';
 import PerformancePlugin from '../plugins/PerformancePlugin';
 import { OhosKeyboardLog } from '../plugins/OhosKeyboardLog';
 import DiagnosticsPlugin from '../plugins/DiagnosticsPlugin';
-import UsagePlugin from '../plugins/UsagePlugin';
 import { loadNativeHost } from '../runtime/NativeHost';
 import WebFilesPlugin from '../plugins/WebFilesPlugin';
 import HmsSharePlugin from '../plugins/HmsSharePlugin';
@@ -139,7 +138,6 @@ export default class EntryAbility extends FlutterAbility {
     }, new NativeVoiceStopControl(this.context)))
     flutterEngine.getPlugins()?.add(new PerformancePlugin())
     flutterEngine.getPlugins()?.add(new DiagnosticsPlugin(this.keyboardLog))
-    flutterEngine.getPlugins()?.add(new UsagePlugin())
     flutterEngine.getPlugins()?.add(new PastePlugin())
     flutterEngine.getPlugins()?.add(new HmsSharePlugin())
     flutterEngine.getPlugins()?.add(new VoicePlugin())

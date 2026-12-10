@@ -4,7 +4,7 @@ import '../../l10n/l10n.dart';
 import 'app_sheet.dart';
 import 'sheet_title_bar.dart';
 
-Future<void> showUsagePrivacyNotice(BuildContext context, {required String platform}) => showAppSheet<void>(
+Future<void> showUsagePrivacyNotice(BuildContext context) => showAppSheet<void>(
   context,
   heightFactor: 0.76,
   builder: (context) {
@@ -28,11 +28,6 @@ Future<void> showUsagePrivacyNotice(BuildContext context, {required String platf
                 const SizedBox(height: 6),
                 Text(body, style: theme.textTheme.bodyMedium),
                 const SizedBox(height: 16),
-              ],
-              if (platform != 'ohos') Text(l10n.shellUsagePrivacyStats, style: theme.textTheme.bodyMedium),
-              if (platform == 'android') ...[
-                const SizedBox(height: 8),
-                Text(l10n.shellUsagePrivacyAndroid, style: theme.textTheme.bodyMedium),
               ],
             ],
           ),

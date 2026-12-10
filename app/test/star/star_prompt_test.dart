@@ -23,6 +23,7 @@ import 'package:dsh_app/state/draft_store.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/notify_state.dart';
 import 'package:dsh_app/state/phone_state.dart' show phoneChannelProvider;
+import 'package:dsh_app/phone/phone_channel.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/state/star_prompt.dart';
 import 'package:dsh_app/state/voice_state.dart';
@@ -45,9 +46,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../phone/support.dart' show FixedActiveHost;
 import '../shell/golden_harness.dart';
 import '../support/test_fonts.dart';
-import '../usage/support.dart' show NoPhone;
 
 // ── Fakes ────────────────────────────────────────────────────────────────────
+
+class _NoPhone extends PhoneChannel {
+  @override
+  Future<PhoneStatus> status() async => const PhoneStatus.notReady();
+}
 
 class MemoryStarStore implements StarPromptStore {
   MemoryStarStore([this.record]);
@@ -717,7 +722,7 @@ void main() {
               settingsProvider.overrideWith(
                 () => FakeSettings(AppSettings(loaded: true, apiKey: connected ? 'sk-0123456789abcdef' : '')),
               ),
-              phoneChannelProvider.overrideWithValue(NoPhone()),
+              phoneChannelProvider.overrideWithValue(_NoPhone()),
             ],
           ),
         );

@@ -393,3 +393,14 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - `chat_state` 的统计观察与核心事件流交织，删时要保留 transcript/stream 处理；`_observeUsageTurn`/`_countTokens` 只删统计分支，不动消息/回合状态。
 - `_observeRemoteLink` 只服务统计，可整段删；确认无其他调用。
 - iOS/ohos 本机不能编译，做代码级删除 + 记录；Android 走 `compileX64DebugKotlin`/CI。
+
+**实施（2026-12-10）**
+
+- 删 `app/lib/usage/`（4 文件，1566 行）、`ui/settings/usage_stats_section.dart`、`ui/onboarding/usage_notice_row.dart`、`ui/shell/usage_upgrade_notice.dart`。
+- 接线：`app.dart` 不再启动控制器；`welcome_page`/`privacy_page` 去组件；`spots.dart` 删 `usage-stats` 搜索项；`root_gate` 去 `_setupUsage`/`_observeSetup` 与升级提示包裹，保留 `showUsagePrivacyNotice`（只留条款/免责/隐私三段）；`chat_state` 删回合/token 统计分支，保留消息/回合/transcript；`connection_state` 整段删 `_observeRemoteLink`；插件列表/安装、语音/生成、三个分享入口的计数删除。
+- 盘点外的依赖：`update_state` 的当前版本原先经 `dsh/usage` 的 `device` 读取；通道删除后改用编译期 `DSH_APP_VERSION`（构建脚本写入 `name+code`）。`plugins_state` 的仅 part 导入一并删。`test/star` 的 `NoPhone` 改为本文件私有类；`test/update/ohos_notice*` 的版本夹具改为高于编译版（1.4.1）的 99.0.0，去掉 `dsh/usage` mock；`runtime/tests/ohos` 删 `usage-channel.test.mjs`、入口夹具去 `UsagePlugin`。iOS README 的通道说明同步。
+- 原生：Android `usage/UsagePlugin.kt` + `UsageDeviceTest.kt`；iOS `UsageChannel.swift`；ohos `UsagePlugin.ets`；三端注册同步删。iOS/ohos 仅代码级，未在本机编译。
+- 文案：删 `usage_{zh,en}.arb`，`searchKwUsageStats`、`shellUsagePrivacyStats`/`Android`、`harmonyUsageNotSent`、`iosSpeechCallEndNoRecognizerSignedIn`；`l10n_merge` 重建 69 parts / 6232 keys（原 70 / 6247）。指南 4 个 10-settings 条目、4 个 11-faq「App 会发送哪些数据」段删除，ML Kit 段去“统计开关”句；`guide_sync` 32 文件。`THIRD_PARTY_NOTICES.md` 同句删除。
+- 测试：删 `app/test/usage/`；`settings_search_test` 去统计搜索用例；`direct_send_diagnostics_test` 去计数假实现与 9 条断言。
+- 验证：`flutter analyze` 0 error（25 issues，与删前基线一致，净新增 0）；`l10n_merge --check`、`guide_sync --check` 通过；Android `compileX64DebugKotlin`/`compileX64DebugUnitTestKotlin` BUILD SUCCESSFUL；定向测试 871 通过，剩余失败为 19 条 golden + 6 条 star（其中 2 条逻辑、4 条几何/golden），已用 HEAD `627cbb5c8` 干净工作树逐条复现，均为本机字体替身环境的既有红，不是本刀引入。`ohos_notice*` 调整后 13 条全过。
+- 待办：CI 出包 + 真机验收。

@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../diagnostics/app_error_log.dart';
 import '../l10n/l10n.dart';
-import '../usage/usage_stats.dart';
 import 'attachments.dart';
 import 'chat_error_text.dart';
 import 'connection_state.dart';
@@ -463,10 +462,6 @@ class ChatController extends Notifier<ChatState> {
 
   final String sessionId;
   final ChatTranscript _transcript = ChatTranscript();
-  int? _usageTurn;
-  String? _usageAttempt;
-  void Function(UsageOutcome, {UsageOperation? actual})? _usageTurnEnd;
-  void Function(UsageOutcome, {UsageOperation? actual})? _usageFirstText;
   StreamSubscription<DshEvent>? _sub;
   StreamSubscription<DshConnectionState>? _states;
   Timer? _flush;
@@ -615,7 +610,6 @@ class ChatController extends Notifier<ChatState> {
       // Invalidation runs before a lazy rebuild replaces the still-mounted Ref.
       _modelChange = null;
       _listenOwner = Object();
-      _finishUsageTurn(UsageOutcome.unknown);
       _followEpoch?.retire();
       if (!_syncReady.isCompleted) _syncReady.complete(false);
       release?.cancel();
@@ -711,7 +705,6 @@ class ChatController extends Notifier<ChatState> {
   );
 
   void _markSyncing({SessionFollowEpoch? epoch, bool building = false}) {
-    _finishUsageTurn(UsageOutcome.unknown);
     _followEpoch?.retire();
     _followEpoch = epoch;
     _syncScope = Object();
@@ -849,8 +842,6 @@ class ChatController extends Notifier<ChatState> {
             pulse.observe(event, skew: _sameClock ? Duration.zero : _skew);
             _trackModel(event);
             _trackCommands(event);
-            _observeUsageTurn(event);
-            _countTokens(event);
             final reconcile =
                 (event is InboxSplicedEvent && event.seq > _transcript.cursor) ||
                 (event is SessionSnapshotEvent && event.isResync);
@@ -1417,7 +1408,6 @@ class ChatController extends Notifier<ChatState> {
         mode: promptMode,
         deliveryAllowed: deliveryAllowed,
       );
-      _sent();
       // Delivered: sent, even if the watch moved on meanwhile (its echo comes on the new one).
       if (!_currentOperation(operation)) return true;
       state = state.copyWith(error: stopFailed, notice: notice);
@@ -1432,7 +1422,6 @@ class ChatController extends Notifier<ChatState> {
               _claimedAt.containsKey(requestId) ||
               _withdrawn.contains(requestId) ||
               _inboxIds().contains(requestId))) {
-        _sent();
         return true;
       }
       if (!_currentOperation(operation)) return retire(uncertain: _outcomeUnknown(e));
@@ -1506,91 +1495,6 @@ class ChatController extends Notifier<ChatState> {
     _pending = List.unmodifiable(_pending.where((p) => !gone.contains(p.requestId)));
     state = state.copyWith(pending: _placePending());
     return List.unmodifiable(prompts);
-  }
-
-  /// A message went out: one more turn in the usage statistics (only how
-  /// many).
-  void _sent() {
-    if (ref.mounted) ref.read(usageStatsProvider.notifier).count(UsageCount.turns);
-  }
-
-  void _finishUsageTurn(UsageOutcome outcome) {
-    _usageTurnEnd?.call(outcome);
-    _usageFirstText?.call(UsageOutcome.unknown);
-    _usageTurnEnd = null;
-    _usageFirstText = null;
-    _usageTurn = null;
-    _usageAttempt = null;
-  }
-
-  void _observeUsageTurn(DshEvent event) {
-    if (event is SessionLogEvent && event.seq <= _transcript.cursor) return;
-    switch (event) {
-      case TurnStartedEvent(:final turn):
-        if (_usageTurn == turn) return;
-        _finishUsageTurn(UsageOutcome.unknown);
-        final stats = ref.read(usageStatsProvider.notifier);
-        _usageTurnEnd = stats.beginOperation(_sameClock ? UsageOperation.chatTurnLocal : UsageOperation.chatTurnRemote);
-        if (_usageTurnEnd == null) return;
-        _usageTurn = turn;
-        _usageFirstText = stats.beginOperation(
-          _sameClock ? UsageOperation.chatFirstTextLocal : UsageOperation.chatFirstTextRemote,
-        );
-      case AssistantStreamStarted(:final turn, :final attemptId) when turn == _usageTurn:
-        _usageAttempt = attemptId;
-      case AssistantChunkEvent(attemptId: final id, chunk: TextDeltaChunk(:final text))
-          when id == _usageAttempt && text.trim().isNotEmpty:
-        _usageFirstText?.call(UsageOutcome.ready);
-        _usageFirstText = null;
-      case TurnEndedEvent(:final turn, :final reason) when turn == _usageTurn:
-        _finishUsageTurn(switch (reason.kind) {
-          'completed' => UsageOutcome.ready,
-          'aborted' => UsageOutcome.cancelled,
-          'error' || 'blocked' || 'max-tokens' => UsageOutcome.failed,
-          _ => UsageOutcome.unknown,
-        });
-      default:
-        break;
-    }
-  }
-
-  /// A model call finished on the host: the tokens its provider reported go
-  /// to the usage statistics. Only a new log record (after the cursor, before
-  /// [Transcript.apply] moves it), never a snapshot's history, so a
-  /// reconnect replays nothing twice. A call that reported no usage adds
-  /// nothing.
-  void _countTokens(DshEvent event) {
-    if (event is! SessionLogEvent || event.seq <= _transcript.cursor || !ref.mounted) return;
-    if (event is! AssistantMessageEvent && event is! AssistantAttemptEvent) return;
-    final stats = ref.read(usageStatsProvider.notifier);
-    if (stats.observesChatLogUsage) {
-      final partial = event is! AssistantMessageEvent || event.interrupted;
-      final raw = event.data['usage'];
-      final usage = raw is Map<String, Object?>
-          ? raw
-          : partial
-          ? _attemptUsage(event.data['stream'])
-          : null;
-      final reported = usage?['reported'];
-      stats.chatLogUsage(reported is Map<String, Object?> ? reported : usage, partial: partial, local: _sameClock);
-    }
-    if (event is! AssistantMessageEvent) return;
-    final usage = event.usage;
-    if (usage == null) return;
-    stats.tokens(usage.inputTokens + (usage.cacheReadTokens ?? 0) + (usage.cacheWriteTokens ?? 0), usage.outputTokens);
-  }
-
-  // Keep field presence: UsageChunk normalizes missing fields to zero for rendering.
-  Map<String, Object?>? _attemptUsage(Object? stream) {
-    if (stream is! List) return null;
-    for (final record in stream.reversed) {
-      if (record is! Map || record['type'] != 'chunk') continue;
-      final frame = record['chunk'];
-      if (frame is Map && frame['type'] == 'usage' && frame['usage'] is Map<String, Object?>) {
-        return frame['usage'] as Map<String, Object?>;
-      }
-    }
-    return null;
   }
 
   /// Retry the same text and attachment selections. Picking again is a new

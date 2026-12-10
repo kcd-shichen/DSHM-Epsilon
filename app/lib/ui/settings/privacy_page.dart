@@ -1,7 +1,7 @@
 // 隐私与分享: what leaves this phone — the links you shared, a configuration
-// to share, anonymous usage statistics, and (when the host has it) the chat
-// log upload to DeepSeek. On HarmonyOS, while the saved credentials can't be
-// read, also the way to clear them.
+// to share, and (when the host has it) the chat log upload to DeepSeek. On
+// HarmonyOS, while the saved credentials can't be read, also the way to
+// clear them.
 
 import 'dart:async';
 
@@ -19,7 +19,6 @@ import '../share_hosted/hosted_links_tile.dart';
 import '../shell/page_frame.dart';
 import 'credential_recovery_dialog.dart';
 import 'settings_widgets.dart';
-import 'usage_stats_section.dart';
 
 class PrivacyPage extends ConsumerWidget {
   const PrivacyPage({super.key});
@@ -52,7 +51,6 @@ class PrivacyPage extends ConsumerWidget {
               ),
             ],
           ),
-        const UsageStatsSection(),
         SettingsSection(
           title: l10n.phoneLocalOcrTitle,
           footer: Text('${l10n.phoneLocalOcrDisclosure}\n\n${l10n.phoneLocalOcrDetails}'),

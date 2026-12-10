@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -16,45 +15,36 @@ import 'support.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const usage = MethodChannel('dsh/usage');
   const apk = MethodChannel('dsh/update');
   const feed = 'https://updates.example/ohos/update.json';
   final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   late Directory dir;
   late FakeHttp http;
   late DateTime now;
-  late List<String> usageCalls;
   late List<String> apkCalls;
-  Map<String, Object>? device;
-  Future<Map<String, Object>>? delayedDevice;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     dir = await Directory.systemTemp.createTemp('dsh_440_oh_contract_');
     http = FakeHttp();
     now = DateTime(2026, 11, 5, 6);
-    usageCalls = [];
     apkCalls = [];
-    device = {'versionName': '1.1.0', 'versionCode': 9};
-    delayedDevice = null;
-    messenger.setMockMethodCallHandler(usage, (call) async {
-      usageCalls.add(call.method);
-      if (call.method != 'device' || device == null) throw MissingPluginException();
-      return delayedDevice ?? device;
-    });
     messenger.setMockMethodCallHandler(apk, (call) async {
       apkCalls.add(call.method);
       throw MissingPluginException('no APK installer');
     });
   });
   tearDown(() async {
-    messenger.setMockMethodCallHandler(usage, null);
     messenger.setMockMethodCallHandler(apk, null);
     await dir.delete(recursive: true);
   });
 
-  Map<String, dynamic> manifest({String? page = 'https://updates.example/ohos/releases/1.2.0'}) {
+  Map<String, dynamic> manifest({
+    String? page = 'https://updates.example/ohos/releases/1.2.0',
+    String version = '99.0.0+1',
+  }) {
     final result = jsonDecode(fixture('update.json')) as Map<String, dynamic>;
+    result['version'] = version;
     if (page == null) {
       result.remove('page');
     } else {
@@ -137,65 +127,42 @@ void main() {
     expect(c.read(appUpdateProvider).checkFailure, isNotNull);
     expect(c.read(appUpdateProvider).noticePage, isNotNull);
     expect(http.urls, [feed]);
-    http.routes[feed] = (_, _) => textResponse(jsonEncode(manifest()..['version'] = '1.3.0'));
+    http.routes[feed] = (_, _) => textResponse(jsonEncode(manifest()..['version'] = '1.5.0'));
     now = now.add(const Duration(hours: 3));
     expect(await control.autoCheckIfDue(), isFalse);
     expect(http.urls, [feed]);
     now = now.add(const Duration(hours: 1));
     expect(await control.autoCheckIfDue(), isTrue);
     expect(http.urls, [feed, feed]);
-    expect(c.read(appUpdateProvider).latest?.version.name, '1.3.0');
+    expect(c.read(appUpdateProvider).latest?.version.name, '1.5.0');
     expect(c.read(appUpdateProvider).checkFailure, isNull);
     expect(apkCalls, isEmpty);
   });
 
-  for (final missing in [true, false]) {
-    test('OH bundle ${missing ? 'missing' : 'invalid'} retains compiled version and can check', () async {
-      device = missing ? null : {'versionName': 'not-a-version', 'versionCode': 42};
-      // The compiled version moves with every release; the feed must stay ahead of it.
-      http.routes[feed] = (_, _) => textResponse(jsonEncode(manifest()..['version'] = '99.0.0+1'));
-      final c = container();
-      final control = c.read(appUpdateProvider.notifier);
-      await control.ready;
-      expect(c.read(appUpdateProvider).current.toString(), AppInfo.version);
-      expect(await control.check(), UpdateCheckPhase.available);
-      expect(usageCalls, ['device']);
-      expect(apkCalls, isEmpty);
-    });
-  }
+  test('OH keeps a compiled version that can check', () async {
+    // The compiled version moves with every release; the feed must stay ahead of it.
+    http.routes[feed] = (_, _) => textResponse(jsonEncode(manifest()..['version'] = '99.0.0+1'));
+    final c = container();
+    final control = c.read(appUpdateProvider.notifier);
+    await control.ready;
+    expect(c.read(appUpdateProvider).current.toString(), AppInfo.version);
+    expect(await control.check(), UpdateCheckPhase.available);
+    expect(apkCalls, isEmpty);
+  });
 
-  test('OH bundle newer than feed removes stale cache without touching APK directory', () async {
-    device = {'versionName': '1.3.0', 'versionCode': 100};
-    SharedPreferences.setMockInitialValues({'update_latest': jsonEncode(manifest())});
+  test('OH build newer than feed removes stale cache without touching APK directory', () async {
+    SharedPreferences.setMockInitialValues({'update_latest': jsonEncode(manifest(version: '1.2.0+7'))});
     final marker = File('${dir.path}/unrelated.apk');
     await marker.writeAsString('owned by neither this OH prompt nor its feed');
-    http.routes[feed] = (_, _) => textResponse(jsonEncode(manifest()));
+    http.routes[feed] = (_, _) => textResponse(jsonEncode(manifest(version: '1.2.0+7')));
     final c = container();
     final control = c.read(appUpdateProvider.notifier);
     await control.ready;
     expect(c.read(appUpdateProvider).hasUpdate, isFalse);
     expect(await control.check(), UpdateCheckPhase.upToDate);
-    expect(c.read(appUpdateProvider).current.toString(), '1.3.0+100');
+    expect(c.read(appUpdateProvider).current.toString(), AppInfo.version);
     expect(await marker.exists(), isTrue);
     expect(apkCalls, isEmpty);
-  });
-
-  test('OH APK entrypoints remain disabled while device initialization is pending', () async {
-    final pending = Completer<Map<String, Object>>();
-    delayedDevice = pending.future;
-    final c = container();
-    final control = c.read(appUpdateProvider.notifier);
-    expect(c.read(appUpdateProvider).installable, isFalse);
-    await control.startDownload();
-    await control.retry();
-    await control.install();
-    expect(await control.installWithSystem(), isFalse);
-    await control.requestInstallPermission();
-    await control.onAppResumed();
-    expect(apkCalls, isEmpty);
-    expect(http.urls, isEmpty);
-    pending.complete({'versionName': '1.1.0', 'versionCode': 9});
-    await control.ready;
   });
 
   test('non-OH missing installer keeps its original no-check behavior', () async {
@@ -205,7 +172,6 @@ void main() {
     expect(await control.autoCheckIfDue(), isFalse);
     expect(c.read(appUpdateProvider).checkable, isFalse);
     expect(c.read(appUpdateProvider).noticeOnly, isFalse);
-    expect(usageCalls, isEmpty);
     expect(apkCalls, ['info']);
     expect(http.urls, isEmpty);
   });

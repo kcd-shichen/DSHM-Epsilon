@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dsh_app/state/android_features.dart';
+import 'package:dsh_app/state/app_info.dart';
 import 'package:dsh_app/state/update_state.dart';
 import 'package:dsh_app/update/installer.dart';
 import 'package:dsh_app/update/update_config.dart';
@@ -20,21 +21,13 @@ void main() {
     addTearDown(() => dir.delete(recursive: true));
     SharedPreferences.setMockInitialValues({});
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    const usageChannel = MethodChannel('dsh/usage');
     const installerChannel = MethodChannel('dsh/update');
-    final usageCalls = <String>[];
     final installerCalls = <String>[];
-    messenger.setMockMethodCallHandler(usageChannel, (call) async {
-      usageCalls.add(call.method);
-      if (call.method != 'device') throw MissingPluginException('only bundle device facts are provided');
-      return <String, Object>{'versionName': '1.1.0', 'versionCode': 9, 'sdk': 26, 'abi': 'arm64-v8a'};
-    });
     messenger.setMockMethodCallHandler(installerChannel, (call) async {
       installerCalls.add(call.method);
       throw MissingPluginException('OH has no APK installer');
     });
     addTearDown(() {
-      messenger.setMockMethodCallHandler(usageChannel, null);
       messenger.setMockMethodCallHandler(installerChannel, null);
     });
 
@@ -43,6 +36,7 @@ void main() {
     final manifest = jsonDecode(fixture('update.json')) as Map<String, dynamic>;
     // Preserve the original APK-only assets: they must not become OH downloads.
     manifest['page'] = page;
+    manifest['version'] = '99.0.0+1';
     final http = FakeHttp({feed: (_, _) => textResponse(jsonEncode(manifest))});
     final container = ProviderContainer(overrides: [
       operatingSystemProvider.overrideWithValue('ohos'),
@@ -66,13 +60,12 @@ void main() {
     final state = container.read(appUpdateProvider);
     expect(state.loaded, isTrue);
     expect(state.installable, isFalse);
-    expect(state.current.toString(), '1.1.0+9');
-    expect(state.latest!.version.toString(), '1.2.0+7');
+    expect(state.current.toString(), AppInfo.version);
+    expect(state.latest!.version.toString(), '99.0.0+1');
     expect(state.latest!.pageUrl, Uri.parse(page));
     expect(state.asset, isNull);
     expect(state.patch, isNull);
     expect(state.downloadSize, isNull);
-    expect(usageCalls, ['device']);
     expect(installerCalls, isEmpty);
     expect(http.urls, [feed]);
 
