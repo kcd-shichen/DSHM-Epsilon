@@ -117,6 +117,13 @@ void main() {
       expect(_ids('Dark mode').first, Spots.darkMode.id);
     });
 
+    test('「统计」 no longer points at 隐私与分享', () {
+      final privacy = SettingsIndex.entry(SettingsPageId.privacy);
+      for (final query in ['统计', 'statistics']) {
+        expect(_ids(query), isNot(contains(privacy.id)), reason: query);
+      }
+    });
+
     test('「保活」 and 「后台保活」 find 后台运行 by the old names, and say so', () {
       final hit = _search('保活').first;
       expect(hit.spot, SettingsIndex.entry(SettingsPageId.background));

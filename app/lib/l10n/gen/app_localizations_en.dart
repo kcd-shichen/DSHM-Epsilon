@@ -16046,7 +16046,7 @@ class L10nEn extends L10n {
   String get searchKwInterface => 'native,web,web mode,web app,general';
 
   @override
-  String get searchKwPrivacy => 'privacy,data,logs,sharing,statistics';
+  String get searchKwPrivacy => 'privacy,data,logs,sharing';
 
   @override
   String get searchKwAbout => 'about,version,update,licenses';

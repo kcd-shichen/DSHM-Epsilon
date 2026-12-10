@@ -106,7 +106,7 @@
   },
   "searchKwPersonalization": "personalization,preferences,style",
   "searchKwInterface": "native,web,web mode,web app,general",
-  "searchKwPrivacy": "privacy,data,logs,sharing,statistics",
+  "searchKwPrivacy": "privacy,data,logs,sharing",
   "searchKwAbout": "about,version,update,licenses",
   "searchKwPhoneConfirmEntry": "confirmation,phone control,don't ask",
   "searchKwWebCodingView": "coding view,work view,web",

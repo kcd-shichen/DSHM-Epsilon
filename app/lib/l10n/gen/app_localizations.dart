@@ -28049,7 +28049,7 @@ abstract class L10n {
   /// No description provided for @searchKwPrivacy.
   ///
   /// In zh, this message translates to:
-  /// **'隐私,数据,日志,分享,统计'**
+  /// **'隐私,数据,日志,分享'**
   String get searchKwPrivacy;
 
   /// No description provided for @searchKwAbout.
