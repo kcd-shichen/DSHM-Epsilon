@@ -20,7 +20,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../diagnostics/support/zip_reader.dart';
 
 const _session = 'SYNTHETIC_SESSION_PRIVATE';
 const _text = 'SYNTHETIC_PROMPT_PRIVATE';
@@ -390,13 +389,6 @@ void main() {
         expect(h.reads.connections, reads);
         expect(h.reads.links, 0);
         expect(h.peers.values.fold<int>(0, (total, peer) => total + peer.carrier.links.length), links);
-        final entries = {
-          for (final entry in readZip(DiagnosticsBundle.build(snapshot))) entry.name: utf8.decode(entry.data),
-        };
-        final exported = jsonDecode(entries['app-errors.json']!) as List;
-        expect(exported.any((entry) => (entry as Map)['message'] == record.message), isTrue);
-        expect(entries.values.join('\n'), isNot(contains('SYNTHETIC_')));
-        expect(entries.values.join('\n'), isNot(contains(h.peer.carrier.prompts.single['requestId'])));
       }
     });
   }

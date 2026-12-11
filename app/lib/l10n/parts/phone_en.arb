@@ -8,7 +8,6 @@
   "phoneDiagnosticsSave": "Save to Downloads",
   "phoneDiagnosticsSaveHint": "Save in Downloads/DSH-Go",
   "phoneDiagnosticsNote": "Includes versions, device info, logs and the latest crash. No API keys or tokens.",
-  "phoneDiagnosticsExport": "Export diagnostics bundle",
   "phoneSafeMode": "Safe mode",
   "phoneEngineStartingSafeEllipsis": "Starting in Safe mode…",
   "phoneEngineStartingEllipsis": "Starting…",

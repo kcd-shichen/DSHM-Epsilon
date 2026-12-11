@@ -11,7 +11,6 @@ import '../../state/android_features.dart';
 import '../../state/notify_state.dart';
 import '../common/app_sheet.dart';
 import '../common/progress_halo.dart';
-import '../engine/diagnostics_export_card.dart';
 import '../engine/engine_status.dart';
 import '../engine/log_view.dart';
 import '../shell/adaptive/adaptive_layout.dart' show WindowClass;
@@ -282,15 +281,6 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
                 child: FilledButton(onPressed: () => _install(), child: Text(l10n.commonRetry)),
               ),
             ],
-          ),
-          const SizedBox(height: 8),
-          Center(
-            // Quiet like the links below it: a way to get help, not the next step.
-            child: TextButton(
-              onPressed: () => unawaited(showDiagnosticsExportSheet(context)),
-              style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
-              child: Text(l10n.phoneDiagnosticsExport),
-            ),
           ),
         ] else
           // One quiet line instead of a card: what matters while it runs.

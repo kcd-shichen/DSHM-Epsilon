@@ -4254,153 +4254,6 @@ class L10nEn extends L10n {
   String get commonSelectAll => 'Select all';
 
   @override
-  String get automaticDiagnosticsRecover => 'Recover local records';
-
-  @override
-  String get automaticDiagnosticsRecoverHint =>
-      'Only recovers analysis records on this phone, skips retained failures, and never resends old requests.';
-
-  @override
-  String get automaticDiagnosticsTitle => 'Automatic failure analysis';
-
-  @override
-  String get automaticDiagnosticsHint =>
-      'Off by default. Local, foreground and engine-ready only. Same-version failures are merged for 24 hours. Disabling stops new requests; sent data cannot be retracted.';
-
-  @override
-  String get automaticDiagnosticsConsentTitle => 'Enable automatic failure analysis?';
-
-  @override
-  String get automaticDiagnosticsConsent =>
-      'On a failure, the app sends redacted versions, device and system facts, runtime state, error categories, voice stages and its own process exit reasons to the model provider configured on your local engine. Model charges may apply. No chat text, recordings, credentials or raw logs are included. Reports stay in a separate read-only analysis conversation without changing your current chat. No automatic repairs or GitHub publication. Disabling or switching hosts blocks new analyses and attempts to stop existing analysis; data already sent cannot be retracted.';
-
-  @override
-  String get automaticDiagnosticsEnable => 'Agree and enable';
-
-  @override
-  String get automaticDiagnosticsOff => 'Off';
-
-  @override
-  String get automaticDiagnosticsWaiting => 'Waiting for a local connection, foreground and ready engine';
-
-  @override
-  String get automaticDiagnosticsReady => 'Enabled; waiting for a new failure';
-
-  @override
-  String get automaticDiagnosticsCollecting => 'Collecting structured failure facts';
-
-  @override
-  String get automaticDiagnosticsAnalyzing => 'Analyzing in a separate conversation (up to 2 minutes)';
-
-  @override
-  String get automaticDiagnosticsComplete => 'Analysis complete';
-
-  @override
-  String get automaticDiagnosticsCancelled => 'Stopped or interrupted; no automatic retry';
-
-  @override
-  String get automaticDiagnosticsFailed => 'Analysis failed; this failure will not be retried automatically';
-
-  @override
-  String get automaticDiagnosticsStoreFailed => 'Cannot save diagnostics settings or state; automatic analysis stopped';
-
-  @override
-  String get automaticDiagnosticsCancelFailed => 'Stop request failed; check the report conversation and stop manually';
-
-  @override
-  String get automaticDiagnosticsViewReport => 'View latest analysis conversation';
-
-  @override
-  String get automaticDiagnosticsReportHint =>
-      'Opens only when tapped; never interrupts your current chat. The report may still be running or interrupted.';
-
-  @override
-  String get automaticDiagnosticsReportTitle => 'Automatic failure analysis report';
-
-  @override
-  String get systemImeTitle => 'System input-method diagnostics';
-
-  @override
-  String get systemImeOhosTitle => 'This app\'s keyboard geometry';
-
-  @override
-  String get systemImeOhosCollect => 'Export recent keyboard geometry';
-
-  @override
-  String get systemImeOhosPrivacy =>
-      'Reproduce first, then export. Only the last 120 seconds of this app\'s main window: the keyboard showing, its height and the area it covers (64 entries at most); no typed text, no system IME log.';
-
-  @override
-  String get systemImeOhosUnavailable => 'The main window is not available right now; go back to a chat and try again';
-
-  @override
-  String get systemImeCollect => 'Capture recent events';
-
-  @override
-  String get systemImePrivacy =>
-      'Reproduce first. Each attempt needs native confirmation: fixed events from the last 120 seconds, up to 64; no input contents or raw logs. Permissions are never requested automatically.';
-
-  @override
-  String get systemImeEvidenceLimits =>
-      'Show/hide requests do not prove keyboard visibility. Empty or failed capture does not mean the system behaved normally.';
-
-  @override
-  String get systemImeNotCollected => 'Not collected';
-
-  @override
-  String get systemImeCollecting => 'Awaiting this attempt’s consent or result';
-
-  @override
-  String get systemImeRetained => 'Evidence retained';
-
-  @override
-  String get systemImeNoEvents => 'No matching events found';
-
-  @override
-  String get systemImeUnavailable => 'No selected, live privileged channel';
-
-  @override
-  String get systemImeUnsupported => 'This version or channel does not support capture';
-
-  @override
-  String get systemImeDenied => 'This attempt was not approved';
-
-  @override
-  String get systemImeCancelled => 'This attempt was cancelled';
-
-  @override
-  String get systemImeBusy => 'Channel busy; try again later';
-
-  @override
-  String get systemImeTimeout => 'Capture timed out; try again';
-
-  @override
-  String get systemImeLimitExceeded => 'Capture limit exceeded; no events retained';
-
-  @override
-  String get systemImeFailed => 'Capture failed or response was invalid';
-
-  @override
-  String get systemImeEventCount => 'Retained events';
-
-  @override
-  String get systemImeCapturedAt => 'Captured at';
-
-  @override
-  String get systemImePermissions => 'Phone-control permissions (optional)';
-
-  @override
-  String get systemImePermissionsHint =>
-      'Configure a privileged channel only if you wish; it is not required for diagnostics. Existing phone permissions are not consent for this capture.';
-
-  @override
-  String get systemImeClear => 'Clear evidence and cancel capture';
-
-  @override
-  String get systemImeMemory =>
-      'Memory only; cleared on restart. A new capture replaces old evidence. Included only in manual AI diagnostics or ZIP exports. Clearing does not retract snapshots or files already exported.';
-
-  @override
   String get engineNewChatDefaultsLast => 'New chat defaults (last choice)';
 
   @override
@@ -9684,9 +9537,6 @@ class L10nEn extends L10n {
       'Includes versions, device info, logs and the latest crash. No API keys or tokens.';
 
   @override
-  String get phoneDiagnosticsExport => 'Export diagnostics bundle';
-
-  @override
   String get phoneSafeMode => 'Safe mode';
 
   @override
@@ -13200,7 +13050,7 @@ class L10nEn extends L10n {
   String get pluginsDiagnostics => 'Diagnostics';
 
   @override
-  String get pluginsDiagnosticsDescription => 'Include with bug reports. No API keys or tokens.';
+  String get pluginsDiagnosticsDescription => 'Versions, runtime state and connection only. No API keys or tokens.';
 
   @override
   String get pluginsRuntime => 'Runtime';
@@ -13230,13 +13080,13 @@ class L10nEn extends L10n {
   String get pluginsConfigured => 'Set';
 
   @override
-  String get pluginsExport => 'Export';
+  String get pluginsExport => 'Diagnostics';
 
   @override
   String get pluginsCopyDiagnostics => 'Copy diagnostics';
 
   @override
-  String get pluginsDiagnosticsContents => 'Versions and connection status only';
+  String get pluginsDiagnosticsContents => 'Versions, runtime and connection; no keys or tokens';
 
   @override
   String get pluginsNotificationsPartlyBlocked => 'Some blocked by system';

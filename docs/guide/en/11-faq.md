@@ -4,7 +4,7 @@
 
 Check the host status at the bottom of the chat list.
 
-- **This phone**: open the engine page and check its status and **Logs**. Not installed, stopped and failed to start are different cases; follow the page. When a start fails, the failure card links to the logs and a diagnostics bundle.
+- **This phone**: open the engine page and check its status and **Logs**. Not installed, stopped and failed to start are different cases; follow the page. When a start fails, the failure card links to the logs.
 - **Remote host**: the remote hosts page offers a fix for the cause, such as **Reconnect**, **Sign in again** or **Trust again**.
 - If no model is set up, **Choose model** offers to enter an API key or add a provider.
 
@@ -13,29 +13,13 @@ Reset and uninstall both delete data on this phone; you rarely need them to fix 
 <!-- nav: commonSettings,phoneEngineDiagnostics -->
 `Settings › Diagnostics` · [Open](dshgo://open/diagnostics)
 
-To report a problem, export a diagnostics bundle here. It includes the version, device, bounded engine logs and captured errors, not all system logs or a complete crash history. The app attempts to remove keys and tokens; still inspect the bundle before sharing it.
+For troubleshooting, copy diagnostics here or tap **Let the AI read diagnostics**. The copy has the version, runtime state and connection details, with no keys or tokens; still inspect it before sharing.
 
-To let the AI look into it, tap **Let the AI read diagnostics**. The app writes a bounded snapshot for the local engine, then ask the AI to "check the diagnostics". The bundled `dsh-go-support` skill walks the symptoms and drafts an issue you can paste.
+To let the AI look into it, tap **Let the AI read diagnostics**. The app writes a bounded snapshot for the local engine, then ask the AI to "check the diagnostics".
 
-### Crashes and automatic failure analysis
+### Crashes
 
-The app keeps bounded local records of error categories, a few app/framework source locations and voice stages, without exception bodies, recordings or chat content. On Android 11 and later it also attempts to read this app's historical process-exit reasons. Missing or empty system records do not prove there was no failure, and are not complete crash stacks.
-
-In an ordinary local chat, ask the AI to check the recent crash. Supported versions expose a diagnostics tool that refreshes and reads individual sections, without a manual export, enabling Phone control or granting accessibility. In Safe mode or with an older runtime, the published snapshot remains the fallback; export only if more evidence is needed.
-
-**Automatic failure analysis** is off by default. Enabling it explains that, after a failure and only while the app is foregrounded and connected to the working local engine, allowlisted versions, device/system facts, error categories, source locations, voice stages and exit reasons are sent to the model provider configured on that engine. Model charges may apply. Chat bodies, recordings, credentials, raw logs and system input-method evidence are excluded. After an app crash, analysis must wait until the app is reopened and connected.
-
-Analysis uses a separate tool-free conversation, without switching your current chat, performing repairs or publishing to GitHub. Matching failures are grouped; failed or ambiguous attempts are not retried automatically. Check its status here and tap the report entry to read the analysis. Disabling it, switching to a remote host or backgrounding the app prevents new requests and attempts to stop ongoing analysis; sent data and generated conversations cannot be retracted.
-
-If local analysis records cannot be read or saved, automatic analysis pauses and a recovery entry appears. Recovery is local only: it baselines already retained failures without resending old requests, then resumes handling future failures after a successful save. Failed recovery remains paused and is not retried in a loop.
-
-### Input-method or keyboard problems
-
-After reproducing the problem, use **Capture recent events** under **System input-method diagnostics**, read the native prompt and confirm it yourself. It only reuses an already selected and connected Shizuku, Sui, wireless-debugging or Root channel; it does not request permissions, open a background screen or operate an editor. With no channel available, **Phone-control permissions (optional)** lets you choose whether to configure one.
-
-A one-time bounded read of existing fixed-tag system logs retains up to 64 known show/hide requests or input-connection-closed events emitted by this app process from the last two minutes. Typed text, candidates and raw log lines are not exported. Android 12 and some vendor systems may have no matching records; zero events and failures do not prove that the keyboard is healthy. There is no continuous monitoring. Backgrounding the app, leaving Diagnostics or clearing cancels the request. Switching focus in multi-window mode while Diagnostics remains visible does not revoke the one short read already approved.
-
-Results stay in app memory. Only **Let the AI read diagnostics** or a manual bundle export includes them; automatic snapshots do not. Manual AI reports and automatic environment snapshots each atomically replace their own fixed file; neither overwrites the other. Clear the in-memory evidence whenever you want, or restart the app. Clearing cannot retract files already generated or shared.
+The app keeps bounded local records of error categories, a few app/framework source locations and voice stages for **Let the AI read diagnostics** and log checks. It does not keep exception bodies, recordings or chat content. Missing or empty system exit records do not prove there was no failure, and are not complete crash stacks.
 
 ## The engine stops in the background, or notifications don't arrive
 

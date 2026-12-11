@@ -4,7 +4,7 @@
 
 Check the host status at the bottom of the chat list.
 
-- **This phone**: open the engine page and check its status and **Logs**. Not installed, stopped and failed to start are different cases; follow the page. When a start fails, the failure card links to the logs and a diagnostics bundle.
+- **This phone**: open the engine page and check its status and **Logs**. Not installed, stopped and failed to start are different cases; follow the page. When a start fails, the failure card links to the logs.
 - **Remote host**: the remote hosts page offers a fix for the cause, such as **Reconnect**, **Sign in again** or **Trust again**.
 - If no model is set up, **Choose model** offers to enter an API key or add a provider.
 
@@ -13,19 +13,13 @@ Reset and uninstall both delete data on this phone; you rarely need them to fix 
 <!-- nav: commonSettings,phoneEngineDiagnostics -->
 `Settings › Diagnostics` · [Open](dshgo://open/diagnostics)
 
-To report a problem, export a diagnostics bundle here. It includes the version, device, bounded engine logs and captured errors, not all system logs or a complete crash history. The app attempts to remove keys and tokens; still inspect the bundle before sharing it.
+For troubleshooting, copy diagnostics here or tap **Let the AI read diagnostics**. The copy has the version, runtime state and connection details, with no keys or tokens; still inspect it before sharing.
 
-To let the AI look into it, tap **Let the AI read diagnostics**. The app writes a bounded snapshot for the local engine, then ask the AI to "check the diagnostics". The bundled `dsh-go-support` skill walks the symptoms and drafts an issue you can paste.
+To let the AI look into it, tap **Let the AI read diagnostics**. The app writes a bounded snapshot for the local engine, then ask the AI to "check the diagnostics".
 
-### Crashes and automatic failure analysis
+### Crashes
 
-The app keeps bounded local records of error categories and voice stages, and the next time it opens it reads the crash and freeze events the system recorded for this app, keeping the latest 8. Exception bodies, recordings and chat content aren't kept, and these aren't complete crash stacks. No record doesn't prove there was no failure.
-
-**Automatic failure analysis** is off by default, and turning it on explains what is sent and to whom: after a failure, only while the app is in the foreground and connected to the working local engine, redacted versions, device and system facts, error categories, voice stages and exit events go to the model provider configured on that engine. Model charges may apply. Chat bodies, recordings, credentials and raw logs aren't sent. After an app crash, analysis waits until the app is reopened and connected. It runs in a separate conversation, without switching your current chat or performing repairs; tap **View latest analysis conversation** to read it. Turning it off, switching to a remote host or going to the background stops new requests; data already sent can't be retracted.
-
-### The keyboard covers the input
-
-After reproducing it, tap **Export recent keyboard geometry** under **This app's keyboard geometry**. It takes only the last 120 seconds of keyboard show/hide, height and avoid-area records for this app's main window (at most 64), with no typed text, and doesn't read system input-method logs. No records don't prove the keyboard is fine. Share the result with the AI or attach it to your report along with a diagnostics bundle.
+The app keeps bounded local records of error categories, a few app/framework source locations and voice stages for **Let the AI read diagnostics** and log checks. It does not keep exception bodies, recordings or chat content. Missing or empty system exit records do not prove there was no failure, and are not complete crash stacks.
 
 ## The engine stops in the background, or notifications don't arrive
 
@@ -50,7 +44,7 @@ After several unclean exits in a row the engine won't start by itself and waits 
 - **Enter Safe mode**: starts with the default configuration that comes with the app, without the plugins you installed. Your chats stay. Once fixed, tap **Return to normal mode**. Web settings changed in Safe mode aren't kept.
 - **Retry**: starts again with the configuration as it is.
 
-If the engine has already started since the app opened, restoring and entering or leaving Safe mode reopen the app; the dialog says so. The failure card also links to the logs and a diagnostics bundle. Reset and uninstall both delete data on this phone; you rarely need them to fix a problem.
+If the engine has already started since the app opened, restoring and entering or leaving Safe mode reopen the app; the dialog says so. The failure card also links to the logs. Reset and uninstall both delete data on this phone; you rarely need them to fix a problem.
 
 ## The app can chat, but headless reports MISSING_CREDENTIAL
 
@@ -85,7 +79,7 @@ On this phone's HarmonyOS engine these commands need the Linux environment; see 
 - The page says the local engine isn't running: start the local engine first.
 - The page asks you to reopen the app: tap **Reopen app**, or quit and open it again, then turn it on.
 - It says the existing Linux data can't be used any more (usually after an app update): tap **Reinstall Linux** on the same page, then turn on **Turn on Linux**. What was installed inside Linux is deleted; see [Engine and remote hosts](03-engine-hosts.md#linux-environment).
-- **Failed**, or it couldn't turn on with a code: include that code and a diagnostics bundle when you report the problem.
+- **Failed**, or it couldn't turn on with a code: include that code and the copied diagnostics when you report the problem.
 - The AI says Linux is busy: Linux runs one command at a time, and a plugin's long-running Python service holds it the whole time, so other commands report busy after a short wait. Turn that plugin off or try later.
 - Downloads are slow or can't connect: set a proxy under **Network proxy** on the same page.
 

@@ -34,7 +34,6 @@ void main() {
                         (label: appL10n.phoneFailureStartNormal, onPressed: () {}),
                       ],
                       onLog: () {},
-                      onExport: () {},
                     ),
                   ),
                 ),

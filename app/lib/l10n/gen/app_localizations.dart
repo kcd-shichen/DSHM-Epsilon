@@ -7418,282 +7418,6 @@ abstract class L10n {
   /// **'全选'**
   String get commonSelectAll;
 
-  /// No description provided for @automaticDiagnosticsRecover.
-  ///
-  /// In zh, this message translates to:
-  /// **'恢复本地记录'**
-  String get automaticDiagnosticsRecover;
-
-  /// No description provided for @automaticDiagnosticsRecoverHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'仅在本机恢复分析记录，跳过已留存故障，不重新发送旧请求。'**
-  String get automaticDiagnosticsRecoverHint;
-
-  /// No description provided for @automaticDiagnosticsTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'自动故障分析'**
-  String get automaticDiagnosticsTitle;
-
-  /// No description provided for @automaticDiagnosticsHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'默认关闭 · 仅本机、前台且引擎可用时发送；同版本同类故障 24 小时内合并。关闭后停止新请求，已发送信息无法撤回。'**
-  String get automaticDiagnosticsHint;
-
-  /// No description provided for @automaticDiagnosticsConsentTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'开启自动故障分析？'**
-  String get automaticDiagnosticsConsentTitle;
-
-  /// No description provided for @automaticDiagnosticsConsent.
-  ///
-  /// In zh, this message translates to:
-  /// **'发生故障时，App 会将脱敏的版本、设备与系统信息、运行时状态、错误类别、语音阶段及自身进程退出原因，发送给当前本机引擎配置的模型服务商，可能产生模型费用。不含聊天正文、录音、凭据或原始日志。报告保存在独立的只读分析对话，不自动切换当前对话，不自动执行修复或向 GitHub 外发。关闭或切换主机后不再发起新分析，并尝试停止已有分析；已发送的信息无法撤回。'**
-  String get automaticDiagnosticsConsent;
-
-  /// No description provided for @automaticDiagnosticsEnable.
-  ///
-  /// In zh, this message translates to:
-  /// **'同意并开启'**
-  String get automaticDiagnosticsEnable;
-
-  /// No description provided for @automaticDiagnosticsOff.
-  ///
-  /// In zh, this message translates to:
-  /// **'已关闭'**
-  String get automaticDiagnosticsOff;
-
-  /// No description provided for @automaticDiagnosticsWaiting.
-  ///
-  /// In zh, this message translates to:
-  /// **'等待本机连接、前台与引擎可用'**
-  String get automaticDiagnosticsWaiting;
-
-  /// No description provided for @automaticDiagnosticsReady.
-  ///
-  /// In zh, this message translates to:
-  /// **'已开启 · 等待新故障'**
-  String get automaticDiagnosticsReady;
-
-  /// No description provided for @automaticDiagnosticsCollecting.
-  ///
-  /// In zh, this message translates to:
-  /// **'正在采集结构化故障信息'**
-  String get automaticDiagnosticsCollecting;
-
-  /// No description provided for @automaticDiagnosticsAnalyzing.
-  ///
-  /// In zh, this message translates to:
-  /// **'正在独立对话分析（最多 2 分钟）'**
-  String get automaticDiagnosticsAnalyzing;
-
-  /// No description provided for @automaticDiagnosticsComplete.
-  ///
-  /// In zh, this message translates to:
-  /// **'分析完成'**
-  String get automaticDiagnosticsComplete;
-
-  /// No description provided for @automaticDiagnosticsCancelled.
-  ///
-  /// In zh, this message translates to:
-  /// **'分析已停止或中断；不会自动重试'**
-  String get automaticDiagnosticsCancelled;
-
-  /// No description provided for @automaticDiagnosticsFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'分析失败；本次故障不会自动重试'**
-  String get automaticDiagnosticsFailed;
-
-  /// No description provided for @automaticDiagnosticsStoreFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'无法保存诊断设置或状态；自动分析已停止'**
-  String get automaticDiagnosticsStoreFailed;
-
-  /// No description provided for @automaticDiagnosticsCancelFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'停止请求失败；请在报告对话中检查并手动停止'**
-  String get automaticDiagnosticsCancelFailed;
-
-  /// No description provided for @automaticDiagnosticsViewReport.
-  ///
-  /// In zh, this message translates to:
-  /// **'查看最新分析对话'**
-  String get automaticDiagnosticsViewReport;
-
-  /// No description provided for @automaticDiagnosticsReportHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'仅点击时打开，不打断当前对话；报告可能仍在生成或已中断。'**
-  String get automaticDiagnosticsReportHint;
-
-  /// No description provided for @automaticDiagnosticsReportTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'自动故障分析报告'**
-  String get automaticDiagnosticsReportTitle;
-
-  /// No description provided for @systemImeTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'系统输入法诊断'**
-  String get systemImeTitle;
-
-  /// No description provided for @systemImeOhosTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'本应用键盘几何'**
-  String get systemImeOhosTitle;
-
-  /// No description provided for @systemImeOhosCollect.
-  ///
-  /// In zh, this message translates to:
-  /// **'导出最近的键盘几何'**
-  String get systemImeOhosCollect;
-
-  /// No description provided for @systemImeOhosPrivacy.
-  ///
-  /// In zh, this message translates to:
-  /// **'复现后再导出。只取本应用主窗口最近 120 秒的键盘弹出、高度和避让位置（最多 64 条），不含输入内容，也不读系统输入法日志。'**
-  String get systemImeOhosPrivacy;
-
-  /// No description provided for @systemImeOhosUnavailable.
-  ///
-  /// In zh, this message translates to:
-  /// **'主窗口暂时不可用，回到聊天页再试'**
-  String get systemImeOhosUnavailable;
-
-  /// No description provided for @systemImeCollect.
-  ///
-  /// In zh, this message translates to:
-  /// **'采集本次日志'**
-  String get systemImeCollect;
-
-  /// No description provided for @systemImePrivacy.
-  ///
-  /// In zh, this message translates to:
-  /// **'复现后再采集。每次须在原生弹窗确认，仅读取最近 120 秒的固定事件（最多 64 条），不含输入内容或原始日志；不会自动申请权限。'**
-  String get systemImePrivacy;
-
-  /// No description provided for @systemImeEvidenceLimits.
-  ///
-  /// In zh, this message translates to:
-  /// **'请求显示/隐藏不等于键盘实际可见；空结果或采集失败不代表系统正常。'**
-  String get systemImeEvidenceLimits;
-
-  /// No description provided for @systemImeNotCollected.
-  ///
-  /// In zh, this message translates to:
-  /// **'尚未采集'**
-  String get systemImeNotCollected;
-
-  /// No description provided for @systemImeCollecting.
-  ///
-  /// In zh, this message translates to:
-  /// **'等待本次确认或采集结果'**
-  String get systemImeCollecting;
-
-  /// No description provided for @systemImeRetained.
-  ///
-  /// In zh, this message translates to:
-  /// **'已保留本次证据'**
-  String get systemImeRetained;
-
-  /// No description provided for @systemImeNoEvents.
-  ///
-  /// In zh, this message translates to:
-  /// **'未找到匹配事件'**
-  String get systemImeNoEvents;
-
-  /// No description provided for @systemImeUnavailable.
-  ///
-  /// In zh, this message translates to:
-  /// **'没有已选且存活的特权通道'**
-  String get systemImeUnavailable;
-
-  /// No description provided for @systemImeUnsupported.
-  ///
-  /// In zh, this message translates to:
-  /// **'当前版本或通道不支持采集'**
-  String get systemImeUnsupported;
-
-  /// No description provided for @systemImeDenied.
-  ///
-  /// In zh, this message translates to:
-  /// **'本次采集未获同意'**
-  String get systemImeDenied;
-
-  /// No description provided for @systemImeCancelled.
-  ///
-  /// In zh, this message translates to:
-  /// **'本次采集已取消'**
-  String get systemImeCancelled;
-
-  /// No description provided for @systemImeBusy.
-  ///
-  /// In zh, this message translates to:
-  /// **'通道忙，请稍后重试'**
-  String get systemImeBusy;
-
-  /// No description provided for @systemImeTimeout.
-  ///
-  /// In zh, this message translates to:
-  /// **'采集超时，请重试'**
-  String get systemImeTimeout;
-
-  /// No description provided for @systemImeLimitExceeded.
-  ///
-  /// In zh, this message translates to:
-  /// **'超出采集上限，未保留事件'**
-  String get systemImeLimitExceeded;
-
-  /// No description provided for @systemImeFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'采集失败或响应无效'**
-  String get systemImeFailed;
-
-  /// No description provided for @systemImeEventCount.
-  ///
-  /// In zh, this message translates to:
-  /// **'保留事件数'**
-  String get systemImeEventCount;
-
-  /// No description provided for @systemImeCapturedAt.
-  ///
-  /// In zh, this message translates to:
-  /// **'采集时间'**
-  String get systemImeCapturedAt;
-
-  /// No description provided for @systemImePermissions.
-  ///
-  /// In zh, this message translates to:
-  /// **'手机操控权限设置（可选）'**
-  String get systemImePermissions;
-
-  /// No description provided for @systemImePermissionsHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'可自行配置特权通道，无需为诊断强制开启。原有手机授权不代表同意本次采集。'**
-  String get systemImePermissionsHint;
-
-  /// No description provided for @systemImeClear.
-  ///
-  /// In zh, this message translates to:
-  /// **'清除证据并取消采集'**
-  String get systemImeClear;
-
-  /// No description provided for @systemImeMemory.
-  ///
-  /// In zh, this message translates to:
-  /// **'证据仅存内存，重启清除；新采集会替换旧证据。仅手动“让 AI 看诊断”或导出 ZIP 时包含。清除不会撤回已写入的快照或导出文件。'**
-  String get systemImeMemory;
-
   /// No description provided for @engineNewChatDefaultsLast.
   ///
   /// In zh, this message translates to:
@@ -17060,12 +16784,6 @@ abstract class L10n {
   /// **'含版本、设备、日志和最近一次崩溃，不含 Key 和令牌'**
   String get phoneDiagnosticsNote;
 
-  /// No description provided for @phoneDiagnosticsExport.
-  ///
-  /// In zh, this message translates to:
-  /// **'导出诊断包'**
-  String get phoneDiagnosticsExport;
-
   /// No description provided for @phoneSafeMode.
   ///
   /// In zh, this message translates to:
@@ -23129,7 +22847,7 @@ abstract class L10n {
   /// No description provided for @pluginsDiagnosticsDescription.
   ///
   /// In zh, this message translates to:
-  /// **'反馈问题时附上，不含 Key 和令牌'**
+  /// **'只含版本、运行状态和连接信息，不含 Key 和令牌'**
   String get pluginsDiagnosticsDescription;
 
   /// No description provided for @pluginsRuntime.
@@ -23189,7 +22907,7 @@ abstract class L10n {
   /// No description provided for @pluginsExport.
   ///
   /// In zh, this message translates to:
-  /// **'导出'**
+  /// **'诊断信息'**
   String get pluginsExport;
 
   /// No description provided for @pluginsCopyDiagnostics.
@@ -23201,7 +22919,7 @@ abstract class L10n {
   /// No description provided for @pluginsDiagnosticsContents.
   ///
   /// In zh, this message translates to:
-  /// **'只含版本和连接状态'**
+  /// **'版本、运行状态与连接信息，不含 Key 和令牌'**
   String get pluginsDiagnosticsContents;
 
   /// No description provided for @pluginsNotificationsPartlyBlocked.

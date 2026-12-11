@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dsh_app/diagnostics/diagnostics_bundle.dart';
+import 'package:dsh_app/diagnostics/diagnostics_sections.dart';
 import 'package:dsh_app/diagnostics/diagnostics_channel.dart';
 import 'package:dsh_app/diagnostics/diagnostics_markdown.dart';
 import 'package:dsh_app/remote/link_status.dart';
@@ -23,7 +24,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../remote/support/fake_ssh.dart';
 import '../remote/support/wait.dart';
-import 'support/zip_reader.dart';
 
 const _ssh = HostRef.ssh('private-ssh-id');
 const _relay = HostRef.relay('private-relay-id');
@@ -218,8 +218,8 @@ DiagnosticsSnapshot _report(Map<String, Object?> connection) => DiagnosticsSnaps
 );
 
 Map<String, Object?> _zipConnection(DiagnosticsSnapshot report) {
-  final entry = readZip(DiagnosticsBundle.build(report)).singleWhere((e) => e.name == 'summary.json');
-  return (jsonDecode(utf8.decode(entry.data))['connection'] as Map).cast<String, Object?>();
+  final section = jsonDecode(diagnosticsSections(report)['summary']!) as Map;
+  return ((section['summary'] as Map)['connection'] as Map).cast<String, Object?>();
 }
 
 class _OfflineCarrier extends DshCarrier {

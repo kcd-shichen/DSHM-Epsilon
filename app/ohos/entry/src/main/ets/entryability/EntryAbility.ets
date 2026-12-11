@@ -137,7 +137,7 @@ export default class EntryAbility extends FlutterAbility {
       return host.openUserFile(root, relative);
     }, new NativeVoiceStopControl(this.context)))
     flutterEngine.getPlugins()?.add(new PerformancePlugin())
-    flutterEngine.getPlugins()?.add(new DiagnosticsPlugin(this.keyboardLog))
+    flutterEngine.getPlugins()?.add(new DiagnosticsPlugin())
     flutterEngine.getPlugins()?.add(new PastePlugin())
     flutterEngine.getPlugins()?.add(new HmsSharePlugin())
     flutterEngine.getPlugins()?.add(new VoicePlugin())

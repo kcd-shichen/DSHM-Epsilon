@@ -8,7 +8,6 @@
   "phoneDiagnosticsSave": "存到「下载」",
   "phoneDiagnosticsSaveHint": "存进 下载/DSH-Go",
   "phoneDiagnosticsNote": "含版本、设备、日志和最近一次崩溃，不含 Key 和令牌",
-  "phoneDiagnosticsExport": "导出诊断包",
   "phoneSafeMode": "安全模式",
   "phoneEngineStartingSafeEllipsis": "正在以安全模式启动…",
   "phoneEngineStartingEllipsis": "正在启动…",

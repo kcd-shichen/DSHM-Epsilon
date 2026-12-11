@@ -26,32 +26,31 @@ class PublishedDiagnostics {
 }
 
 class DiagnosticsPublisher {
-  DiagnosticsPublisher({required this.collect, this.collectManual});
+  DiagnosticsPublisher({required this.collect});
 
   static const channel = MethodChannel('dsh/runtime');
 
   final Future<DiagnosticsSnapshot> Function(DateTime at) collect;
-  final Future<DiagnosticsSnapshot> Function(DateTime at)? collectManual;
   Completer<PublishedDiagnostics?>? _pending;
   bool Function()? _pendingOwner;
-  bool _pendingIncludeSystemIme = false;
+  bool _pendingManual = false;
   bool _publishing = false;
   bool _disposed = false;
 
   /// Collects, renders and writes the snapshot. Requests made while one is in
   /// flight share one later collection, so an old report cannot finish last.
   /// Null when the owner is disposed, the runtime is absent or writing fails.
-  Future<PublishedDiagnostics?> publish({bool Function()? isCurrent, bool includeSystemIme = false}) {
+  Future<PublishedDiagnostics?> publish({bool Function()? isCurrent, bool manual = false}) {
     if (_disposed || isCurrent?.call() == false) return Future.value(null);
     if (_pending case final pending?) {
       // An explicit request is not revoked by a coalesced automatic refresh.
       if (_pendingOwner != null) _pendingOwner = isCurrent;
-      _pendingIncludeSystemIme |= includeSystemIme;
+      _pendingManual |= manual;
       return pending.future;
     }
     final pending = _pending = Completer<PublishedDiagnostics?>();
     _pendingOwner = isCurrent;
-    _pendingIncludeSystemIme = includeSystemIme;
+    _pendingManual = manual;
     unawaited(_drain());
     return pending.future;
   }
@@ -63,12 +62,12 @@ class DiagnosticsPublisher {
       while (_pending != null) {
         final pending = _pending!;
         final owner = _pendingOwner;
-        final includeSystemIme = _pendingIncludeSystemIme;
+        final manual = _pendingManual;
         _pending = null;
         _pendingOwner = null;
-        _pendingIncludeSystemIme = false;
+        _pendingManual = false;
         try {
-          pending.complete(_disposed ? null : await _publish(owner, includeSystemIme));
+          pending.complete(_disposed ? null : await _publish(owner, manual));
         } catch (error, stack) {
           pending.completeError(error, stack);
         }
@@ -80,17 +79,16 @@ class DiagnosticsPublisher {
 
   void dispose() => _disposed = true;
 
-  Future<PublishedDiagnostics?> _publish(bool Function()? isCurrent, bool includeSystemIme) async {
+  Future<PublishedDiagnostics?> _publish(bool Function()? isCurrent, bool manual) async {
     if (isCurrent?.call() == false) return null;
-    final read = includeSystemIme ? collectManual ?? collect : collect;
-    final snapshot = await read(DateTime.now());
+    final snapshot = await collect(DateTime.now());
     if (_disposed || isCurrent?.call() == false) return null;
     final markdown = diagnosticsMarkdown(snapshot);
     try {
       final reply = await channel.invokeMapMethod<Object?, Object?>('publishDiagnostics', {
         'markdown': markdown,
-        'manual': includeSystemIme,
-        if (!includeSystemIme) ...{
+        'manual': manual,
+        if (!manual) ...{
           'sections': diagnosticsSections(snapshot),
           'collectedAt': snapshot.at.toUtc().toIso8601String(),
         },
@@ -99,7 +97,7 @@ class DiagnosticsPublisher {
       final bytes = reply['bytes'];
       return PublishedDiagnostics(
         bytes: bytes is num ? bytes.toInt() : markdown.length,
-        manual: includeSystemIme,
+        manual: manual,
         hostPath: reply['path'] is String ? reply['path'] as String : null,
       );
     } on MissingPluginException {
@@ -122,21 +120,18 @@ final diagnosticsPublisherProvider = Provider<DiagnosticsPublisher>((ref) {
   ref.listen(localRuntimeProvider.select((runtime) => runtime.status.phase), (previous, next) {
     if (previous != next) engineRun = Object();
   });
-  Future<DiagnosticsSnapshot> collect(DateTime at, {bool includeSystemIme = false}) {
+  Future<DiagnosticsSnapshot> collect(DateTime at) {
     // Both collection paths advance the observed key at collection start, never
     // after an await: connection changes during either path still queue a refresh.
     requested = key();
-    return collectDiagnostics(ref, at, includeSystemIme: includeSystemIme);
+    return collectDiagnostics(ref, at);
   }
 
-  final publisher = DiagnosticsPublisher(
-    collect: (at) => collect(at),
-    collectManual: (at) => collect(at, includeSystemIme: true),
-  );
+  final publisher = DiagnosticsPublisher(collect: (at) => collect(at));
   DiagnosticsPublisher.channel.setMethodCallHandler((call) async {
     if (call.method != 'refreshDiagnostics') throw MissingPluginException();
     if (!ref.mounted || ref.read(localRuntimeProvider).status.phase != RuntimePhase.running) return false;
-    // A concurrent manual IME publication is not an AI tool refresh. Try one
+    // A concurrent manual publication is not an AI tool refresh. Try one
     // ordinary collection after it; do not mislabel a second manual one as fresh.
     var result = await publisher.publish();
     if (result?.manual == true && ref.mounted) result = await publisher.publish();

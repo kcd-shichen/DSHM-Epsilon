@@ -5,8 +5,7 @@ import '../../l10n/l10n.dart';
 /// The buttons of the failure and safe-mode cards: one full-width primary, the
 /// secondary actions two to a row when every label fits half the width (an odd
 /// one out takes the full width, last), else stacked, and a centred 「查看日志」
-/// below — beside 「导出诊断包」 when [onExport] is set, the two quiet links as
-/// mirrored halves. Buttons are at least 50 tall, 8 apart; long labels may wrap.
+/// below. Buttons are at least 50 tall, 8 apart; long labels may wrap.
 class RecoveryActions extends StatelessWidget {
   const RecoveryActions({
     super.key,
@@ -14,7 +13,6 @@ class RecoveryActions extends StatelessWidget {
     required this.onPrimary,
     this.secondary = const [],
     this.onLog,
-    this.onExport,
   });
 
   static const double gap = 8;
@@ -23,9 +21,6 @@ class RecoveryActions extends StatelessWidget {
   final VoidCallback? onPrimary;
   final List<({String label, VoidCallback? onPressed})> secondary;
   final VoidCallback? onLog;
-
-  /// 「导出诊断包」, next to 「查看日志」.
-  final VoidCallback? onExport;
 
   @override
   Widget build(BuildContext context) {
@@ -60,11 +55,7 @@ class RecoveryActions extends StatelessWidget {
           style: TextButton.styleFrom(minimumSize: const Size.fromHeight(50)),
           child: labelText(label),
         );
-        final links = [
-          if (onLog case final onLog?) link(l10n.commonViewLogs, onLog),
-          if (onExport case final onExport?) link(l10n.phoneDiagnosticsExport, onExport),
-        ];
-        final linksPaired = links.length == 2 && fits(l10n.commonViewLogs) && fits(l10n.phoneDiagnosticsExport);
+        final links = [if (onLog case final onLog?) link(l10n.commonViewLogs, onLog)];
         final rows = <Widget>[
           if (paired)
             for (var i = 0; i < secondary.length; i += 2)
@@ -86,17 +77,7 @@ class RecoveryActions extends StatelessWidget {
           children: [
             FilledButton(onPressed: onPrimary, child: labelText(primaryLabel, insets: 48)),
             for (final row in rows) ...[const SizedBox(height: gap), row],
-            if (linksPaired) ...[
-              const SizedBox(height: gap),
-              Row(
-                children: [
-                  Expanded(child: links[0]),
-                  const SizedBox(width: gap),
-                  Expanded(child: links[1]),
-                ],
-              ),
-            ] else
-              for (final link in links) ...[const SizedBox(height: gap), link],
+            for (final link in links) ...[const SizedBox(height: gap), link],
           ],
         );
       },

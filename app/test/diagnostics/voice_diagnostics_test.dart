@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dsh_app/diagnostics/diagnostics_bundle.dart';
+import 'package:dsh_app/diagnostics/diagnostics_sections.dart';
 import 'package:dsh_app/diagnostics/diagnostics_channel.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/state/settings_state.dart';
@@ -8,7 +9,6 @@ import 'package:dsh_app/state/voice_settings.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/zip_reader.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -105,12 +105,12 @@ void main() {
       // Direct construction must pass the same boundary at export.
       native: NativeDiagnostics(voice: hostile),
     );
-    final entries = readZip(DiagnosticsBundle.build(snapshot));
-    final text = entries.map((entry) => utf8.decode(entry.data)).join('\n');
+    final sections = diagnosticsSections(snapshot);
+    final text = sections.values.join('\n');
     expect(text, isNot(contains('PRIVATE_SPOKEN_WORDS')));
     expect(text, isNot(contains('PRIVATE_AUDIO_BYTES')));
     expect(text, isNot(contains('exceptionMessage')));
-    final summary = jsonDecode(utf8.decode(entries.firstWhere((e) => e.name == 'summary.json').data)) as Map;
+    final summary = (jsonDecode(sections['summary']!) as Map)['summary'] as Map;
     expect(summary['voice']['mode'], 'engine');
     expect(summary['voice']['recentFailures'], hasLength(20));
     expect(summary['voice']['recognizerAvailable'], isTrue);

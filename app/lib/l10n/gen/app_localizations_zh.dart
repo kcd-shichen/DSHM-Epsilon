@@ -3960,145 +3960,6 @@ class L10nZh extends L10n {
   String get commonSelectAll => '全选';
 
   @override
-  String get automaticDiagnosticsRecover => '恢复本地记录';
-
-  @override
-  String get automaticDiagnosticsRecoverHint => '仅在本机恢复分析记录，跳过已留存故障，不重新发送旧请求。';
-
-  @override
-  String get automaticDiagnosticsTitle => '自动故障分析';
-
-  @override
-  String get automaticDiagnosticsHint => '默认关闭 · 仅本机、前台且引擎可用时发送；同版本同类故障 24 小时内合并。关闭后停止新请求，已发送信息无法撤回。';
-
-  @override
-  String get automaticDiagnosticsConsentTitle => '开启自动故障分析？';
-
-  @override
-  String get automaticDiagnosticsConsent =>
-      '发生故障时，App 会将脱敏的版本、设备与系统信息、运行时状态、错误类别、语音阶段及自身进程退出原因，发送给当前本机引擎配置的模型服务商，可能产生模型费用。不含聊天正文、录音、凭据或原始日志。报告保存在独立的只读分析对话，不自动切换当前对话，不自动执行修复或向 GitHub 外发。关闭或切换主机后不再发起新分析，并尝试停止已有分析；已发送的信息无法撤回。';
-
-  @override
-  String get automaticDiagnosticsEnable => '同意并开启';
-
-  @override
-  String get automaticDiagnosticsOff => '已关闭';
-
-  @override
-  String get automaticDiagnosticsWaiting => '等待本机连接、前台与引擎可用';
-
-  @override
-  String get automaticDiagnosticsReady => '已开启 · 等待新故障';
-
-  @override
-  String get automaticDiagnosticsCollecting => '正在采集结构化故障信息';
-
-  @override
-  String get automaticDiagnosticsAnalyzing => '正在独立对话分析（最多 2 分钟）';
-
-  @override
-  String get automaticDiagnosticsComplete => '分析完成';
-
-  @override
-  String get automaticDiagnosticsCancelled => '分析已停止或中断；不会自动重试';
-
-  @override
-  String get automaticDiagnosticsFailed => '分析失败；本次故障不会自动重试';
-
-  @override
-  String get automaticDiagnosticsStoreFailed => '无法保存诊断设置或状态；自动分析已停止';
-
-  @override
-  String get automaticDiagnosticsCancelFailed => '停止请求失败；请在报告对话中检查并手动停止';
-
-  @override
-  String get automaticDiagnosticsViewReport => '查看最新分析对话';
-
-  @override
-  String get automaticDiagnosticsReportHint => '仅点击时打开，不打断当前对话；报告可能仍在生成或已中断。';
-
-  @override
-  String get automaticDiagnosticsReportTitle => '自动故障分析报告';
-
-  @override
-  String get systemImeTitle => '系统输入法诊断';
-
-  @override
-  String get systemImeOhosTitle => '本应用键盘几何';
-
-  @override
-  String get systemImeOhosCollect => '导出最近的键盘几何';
-
-  @override
-  String get systemImeOhosPrivacy => '复现后再导出。只取本应用主窗口最近 120 秒的键盘弹出、高度和避让位置（最多 64 条），不含输入内容，也不读系统输入法日志。';
-
-  @override
-  String get systemImeOhosUnavailable => '主窗口暂时不可用，回到聊天页再试';
-
-  @override
-  String get systemImeCollect => '采集本次日志';
-
-  @override
-  String get systemImePrivacy => '复现后再采集。每次须在原生弹窗确认，仅读取最近 120 秒的固定事件（最多 64 条），不含输入内容或原始日志；不会自动申请权限。';
-
-  @override
-  String get systemImeEvidenceLimits => '请求显示/隐藏不等于键盘实际可见；空结果或采集失败不代表系统正常。';
-
-  @override
-  String get systemImeNotCollected => '尚未采集';
-
-  @override
-  String get systemImeCollecting => '等待本次确认或采集结果';
-
-  @override
-  String get systemImeRetained => '已保留本次证据';
-
-  @override
-  String get systemImeNoEvents => '未找到匹配事件';
-
-  @override
-  String get systemImeUnavailable => '没有已选且存活的特权通道';
-
-  @override
-  String get systemImeUnsupported => '当前版本或通道不支持采集';
-
-  @override
-  String get systemImeDenied => '本次采集未获同意';
-
-  @override
-  String get systemImeCancelled => '本次采集已取消';
-
-  @override
-  String get systemImeBusy => '通道忙，请稍后重试';
-
-  @override
-  String get systemImeTimeout => '采集超时，请重试';
-
-  @override
-  String get systemImeLimitExceeded => '超出采集上限，未保留事件';
-
-  @override
-  String get systemImeFailed => '采集失败或响应无效';
-
-  @override
-  String get systemImeEventCount => '保留事件数';
-
-  @override
-  String get systemImeCapturedAt => '采集时间';
-
-  @override
-  String get systemImePermissions => '手机操控权限设置（可选）';
-
-  @override
-  String get systemImePermissionsHint => '可自行配置特权通道，无需为诊断强制开启。原有手机授权不代表同意本次采集。';
-
-  @override
-  String get systemImeClear => '清除证据并取消采集';
-
-  @override
-  String get systemImeMemory => '证据仅存内存，重启清除；新采集会替换旧证据。仅手动“让 AI 看诊断”或导出 ZIP 时包含。清除不会撤回已写入的快照或导出文件。';
-
-  @override
   String get engineNewChatDefaultsLast => '新对话默认（上次选择）';
 
   @override
@@ -9148,9 +9009,6 @@ class L10nZh extends L10n {
   String get phoneDiagnosticsNote => '含版本、设备、日志和最近一次崩溃，不含 Key 和令牌';
 
   @override
-  String get phoneDiagnosticsExport => '导出诊断包';
-
-  @override
   String get phoneSafeMode => '安全模式';
 
   @override
@@ -12511,7 +12369,7 @@ class L10nZh extends L10n {
   String get pluginsDiagnostics => '诊断';
 
   @override
-  String get pluginsDiagnosticsDescription => '反馈问题时附上，不含 Key 和令牌';
+  String get pluginsDiagnosticsDescription => '只含版本、运行状态和连接信息，不含 Key 和令牌';
 
   @override
   String get pluginsRuntime => '运行环境';
@@ -12541,13 +12399,13 @@ class L10nZh extends L10n {
   String get pluginsConfigured => '已设置';
 
   @override
-  String get pluginsExport => '导出';
+  String get pluginsExport => '诊断信息';
 
   @override
   String get pluginsCopyDiagnostics => '复制诊断信息';
 
   @override
-  String get pluginsDiagnosticsContents => '只含版本和连接状态';
+  String get pluginsDiagnosticsContents => '版本、运行状态与连接信息，不含 Key 和令牌';
 
   @override
   String get pluginsNotificationsPartlyBlocked => '部分被系统关闭';

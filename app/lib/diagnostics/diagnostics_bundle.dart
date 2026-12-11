@@ -1,22 +1,5 @@
-// The diagnostics bundle, one ZIP a user can attach to a
-// bug report. Gathered into a [DiagnosticsSnapshot] first, so the archive
-// itself is built by pure functions (and tested as such).
-//
-//   dsh-go-diagnostics-20261024-153012.zip
-//   ├── summary.json       app and DSH versions, device, Android, runtime
-//   │                      manifest, engine state, connection kind
-//   ├── settings.json      app settings, secrets reduced to "set or not"
-//   ├── system-ime.json    input-method evidence, only when the person agreed
-//   ├── crash.json         the last crash classification (when there is one)
-//   ├── app-evidence.json  bounded failure evidence the native side kept
-//   ├── engine.log         recent engine output
-//   ├── failure.log        output around the last failure (when there is one)
-//   └── app-errors.json    the app's own error log (when there are errors)
-//
-// Every string goes through `redactDiagnostics` on the way in.
-
-import 'dart:convert';
-import 'dart:typed_data';
+// The diagnostics snapshot shared by the Markdown file and the native
+// analysis tool. The ZIP export was removed with the diagnostics cut.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -31,15 +14,11 @@ import '../state/phone_state.dart' show phoneChannelProvider;
 import '../state/voice_settings.dart';
 import 'diagnostics_channel.dart';
 import 'app_error_log.dart';
-import 'redact.dart';
-import 'system_ime_diagnostics.dart';
-import 'system_ime_evidence.dart';
-import 'zip_writer.dart';
 
-/// Most engine log lines a bundle carries (the native in-memory log's size).
+/// Most engine log lines a snapshot carries (the native in-memory log's size).
 const diagnosticsLogLines = 2000;
 
-/// Everything a bundle is made of, read from the app and Android.
+/// Everything a snapshot is made of, read from the app and Android.
 class DiagnosticsSnapshot {
   const DiagnosticsSnapshot({
     required this.at,
@@ -53,7 +32,6 @@ class DiagnosticsSnapshot {
     this.engineLog = const [],
     this.failureLog = const [],
     this.appErrors = const [],
-    this.systemIme,
   });
 
   final DateTime at;
@@ -72,22 +50,9 @@ class DiagnosticsSnapshot {
   final List<String> engineLog;
   final List<String> failureLog;
   final List<AppErrorRecord> appErrors;
-
-  /// Only a deliberate manual publication/export includes retained opt-in evidence.
-  final SystemImeEvidence? systemIme;
 }
 
 abstract final class DiagnosticsBundle {
-  static const mime = 'application/zip';
-
-  /// `dsh-go-diagnostics-20261024-153012.zip` (ASCII: it travels through
-  /// share targets and mail clients).
-  static String fileName(DateTime at) {
-    String two(int n) => n.toString().padLeft(2, '0');
-    return 'dsh-go-diagnostics-${at.year}${two(at.month)}${two(at.day)}-'
-        '${two(at.hour)}${two(at.minute)}${two(at.second)}.zip';
-  }
-
   static Map<String, Object?> summary(DiagnosticsSnapshot s) {
     final status = s.status;
     return {
@@ -169,41 +134,16 @@ abstract final class DiagnosticsBundle {
     'diagnostics': f.diagnostics,
   };
 
-  /// The archive's files, every string redacted.
-  static List<ZipEntry> entries(DiagnosticsSnapshot s) {
-    const json = JsonEncoder.withIndent('  ');
-    ZipEntry text(String name, String body) => ZipEntry(name, utf8.encode(body));
-    ZipEntry jsonFile(String name, Object? value) => text(name, '${json.convert(redactJson(value))}\n');
-    String log(List<String> lines) {
-      final tail = lines.length > diagnosticsLogLines ? lines.sublist(lines.length - diagnosticsLogLines) : lines;
-      return '${redactLines(tail).join('\n')}\n';
-    }
-
-    final crash = DiagnosticsBundle.crash(s.status);
-    return [
-      jsonFile('summary.json', summary(s)),
-      jsonFile('settings.json', settingsSummary(s.settings)),
-      if (s.systemIme case final evidence?) jsonFile('system-ime.json', evidence.toJson()),
-      if (crash != null) jsonFile('crash.json', crash),
-      if (s.native.evidence.isNotEmpty) jsonFile('app-evidence.json', diagnosticEvidenceFacts(s.native.evidence)),
-      if (s.engineLog.isNotEmpty) text('engine.log', log(s.engineLog)),
-      if (s.failureLog.isNotEmpty) text('failure.log', log(s.failureLog)),
-      if (s.appErrors.isNotEmpty) jsonFile('app-errors.json', s.appErrors.map((error) => error.toJson()).toList()),
-    ];
-  }
-
-  static Uint8List build(DiagnosticsSnapshot s) => buildZip(entries(s), modified: s.at);
 }
 
 /// Reads a [DiagnosticsSnapshot] from the app's state and Android. Every
 /// source is optional: a part that can't be read is left out.
-Future<DiagnosticsSnapshot> collectDiagnostics(Ref ref, DateTime at, {bool includeSystemIme = false}) async {
+Future<DiagnosticsSnapshot> collectDiagnostics(Ref ref, DateTime at) async {
   final runtime = ref.read(localRuntimeProvider);
   final logs = ref.read(localRuntimeLogsProvider);
   final settings = ref.read(settingsProvider);
   final bridge = ref.read(runtimeBridgeProvider);
   final channel = ref.read(diagnosticsChannelProvider);
-  final systemIme = includeSystemIme ? ref.read(systemImeDiagnosticsProvider) : null;
   const wait = Duration(seconds: 5);
 
   Future<T> attempt<T>(Future<T> Function() read, T fallback) async {
@@ -240,6 +180,5 @@ Future<DiagnosticsSnapshot> collectDiagnostics(Ref ref, DateTime at, {bool inclu
     engineLog: engineLog,
     failureLog: failureLog,
     appErrors: appErrorLog.snapshot(),
-    systemIme: systemIme?.evidence,
   );
 }

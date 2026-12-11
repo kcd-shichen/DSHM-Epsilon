@@ -1,4 +1,4 @@
-// The masking every line of a diagnostics bundle goes through before it leaves
+// The masking every line of a diagnostics snapshot goes through before it leaves
 // the phone.
 
 import '../ui/chat/secret_mask.dart' show findSecrets;

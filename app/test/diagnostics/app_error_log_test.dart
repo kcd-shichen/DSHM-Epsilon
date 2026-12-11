@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:dsh_app/diagnostics/app_error_log.dart';
 import 'package:dsh_app/diagnostics/diagnostics_bundle.dart';
 import 'package:dsh_app/diagnostics/diagnostics_channel.dart';
+import 'package:dsh_app/diagnostics/redact.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:flutter/foundation.dart';
@@ -254,7 +255,7 @@ void main() {
     }
   });
 
-  test('diagnostics bundle includes app records and remains unchanged when none exist', () {
+  test('app records remain bounded and redacted, and stay empty when none exist', () {
     final log = AppErrorLog();
     log.record(AppErrorSource.platform, StateError('SYNTHETIC error token=synthetic-token-123'), StackTrace.empty);
     DiagnosticsSnapshot snapshot({bool withErrors = true}) => DiagnosticsSnapshot(
@@ -263,14 +264,11 @@ void main() {
       settings: const AppSettings(),
       appErrors: withErrors ? log.snapshot() : const [],
     );
-    final entries = DiagnosticsBundle.entries(snapshot());
-    final body = utf8.decode(entries.singleWhere((entry) => entry.name == 'app-errors.json').bytes);
-    expect(jsonDecode(body), hasLength(1));
+    final records = snapshot().appErrors;
+    expect(records, hasLength(1));
+    final body = jsonEncode(redactJson(records.map((record) => record.toJson()).toList()));
     expect(body, contains('SYNTHETIC error'));
     expect(body, isNot(contains('synthetic-token-123')));
-    expect(
-      DiagnosticsBundle.entries(snapshot(withErrors: false)).map((entry) => entry.name),
-      isNot(contains('app-errors.json')),
-    );
+    expect(snapshot(withErrors: false).appErrors, isEmpty);
   });
 }

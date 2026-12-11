@@ -408,4 +408,44 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 验证：`flutter analyze` 0 error（25 issues，与删前基线一致，净新增 0）；`l10n_merge --check`、`guide_sync --check` 通过；Android `compileX64DebugKotlin`/`compileX64DebugUnitTestKotlin` BUILD SUCCESSFUL；定向测试 881 通过 / 25 失败；失败为 19 条 golden + 6 条 star（2 条逻辑、4 条几何/golden），已用 HEAD `627cbb5c8` 干净工作树逐条复现，均为本机字体替身环境的既有红，不是本刀引入。`ohos_notice*` 调整后 13 条全过。
 - 出包：`simplify10-12100807`（搜索关键词残留）与 `simplify10b-12101007`（关键词已修，但已装 prefs 仍有旧账本）均被取代；当前 `simplify10c-12101125`，CI run `48463888282`，artifact `16364146132`，构建实际 checkout `669be8f62`（Flutter 3.50.2），包 `/sdcard/DSHAE/DSH-epsilon-1.4.1-simplify10c-12101125.apk`（versionCode `12101125`，sha256 `de4b9155…`，222,572,050 B）。
 - 包内检查（10c）：`assets/runtime/manifest.json` 的 `runtimeVersion` `…5b876309ea7c`、`upgrade.baseId` `4e5b05…` 与已装 simplify9b 一致；`libapp.so` 中「匿名使用统计」「发送匿名」「改进 DSH Go」「usage-stats」及 `UsageStatsSection`/`UsageUpgradeNotice`/`UsageNoticeRow`/`dsh/usage`/`go.dshtui.com/api/usage` 的 UTF-8/UTF-16LE 计数均为 0，正向对照「用量」「余额」仍在；`searchKwPrivacy` 旧值（含「统计」/`statistics`）为 0、新值在包内；一次性清理的 9 个 `usage_stats_*` 键名作为清理代码保留（包内可见）；技能指南无「App 会发送哪些数据」。签名为 CI 新 debug 证书，本机已关闭签名校验，可直接覆盖。
-- 待办：真机验收（首启无统计开关；隐私页无「改进 DSH Go」；无升级 toast；本地用量/余额正常；设置搜索「统计」不再命中；分享/语音/插件安装正常）。
+- **验收（2026-12-10）**：用户安装 10c，设置搜索「统计」不再命中；MT MCP 复查 `FlutterSharedPreferences.xml` 的 `usage_stats` 为 0（10c 的一次性清理生效）；组 5 关闭。
+
+### 4.8 诊断瘦身（2026-12-10，用户选 A）
+
+**目标**：删掉自动故障分析、系统输入法诊断、诊断包导出/分享；保留无界面启动快照、极简「复制诊断信息」「让 AI 看诊断」和开发者选项（直接启动 / tawcroot）。
+
+**保留**
+- `lib/diagnostics/`：`diagnostics_channel`（只留 `info`/`engineLog`/`recordAppError`/`recordVoiceStage`）、`diagnostics_markdown`、`diagnostics_publish`、`diagnostics_sections`、`redact`、`app_error_log`。
+- `ui/settings/diagnostics_page.dart` 顶部：运行时/连接信息、复制报告、让 AI 看诊断、`DirectEngineSettings`（约 200 行）。
+- 三端 `RuntimePlugin.publishDiagnostics`；`$DSH_HOME/dsh-app/diagnostics.md`；`dsh-go-support` 技能读取快照。
+- 设置入口 `SettingsPageId.diagnostics` / `Spots.diagnostics` 保留，页面内容缩水。
+
+**删除**
+- Dart：`automatic_diagnostics.dart`（580）、`system_ime_diagnostics.dart`（70）、`system_ime_evidence.dart`（156）、`diagnostics_bundle.dart`（245）、`diagnostics_export.dart`（115）、`zip_writer.dart`（133）。
+- UI：`diagnostics_page.dart` 的 `AutomaticDiagnosticsSection`、`SystemImeDiagnosticsSection`、`DiagnosticsExportCard`/`DiagnosticsBundleNote`；`ui/engine/diagnostics_export_card.dart`（220）。
+- 原生：Android `SystemImeEvidence.kt`（117）、`SystemImeLogcat.kt`（72）、`SystemImePrompt.kt`（117）及 `DiagnosticsPlugin` 的 `collectSystemIme`/`cancelSystemIme` 分支；ohos 对应分支；iOS 无 IME。
+- 设置：`AppSettings.automaticDiagnostics` 字段、加载/保存、开关与同意弹窗；旧 prefs 键 `automatic_diagnostics` 惰性保留。
+- 文案：`diagnostics_*.arb` 的 `automaticDiagnostics*`/`systemIme*` 键；保留 `pluginsDiagnostics*`、`diagnosticsForAi*`、复制/连接/运行时相关键。
+- 指南：`10-settings` 的自动故障分析/输入法诊断/导出诊断包句；`11-faq` 对应段；`dsh-go-support` 的“导出诊断包发 issue”步骤改为读快照/复制报告。
+- 测试：`automatic_diagnostics_*` 4 个、`system_ime_*` 2 个、`diagnostics_bundle_test`、`diagnostics_export_ui_test`、`zip_writer_test`、导出几何/benchmark 相关；保留 markdown/publish/sections/redact/app_error_log/connection/phone/voice/runtime_log。
+
+**风险**
+- `app_error_log` 被 `chat_state` 使用；`redact` 被复制报告和 markdown 使用；`diagnostics_publish` 在 `root_gate` 启动时调用。三者不能顺手删。
+- 删 IME 原生方法时三端 `DiagnosticsPlugin` 同步，避免 Dart 调不到方法。
+- 自动分析设置键留在旧安装里，无代码读取，不专门清理（与组 5 的匿名账本不同，不含设备/日账）。
+
+**验收**
+- 诊断页无自动故障分析、输入法诊断、导出 ZIP/分享；复制报告、让 AI 看诊断、直接启动/tawcroot 正常。
+- 启动后 `diagnostics.md` 仍生成（版本/运行时/连接/设置，不含 IME 证据）。
+- `flutter analyze` 0 error；定向测试；Android `compileX64DebugKotlin`；CI + 真机。
+
+**实施（2026-12-10/11）**
+
+- 删 Dart：`automatic_diagnostics.dart`、`system_ime_diagnostics.dart`、`system_ime_evidence.dart`、`diagnostics_export.dart`、`zip_writer.dart`；`diagnostics_bundle.dart` 只留快照与 `summary`，`diagnostics_sections` 去自动分析事实。
+- 诊断页 538→189 行：保留运行时/连接信息、复制报告、让 AI 看诊断、`DirectEngineSettings`；删自动分析/输入法诊断/导出卡。
+- 原生：Android 删 `SystemImeEvidence.kt`/`SystemImeLogcat.kt`/`SystemImePrompt.kt`、`BackgroundControl.collectSystemIme`、`PrivilegedDisplayCore` 的 `OP_COLLECT_SYSTEM_IME` 分支与 Proto 常量；ohos 删 IME 分支（保留 AbilityAware 供字号）；iOS 无 IME。
+- 设置：删 `AppSettings.automaticDiagnostics` 与 `setAutomaticDiagnostics`；旧 prefs 键 `automatic_diagnostics` 惰性保留。
+- 文案：删 `diagnostics_{zh,en}.arb` 与 `phoneDiagnosticsExport`；`l10n_merge` 68 parts / 6185 keys。指南 4 份 FAQ/10-settings、harmony README、`dsh-go-support` 技能同步；`guide_sync` 32 文件。
+- 测试：删自动/IME/导出/ZIP 相关 17 个 Dart 文件与 2 个 Android 测试；其余 bundle 断言改为 `diagnosticsSections` 或 `snapshot.appErrors`。`test/diagnostics` + safe_mode + settings search + 相关 chat/engine 共 519 通过；14 条失败均为本机字体替身环境的 golden（safe_mode 的 engine_failed/banner 因删「导出诊断包」链接需要重基线）。
+- 验证：`flutter analyze` 0 error / 25 issues（基线）；Android `compileX64DebugKotlin` + `compileX64DebugUnitTestKotlin` BUILD SUCCESSFUL；`l10n_merge --check`、`guide_sync --check` 通过。
+- 待办：CI 出包 + 真机（诊断页无自动/IME/导出；复制与让 AI 看诊断正常；启动快照仍生成）。

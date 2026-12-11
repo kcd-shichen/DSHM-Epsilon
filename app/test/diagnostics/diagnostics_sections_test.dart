@@ -51,16 +51,6 @@ DiagnosticsSnapshot snapshot({List<String> engine = const [], Map<String, Object
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('automatic facts exclude all free-form content, logs, credentials and paths', () {
-    final facts = diagnosticsAnalysisFacts(snapshot(engine: ['PRIVATE_ENGINE']));
-    final text = jsonEncode(facts);
-    expect(text, isNot(contains('PRIVATE_')));
-    expect(facts['app'], {'versionName': '1.0.16', 'versionCode': 123});
-    expect(text, contains('playback_opening'));
-    expect(text, contains('package:dsh_app/speech/call/voice_call.dart:1:2'));
-    expect((facts['evidence'] as Map)['availability'], containsPair('processExits', 'unsupported'));
-  });
-
   test('all six tool sections are separately bounded valid JSON and preserve newest evidence', () {
     final location = 'package:dsh_app/${'a' * 105}.dart:1234567:1234567';
     final input = snapshot(
@@ -90,17 +80,16 @@ void main() {
     expect(jsonDecode(sections['engine']!)['truncated'], true);
   });
 
-  test('persistent evidence appears before huge engine output and enters the export', () {
+  test('persistent evidence appears before huge engine output and stays in the snapshot', () {
     final input = snapshot(engine: List.filled(80, 'x' * 1800));
     final markdown = diagnosticsMarkdown(input);
     expect(markdown.indexOf('playback_opening'), lessThan(markdown.indexOf('引擎日志')));
-    final entry = DiagnosticsBundle.entries(input).singleWhere((entry) => entry.name == 'app-evidence.json');
-    final text = utf8.decode(entry.bytes);
+    final text = diagnosticsSections(input)['evidence']!;
     expect(text, contains('StateError'));
     expect(text, isNot(contains('PRIVATE_')));
   });
 
-  test('ordinary publication refreshes sections; manual IME publication cannot populate the tool cache', () async {
+  test('ordinary publication refreshes sections; manual publication cannot populate the tool cache', () async {
     final calls = <Map<Object?, Object?>>[];
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(DiagnosticsPublisher.channel, (call) async {
@@ -112,7 +101,7 @@ void main() {
     expect((await publisher.publish())?.manual, false);
     expect(calls.last['sections'], contains('evidence'));
     expect(calls.last['collectedAt'], '2026-11-14T08:00:00.000Z');
-    expect((await publisher.publish(includeSystemIme: true))?.manual, true);
+    expect((await publisher.publish(manual: true))?.manual, true);
     expect(calls.last.containsKey('sections'), false);
     publisher.dispose();
   });

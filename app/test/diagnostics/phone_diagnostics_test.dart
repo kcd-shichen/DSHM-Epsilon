@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dsh_app/diagnostics/diagnostics_bundle.dart';
+import 'package:dsh_app/diagnostics/diagnostics_sections.dart';
 import 'package:dsh_app/diagnostics/diagnostics_channel.dart';
 import 'package:dsh_app/diagnostics/diagnostics_markdown.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
@@ -13,7 +14,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/zip_reader.dart';
 
 class _Runtime extends LocalRuntimeController {
   @override
@@ -75,8 +75,8 @@ void main() {
       container.read(Provider((ref) => collectDiagnostics(ref, DateTime.utc(2026, 11, 5))));
 
   Map summary(DiagnosticsSnapshot snapshot) {
-    final file = readZip(DiagnosticsBundle.build(snapshot)).singleWhere((e) => e.name == 'summary.json');
-    return jsonDecode(utf8.decode(file.data)) as Map;
+    final section = jsonDecode(diagnosticsSections(snapshot)['summary']!) as Map;
+    return section['summary'] as Map;
   }
 
   for (final connected in [false, true]) {
@@ -105,7 +105,7 @@ void main() {
       });
       final markdown = diagnosticsMarkdown(snapshot);
       expect(markdown, contains('无障碍开关：true · 服务已连接：$connected'));
-      final exported = readZip(DiagnosticsBundle.build(snapshot)).map((e) => utf8.decode(e.data)).join();
+      final exported = diagnosticsSections(snapshot).values.join('\n');
       expect('$exported\n$markdown', isNot(contains('PRIVATE_')));
       expect(calls, ['status']);
     });
