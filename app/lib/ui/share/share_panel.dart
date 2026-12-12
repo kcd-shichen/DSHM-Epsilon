@@ -1,11 +1,10 @@
 // 「分享」: one panel for everything a conversation or a delivered file can
-// become — a link, a picture, a file, plain text. What to share (the scope and
-// what it includes) is set once on the first page; each way out is a page of
-// its own (share_panel_pages.dart). docs/design/share-redesign.md.
+// become — a picture, a file, plain text. What to share (the scope and what it
+// includes) is set once on the first page; each way out is a page of its own
+// (share_panel_pages.dart). docs/design/share-redesign.md.
 //
 // The state lives in a [SharePanelModel] above the panel's own page stack, so
-// going into 「链接」 and back keeps the scope, the privacy choices and a link
-// just made.
+// going into a page and back keeps the scope and the privacy choices.
 
 import 'dart:async';
 import 'dart:convert';

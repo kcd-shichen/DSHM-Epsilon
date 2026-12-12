@@ -20381,18 +20381,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get viewShareCreateLink => 'Create link';
-
-  @override
-  String get viewShareStop => 'Stop sharing';
-
-  @override
-  String get viewShareStopTitle => 'Stop sharing?';
-
-  @override
-  String get viewShareStopped => 'Sharing stopped';
-
-  @override
   String get viewQrCode => 'QR code';
 
   @override

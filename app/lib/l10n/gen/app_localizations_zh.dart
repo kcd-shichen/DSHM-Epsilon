@@ -19265,18 +19265,6 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get viewShareCreateLink => '生成链接';
-
-  @override
-  String get viewShareStop => '停止分享';
-
-  @override
-  String get viewShareStopTitle => '停止分享？';
-
-  @override
-  String get viewShareStopped => '已停止分享';
-
-  @override
   String get viewQrCode => '二维码';
 
   @override

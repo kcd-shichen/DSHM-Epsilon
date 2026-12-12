@@ -35282,30 +35282,6 @@ abstract class L10n {
   /// **'超过 {value} MB，请缩小范围'**
   String viewShareTooLarge(int value);
 
-  /// No description provided for @viewShareCreateLink.
-  ///
-  /// In zh, this message translates to:
-  /// **'生成链接'**
-  String get viewShareCreateLink;
-
-  /// No description provided for @viewShareStop.
-  ///
-  /// In zh, this message translates to:
-  /// **'停止分享'**
-  String get viewShareStop;
-
-  /// No description provided for @viewShareStopTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'停止分享？'**
-  String get viewShareStopTitle;
-
-  /// No description provided for @viewShareStopped.
-  ///
-  /// In zh, this message translates to:
-  /// **'已停止分享'**
-  String get viewShareStopped;
-
   /// No description provided for @viewQrCode.
   ///
   /// In zh, this message translates to:

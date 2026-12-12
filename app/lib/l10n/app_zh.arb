@@ -11743,10 +11743,6 @@
       }
     }
   },
-  "viewShareCreateLink": "生成链接",
-  "viewShareStop": "停止分享",
-  "viewShareStopTitle": "停止分享？",
-  "viewShareStopped": "已停止分享",
   "viewQrCode": "二维码",
   "viewShareTurn": "第 {value} 轮",
   "@viewShareTurn": {

@@ -294,18 +294,6 @@ class _FileTile extends StatelessWidget {
   );
 }
 
-// ── 链接 ───────────────────────────────────────────────────────────────────
-
-/// 「链接」: how long it lives, then the link and what to do with it.
-///
-/// ```
-/// ‹ 链接
-/// (  7 天  (( 30 天 ))  永久  )
-/// 🔒 端到端加密，服务器看不到内容
-/// ┌ 🔗 go.dshtui.com/c/a1B2c3D4e5 · 11 月 24 日到期 ┐
-/// (复制链接) (二维码) (分享) (停止分享)       or  [ 生成链接 ]
-///               我的分享链接
-/// ```
 class ShareFilePage extends StatefulWidget {
   const ShareFilePage({super.key});
 
