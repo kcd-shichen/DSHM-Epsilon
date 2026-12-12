@@ -448,4 +448,6 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 文案：删 `diagnostics_{zh,en}.arb` 与 `phoneDiagnosticsExport`；`l10n_merge` 68 parts / 6180 keys。指南 4 份 FAQ/10-settings、harmony README、`dsh-go-support` 技能同步；`guide_sync` 32 文件。
 - 测试：删自动/IME/导出/ZIP 相关 17 个 Dart 文件与 2 个 Android 测试；其余 bundle 断言改为 `diagnosticsSections` 或 `snapshot.appErrors`。`test/diagnostics` + safe_mode + settings search + 相关 chat/engine 共 519 通过；14 条失败均为本机字体替身环境的 golden（safe_mode 的 engine_failed/banner 因删「导出诊断包」链接需要重基线）。
 - 验证：`flutter analyze` 0 error / 25 issues（基线）；Android `compileX64DebugKotlin` + `compileX64DebugUnitTestKotlin` BUILD SUCCESSFUL；`l10n_merge --check`、`guide_sync --check` 通过。
-- 待办：CI 出包 + 真机（诊断页无自动/IME/导出；复制与让 AI 看诊断正常；启动快照仍生成）。
+- 出包：`simplify11-12120842`（CI `48907473465`）包内还剩“导出诊断包”死文案与 support 技能残留，已废弃；当前 `simplify11b-12120901`，CI run `48909707033`，artifact `16587519010`，编自 `4bd24b90e`，versionCode `12120901`，sha256 `dab709ff…`，222,505,670 B。
+- 包内检查（11b）：`automaticDiagnostics`/`AutomaticDiagnostics`/`systemIme`/`SystemIme`/`collectSystemIme`/`diagnostics_export`/`DiagnosticsExport`/`zip_writer`/`ZipWriter`/「导出诊断包」/「诊断包」/「自动故障分析」/「系统输入法诊断」的 UTF-8/UTF-16LE 计数均为 0；「让 AI 看诊断」「复制诊断信息」仍在；技能资产无诊断包/自动分析；runtime 身份与已装一致。
+- 真机验收：设置 › 诊断无自动故障分析/系统输入法诊断/导出包；复制诊断信息、让 AI 看诊断、直接启动/tawcroot 正常；启动后 `$DSH_HOME/dsh-app/diagnostics.md` 仍生成；无闪退。
