@@ -13019,12 +13019,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get pluginsPhoneBrands => 'Phone brands';
-
-  @override
-  String get pluginsOtherBrands => 'Other brands';
-
-  @override
   String pluginsConnectedHost(String host) {
     return 'Connected ($host)';
   }
@@ -16170,12 +16164,6 @@ class L10nEn extends L10n {
 
   @override
   String get shellEngineLogs => 'Engine logs';
-
-  @override
-  String get shellWelcomeMessage => 'The DeepSeek agent,\nin your pocket';
-
-  @override
-  String get shellGetStarted => 'Start';
 
   @override
   String get shellUsagePrivacyNotice => 'Use and privacy notice';

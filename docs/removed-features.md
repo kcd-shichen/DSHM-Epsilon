@@ -543,3 +543,17 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - **已知残留**：旧版已经安装过的 `$DSH_HOME/skills/dsh-go-guide/` 不会被新包自动删除；装 `simplify14` 后用 MT MCP 清理一次。
 - 待办：真机验收（无问 AI 入口；风险提醒/披露仍能确认；指南技能不再安装）。
 - **验收（2026-12-13 00:23）**：用户安装 `simplify14` 并确认；`diagnostics.md` 为 `1.4.1+12121829`；无问 AI 入口，风险提醒/披露正常。旧 `dsh-go-guide` 技能目录仍在引擎 rootfs；MT MCP 写策略拒绝删除（FILE_ACCESS_DENIED），待手工或用 MT 文件管理器清理。
+
+### 4.12 向导清理：欢迎页 + 后台厂商路径（2026-12-13）
+
+**目标**：删纯品牌欢迎页；后台指南只留系统电池豁免、保护开关和「保持在线」两步，删各厂商设置路径。
+
+**删除**
+- `ui/onboarding/welcome_page.dart`；`OnboardingStep.welcome` 与 `onWelcomeDone`；`OnboardingPrefs.welcomeSeen` 及 prefs 键；首启直接进运行环境选择。l10n 删 `shellWelcomeMessage`/`shellGetStarted`。
+- `background_guide_page.dart` 的 `_switches`/`_vendors`/`_VendorRow` 与「本机品牌」「其他品牌」两段；保留系统电池优化、后台保护开关、「保持在线」通用两步。
+- l10n 删 `pluginsPhoneBrands`/`pluginsOtherBrands`；测试删欢迎页/厂商行用例与 4 张旧 golden。
+
+**验证**
+- 31 文件、+31/−517；`flutter analyze` 0 error / 26 issues；l10n 68 parts / 6114 keys。
+- 定向测试 174 通过；失败 38 条全是 golden（字体环境）加 1 条 onboarding 状态 Sheet 的字体几何，非本刀逻辑回归。
+- 待办：CI 出包 + 真机验收。

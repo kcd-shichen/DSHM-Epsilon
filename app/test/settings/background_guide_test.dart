@@ -56,77 +56,8 @@ class _Notify extends NotifyChannel {
   }
 }
 
-const _makers = [
-  'vivo / iQOO（OriginOS）',
-  '小米 / Redmi（HyperOS、MIUI）',
-  '华为 / 荣耀（HarmonyOS、MagicOS）',
-  'OPPO / 一加 / realme（ColorOS）',
-  '三星（One UI）',
-];
 
 void main() {
-  // vivo: its own switch on top.
-  goldenBoth(
-    'background_guide_vivo',
-    () => const BackgroundGuidePage(),
-    overrides: () => [runtimeBridgeProvider.overrideWithValue(_VendorBridge('vivo'))],
-  );
-
-  testWidgets('this phone\'s maker first: its switch opens in one tap, the others below', (tester) async {
-    final bridge = _VendorBridge('vivo');
-    usePhoneSurface(tester);
-    await tester.pumpWidget(
-      goldenApp(
-        home: const BackgroundGuidePage(),
-        brightness: Brightness.light,
-        overrides: [runtimeBridgeProvider.overrideWithValue(bridge)],
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('vivo / iQOO'), findsOneWidget);
-    expect(find.text('电池 › 后台耗电管理 › DSH'), findsOneWidget);
-    expect(tester.getRect(find.text('允许后台高耗电')).top, lessThan(tester.getRect(find.text('系统电池优化')).top));
-    expect(find.text('其他品牌'), findsOneWidget);
-    expect(find.text(_makers.first), findsNothing);
-    for (final maker in _makers.skip(1)) {
-      expect(find.text(maker), findsOneWidget);
-    }
-    await tester.tap(find.text('允许后台高耗电'));
-    await tester.pumpAndSettle();
-    expect(bridge.opened, 1);
-  });
-
-  testWidgets('honor shares Huawei\'s row title and is left out below', (tester) async {
-    usePhoneSurface(tester);
-    await tester.pumpWidget(
-      goldenApp(
-        home: const BackgroundGuidePage(),
-        brightness: Brightness.light,
-        overrides: [runtimeBridgeProvider.overrideWithValue(_VendorBridge('honor'))],
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('荣耀'), findsOneWidget);
-    expect(find.text('允许后台活动'), findsOneWidget);
-    expect(find.text('华为 / 荣耀（HarmonyOS、MagicOS）'), findsNothing);
-  });
-
-  testWidgets('other phones: no maker row, every maker listed', (tester) async {
-    usePhoneSurface(tester);
-    await tester.pumpWidget(
-      goldenApp(
-        home: const BackgroundGuidePage(),
-        brightness: Brightness.light,
-        overrides: [runtimeBridgeProvider.overrideWithValue(_VendorBridge(null))],
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('各品牌'), findsOneWidget);
-    for (final maker in _makers) {
-      expect(find.text(maker), findsOneWidget);
-    }
-  });
-
   testWidgets('request once, resume refreshes exemption and disables row', (tester) async {
     final bridge = _BatteryBridge();
     usePhoneSurface(tester);
@@ -232,7 +163,6 @@ void main() {
       for (final text in [
         zh.pluginsSystemBatteryOptimization,
         zh.pluginsStayOnline,
-        zh.pluginsOtherBrands,
         zh.pluginsBackgroundDescription,
       ]) {
         expect(find.text(text), findsNothing, reason: text);

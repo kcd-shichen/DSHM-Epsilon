@@ -61,8 +61,6 @@
     }
   },
   "shellEngineLogs": "引擎日志",
-  "shellWelcomeMessage": "把 DeepSeek 智能体\n装进口袋",
-  "shellGetStarted": "开始",
   "shellUsagePrivacyNotice": "使用与隐私说明",
   "shellUsageTermsTitle": "开源许可与使用",
   "shellUsageTermsBody": "DSH Go 是基于 DeepSeek Harness 的非官方应用，项目源码按 AGPL-3.0 许可发布。你选择的模型、远程主机及插件适用各自的条款。",

@@ -499,8 +499,6 @@
       }
     }
   },
-  "pluginsPhoneBrands": "各品牌",
-  "pluginsOtherBrands": "其他品牌",
   "pluginsConnectedHost": "已连接（{host}）",
   "@pluginsConnectedHost": {
     "placeholders": {

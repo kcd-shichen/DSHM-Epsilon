@@ -12338,12 +12338,6 @@ class L10nZh extends L10n {
   }
 
   @override
-  String get pluginsPhoneBrands => '各品牌';
-
-  @override
-  String get pluginsOtherBrands => '其他品牌';
-
-  @override
   String pluginsConnectedHost(String host) {
     return '已连接（$host）';
   }
@@ -15328,12 +15322,6 @@ class L10nZh extends L10n {
 
   @override
   String get shellEngineLogs => '引擎日志';
-
-  @override
-  String get shellWelcomeMessage => '把 DeepSeek 智能体\n装进口袋';
-
-  @override
-  String get shellGetStarted => '开始';
 
   @override
   String get shellUsagePrivacyNotice => '使用与隐私说明';

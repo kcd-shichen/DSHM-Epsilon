@@ -285,14 +285,12 @@ void main() {
       expect(toggle(tester, remoteLocation).value, isFalse);
       expect(find.byKey(status), findsNothing);
       expect(find.text(l10n.pluginsBackgroundDescription), findsOneWidget);
-      expect(find.text(l10n.pluginsAllowHighPower), findsOneWidget);
       expect(calls.where((call) => call.method == 'backgroundProtection'), hasLength(1));
     });
 
     testWidgets('supported hosts show separate off switches for local and remote protection', (tester) async {
       actual = {'supported': true, 'locationAuthorization': 'notDetermined'};
       await pump(tester, os: 'android');
-      expect(find.text(l10n.pluginsAllowHighPower), findsOneWidget);
       expect(find.byType(SettingsSwitchTile), findsNWidgets(4));
       expect(toggle(tester, remoteAudio).value, isFalse);
       expect(toggle(tester, remoteLocation).value, isFalse);

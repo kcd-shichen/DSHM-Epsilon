@@ -22790,18 +22790,6 @@ abstract class L10n {
   /// **'在最近任务里锁定 {app}'**
   String pluginsLockInRecents(String app);
 
-  /// No description provided for @pluginsPhoneBrands.
-  ///
-  /// In zh, this message translates to:
-  /// **'各品牌'**
-  String get pluginsPhoneBrands;
-
-  /// No description provided for @pluginsOtherBrands.
-  ///
-  /// In zh, this message translates to:
-  /// **'其他品牌'**
-  String get pluginsOtherBrands;
-
   /// No description provided for @pluginsConnectedHost.
   ///
   /// In zh, this message translates to:
@@ -28237,18 +28225,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'引擎日志'**
   String get shellEngineLogs;
-
-  /// No description provided for @shellWelcomeMessage.
-  ///
-  /// In zh, this message translates to:
-  /// **'把 DeepSeek 智能体\n装进口袋'**
-  String get shellWelcomeMessage;
-
-  /// No description provided for @shellGetStarted.
-  ///
-  /// In zh, this message translates to:
-  /// **'开始'**
-  String get shellGetStarted;
 
   /// No description provided for @shellUsagePrivacyNotice.
   ///

@@ -17,7 +17,6 @@ import 'package:dsh_app/ui/common/app_dialog.dart';
 import 'package:dsh_app/ui/common/app_sheet.dart';
 import 'package:dsh_app/ui/common/side_insets.dart';
 import 'package:dsh_app/ui/engine/engine_screen.dart';
-import 'package:dsh_app/ui/onboarding/welcome_page.dart';
 import 'package:dsh_app/ui/remote/remote_screen.dart';
 import 'package:dsh_app/ui/settings/settings_screen.dart';
 import 'package:dsh_app/ui/shell/home_shell.dart';
@@ -152,7 +151,6 @@ Future<void> _dialog(BuildContext context, String suffix) async {
 }
 
 final _stops = <_Stop>[
-  _Stop('welcome', () => WelcomePage(onStart: () {})),
   _Stop('chat_empty', () => const ChatScreen(), overrides: _emptyChat),
   _Stop('conversation', () => const ChatScreen(), overrides: _conversation),
   _Stop('sheet', () => const ChatScreen(), overrides: _conversation, act: _sheet),

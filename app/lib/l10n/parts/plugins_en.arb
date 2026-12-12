@@ -217,8 +217,6 @@
   "pluginsStayOnline": "Stay online",
   "pluginsKeepEngineNotification": "Keep the “Engine running” notification",
   "pluginsLockInRecents": "Lock {app} in recent apps",
-  "pluginsPhoneBrands": "Phone brands",
-  "pluginsOtherBrands": "Other brands",
   "pluginsConnectedHost": "Connected ({host})",
   "pluginsConnectionError": "Couldn’t connect: {error}",
   "pluginsConnecting": "Connecting",
