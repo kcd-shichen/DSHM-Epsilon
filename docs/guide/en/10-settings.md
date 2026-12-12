@@ -46,7 +46,6 @@ Shows your DeepSeek account or API key and balance; tap it to open your account.
 - **Background running**: see [FAQ](11-faq.md). Until it's set up, the row says so on the right.
 - **System permissions**: the system permissions each feature uses. [Open](dshgo://open/system-permissions)
 - **Privacy and sharing**:
-  - **My shared links**: see [Sharing and replay](07-sharing.md).
   - **Share configuration**: select the current host's settings, plugins, skills and personal preferences to share, and share them as a link, QR code or file.
   - **Upload chat logs to DeepSeek**: shown when the current host has it.
 

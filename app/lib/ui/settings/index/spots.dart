@@ -85,7 +85,6 @@ enum SettingsPageId {
   background,
   systemAccess,
   privacy,
-  sharedLinks,
   engine,
   remote,
   engineParams,
@@ -591,13 +590,6 @@ final _pages = <SettingsPageMeta>[
     group: _general,
     keywords: (l) => l.searchKwPrivacy,
     links: const ['privacy'],
-  ),
-  SettingsPageMeta(
-    SettingsPageId.sharedLinks,
-    title: (l) => l.remoteHostedMyLinks,
-    parent: SettingsPageId.privacy,
-    keywords: (l) => l.searchKwSharedLinks,
-    links: const ['shared-links'],
   ),
   // 主机
   SettingsPageMeta(

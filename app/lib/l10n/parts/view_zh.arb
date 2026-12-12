@@ -880,18 +880,6 @@
   "viewShareChat": "对话",
   "viewShareNoPermission": "没有存储权限，没能保存",
   "viewShareOpenFailed": "没能打开分享",
-  "viewShareLinkFailed": "没能生成链接，稍后再试",
-  "viewShareLinkText": "「{first}」· DSH Go 对话\n{second}",
-  "@viewShareLinkText": {
-    "placeholders": {
-      "first": {
-        "type": "String"
-      },
-      "second": {
-        "type": "String"
-      }
-    }
-  },
   "viewShareEmpty": "这个对话还没有内容",
   "viewShareMessageCount": "{count} 条消息",
   "@viewShareMessageCount": {
@@ -912,7 +900,6 @@
   "viewShareFileHint": "在 DSH Go 里回放、接着聊",
   "viewShareWebHint": "任何浏览器都能打开，不用联网",
   "viewShareMarkdownHint": "纯文本，随处可读",
-  "viewShareLinkHint": "端到端加密，服务器看不到内容",
   "viewSharePreview": "预览",
   "viewShareWhole": "整段对话",
   "viewShareScopeReply": "这条回复",
@@ -921,7 +908,6 @@
   "viewShareIncludeTools": "工具调用",
   "viewShareChatFile": "对话文件",
   "viewShareWebPage": "网页",
-  "viewShareLink": "链接",
   "viewShareAsImage": "图片",
   "viewShareAsFile": "文件",
   "viewShareAsText": "文字",

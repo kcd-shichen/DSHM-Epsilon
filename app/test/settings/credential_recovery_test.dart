@@ -5,8 +5,6 @@ import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/remote/relay/dsh_remote_backend.dart';
 import 'package:dsh_app/remote/secret_store.dart';
 import 'package:dsh_app/secrets/secure_storage.dart';
-import 'package:dsh_app/share_hosted/hosted_link.dart';
-import 'package:dsh_app/share_hosted/hosted_links_state.dart';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/credential_recovery.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -95,17 +93,6 @@ class _UnreadableSecrets implements SecretStore {
     writes++;
     throw PlatformException(code: code);
   }
-}
-
-class _MemoryLinks implements HostedLinkStore {
-  _MemoryLinks(this.saved);
-  List<HostedLink> saved;
-
-  @override
-  Future<List<HostedLink>> load() async => List.of(saved);
-
-  @override
-  Future<void> save(List<HostedLink> links) async => saved = List.of(links);
 }
 
 class _MemoryKeys implements ProviderKeyVault {
@@ -357,35 +344,21 @@ void main() {
   });
 
   group('after clearing', () {
-    late _MemoryLinks links;
     late _MemoryKeys keys;
     late List<FakeRelayBackend> relays;
     late ProviderContainer c;
 
     setUp(() {
-      links = _MemoryLinks([
-        HostedLink(
-          id: 'l1',
-          key: 'old-key',
-          deleteToken: 'old-token',
-          title: '旧链接',
-          createdAt: DateTime.utc(2026, 10, 1),
-          ttl: HostedTtl.month,
-          origin: 'https://go.example',
-        ),
-      ]);
       keys = _MemoryKeys({'custom': 'old-provider-key'});
       relays = [];
       FlutterSecureStorage.setMockInitialValues({'deepseek_api_key': 'old-api-key'});
       vault.whenCleared(() {
         FlutterSecureStorage.setMockInitialValues({});
-        links.saved = [];
         keys.keys.clear();
       });
       c = ProviderContainer(
         overrides: [
           operatingSystemProvider.overrideWithValue('ohos'),
-          hostedLinkStoreProvider.overrideWithValue(links),
           providerKeyVaultProvider.overrideWithValue(keys),
           relayBackendProvider.overrideWith((ref) {
             final relay = FakeRelayBackend(user: relays.isEmpty ? sampleRelayUser : null);
@@ -405,12 +378,10 @@ void main() {
 
     test('nothing read from the vault is left to write back', () async {
       c.listen(settingsProvider, (_, _) {});
-      c.listen(hostedLinksProvider, (_, _) {});
       c.listen(relayAccountProvider, (_, _) {});
       await settle();
       expect(c.read(settingsProvider).apiKey, 'old-api-key');
       expect(c.read(settingsProvider).customProviderIds, {'custom'});
-      expect(c.read(hostedLinksProvider).links, hasLength(1));
       expect(c.read(relayAccountProvider).value?.signedIn, isTrue);
       final relaysBefore = relays.length;
       c.read(activeHostProvider.notifier).select(const HostRef.relay('r1'));
@@ -422,13 +393,10 @@ void main() {
       expect(c.read(settingsProvider).apiKey, isEmpty);
       expect(c.read(settingsProvider).customProviderIds, isEmpty);
       expect(c.read(settingsProvider).loaded, isTrue, reason: 'no trip back to the splash');
-      expect(c.read(hostedLinksProvider).links, isEmpty);
       expect(relays.length, greaterThan(relaysBefore), reason: 'the old account object is gone');
       expect(c.read(relayAccountProvider).value?.signedIn, isFalse);
       expect(c.read(activeHostProvider), HostRef.local);
 
-      // The next save writes what's there now: the old link stays gone.
-      expect(links.saved, isEmpty);
     });
 
     test('a failed clear leaves the file for another try and reports it', () async {

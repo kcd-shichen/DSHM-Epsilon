@@ -12,7 +12,6 @@
   "searchKwVoiceReading": "read aloud,reading voice,TTS,voice,Stella,Tide,speech",
   "searchKwNotifications": "alerts,push,banner,sound",
   "searchKwReplyPrefs": "about me,style,tone,instructions,AGENTS.md",
-  "searchKwSharedLinks": "links,share,shared,public link",
   "searchKwPhone": "accessibility,automation,tap,control phone",
   "searchKwAppRules": "apps,blocklist,allowlist,deny,app list",
   "searchKwDnd": "dnd,shizuku,sui,root,adb,background",

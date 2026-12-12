@@ -12167,7 +12167,7 @@ abstract class L10n {
   /// No description provided for @harmonyCredentialsClearBody.
   ///
   /// In zh, this message translates to:
-  /// **'重试没有用。清除后，App 保存的 API key、DSH Remote 登录、SSH 密码和私钥都会被删除，需要重新填写或登录。已发布的分享链接还在，但这台手机上删不掉了。对话和主机列表会保留。此操作无法撤销。'**
+  /// **'重试没有用。清除后，App 保存的 API key、DSH Remote 登录、SSH 密码和私钥都会被删除，需要重新填写或登录。对话和主机列表会保留。此操作无法撤销。'**
   String get harmonyCredentialsClearBody;
 
   /// No description provided for @harmonyCredentialsClearAction.
@@ -25022,77 +25022,11 @@ abstract class L10n {
   /// **'远端命令超时'**
   String get remoteErrCommandTimeout;
 
-  /// No description provided for @remoteHostedErrNetwork.
-  ///
-  /// In zh, this message translates to:
-  /// **'没能连上分享服务，检查网络后重试'**
-  String get remoteHostedErrNetwork;
-
-  /// No description provided for @remoteHostedErrTooLarge.
-  ///
-  /// In zh, this message translates to:
-  /// **'对话太大，生成不了链接'**
-  String get remoteHostedErrTooLarge;
-
-  /// No description provided for @remoteHostedErrRateLimited.
-  ///
-  /// In zh, this message translates to:
-  /// **'分享太频繁，稍后再试'**
-  String get remoteHostedErrRateLimited;
-
-  /// No description provided for @remoteHostedErrCreate.
-  ///
-  /// In zh, this message translates to:
-  /// **'没能生成链接'**
-  String get remoteHostedErrCreate;
-
-  /// No description provided for @remoteHostedErrUnavailable.
-  ///
-  /// In zh, this message translates to:
-  /// **'分享服务暂时不可用，稍后再试'**
-  String get remoteHostedErrUnavailable;
-
-  /// No description provided for @remoteHostedErrGone.
-  ///
-  /// In zh, this message translates to:
-  /// **'链接已过期或被删除'**
-  String get remoteHostedErrGone;
-
-  /// No description provided for @remoteHostedErrForbidden.
-  ///
-  /// In zh, this message translates to:
-  /// **'没有权限删除这个链接'**
-  String get remoteHostedErrForbidden;
-
-  /// No description provided for @remoteHostedErrBroken.
-  ///
-  /// In zh, this message translates to:
-  /// **'链接不完整或已损坏'**
-  String get remoteHostedErrBroken;
-
   /// No description provided for @remoteChat.
   ///
   /// In zh, this message translates to:
   /// **'对话'**
   String get remoteChat;
-
-  /// No description provided for @remoteHostedTtlWeek.
-  ///
-  /// In zh, this message translates to:
-  /// **'7 天'**
-  String get remoteHostedTtlWeek;
-
-  /// No description provided for @remoteHostedTtlMonth.
-  ///
-  /// In zh, this message translates to:
-  /// **'30 天'**
-  String get remoteHostedTtlMonth;
-
-  /// No description provided for @remoteHostedTtlForever.
-  ///
-  /// In zh, this message translates to:
-  /// **'永久'**
-  String get remoteHostedTtlForever;
 
   /// No description provided for @remoteReopenBrowser.
   ///
@@ -25748,101 +25682,17 @@ abstract class L10n {
   /// **'测试连接'**
   String get remoteTestConnection;
 
-  /// No description provided for @remoteHostedUpdateRequired.
-  ///
-  /// In zh, this message translates to:
-  /// **'需要更新 App 才能打开'**
-  String get remoteHostedUpdateRequired;
-
-  /// No description provided for @remoteHostedCannotOpen.
-  ///
-  /// In zh, this message translates to:
-  /// **'这个链接无法打开'**
-  String get remoteHostedCannotOpen;
-
   /// No description provided for @remoteOpening.
   ///
   /// In zh, this message translates to:
   /// **'正在打开…'**
   String get remoteOpening;
 
-  /// No description provided for @remoteHostedNeverExpires.
-  ///
-  /// In zh, this message translates to:
-  /// **'永久有效'**
-  String get remoteHostedNeverExpires;
-
-  /// No description provided for @remoteHostedExpired.
-  ///
-  /// In zh, this message translates to:
-  /// **'已过期'**
-  String get remoteHostedExpired;
-
-  /// No description provided for @remoteHostedExpiresToday.
-  ///
-  /// In zh, this message translates to:
-  /// **'今天到期'**
-  String get remoteHostedExpiresToday;
-
-  /// No description provided for @remoteHostedExpiresTomorrow.
-  ///
-  /// In zh, this message translates to:
-  /// **'明天到期'**
-  String get remoteHostedExpiresTomorrow;
-
-  /// No description provided for @remoteHostedExpiresOn.
-  ///
-  /// In zh, this message translates to:
-  /// **'{date}到期'**
-  String remoteHostedExpiresOn(String date);
-
-  /// No description provided for @remoteHostedDeleteTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'删除这个链接？'**
-  String get remoteHostedDeleteTitle;
-
-  /// No description provided for @remoteHostedDeleteBody.
-  ///
-  /// In zh, this message translates to:
-  /// **'「{title}」的链接会立即失效'**
-  String remoteHostedDeleteBody(String title);
-
-  /// No description provided for @remoteHostedLinkDeleted.
-  ///
-  /// In zh, this message translates to:
-  /// **'已删除链接'**
-  String get remoteHostedLinkDeleted;
-
   /// No description provided for @remoteUndo.
   ///
   /// In zh, this message translates to:
   /// **'撤销'**
   String get remoteUndo;
-
-  /// No description provided for @remoteHostedMyLinks.
-  ///
-  /// In zh, this message translates to:
-  /// **'我的分享链接'**
-  String get remoteHostedMyLinks;
-
-  /// No description provided for @remoteHostedNoLinks.
-  ///
-  /// In zh, this message translates to:
-  /// **'还没有分享链接'**
-  String get remoteHostedNoLinks;
-
-  /// No description provided for @remoteHostedErrDeleteNetwork.
-  ///
-  /// In zh, this message translates to:
-  /// **'没能删除，检查网络后重试'**
-  String get remoteHostedErrDeleteNetwork;
-
-  /// No description provided for @remoteHostedErrDelete.
-  ///
-  /// In zh, this message translates to:
-  /// **'没能删除，稍后再试'**
-  String get remoteHostedErrDelete;
 
   /// No description provided for @remoteDirectoryPickerTitle.
   ///
@@ -26222,18 +26072,6 @@ abstract class L10n {
   /// **'确认主机重装或更换后，可在主机设置中重置指纹。\n已记住：{saved}\n这次收到：{received}（{type}）'**
   String remoteHostKeyMismatchDetail(String saved, String received, String type);
 
-  /// No description provided for @remoteHostedMonthDate.
-  ///
-  /// In zh, this message translates to:
-  /// **'{month} 月 {day} 日'**
-  String remoteHostedMonthDate(String month, int day);
-
-  /// No description provided for @remoteHostedYearDate.
-  ///
-  /// In zh, this message translates to:
-  /// **'{year} 年 {month} 月 {day} 日'**
-  String remoteHostedYearDate(int year, String month, int day);
-
   /// No description provided for @remoteHostKeyVerifyCommand.
   ///
   /// In zh, this message translates to:
@@ -26425,48 +26263,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'最近观测'**
   String get remoteNetworkObservedAt;
-
-  /// No description provided for @remoteHostedLoadFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'无法读取已保存的分享链接，请重试。'**
-  String get remoteHostedLoadFailed;
-
-  /// No description provided for @remoteHostedSaveFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'分享链接的更改尚未保存，请重试。'**
-  String get remoteHostedSaveFailed;
-
-  /// No description provided for @remoteHostedDeleteSaveFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'删除未完成，链接仍然有效。请重试。'**
-  String get remoteHostedDeleteSaveFailed;
-
-  /// No description provided for @remoteHostedUndoUnsaved.
-  ///
-  /// In zh, this message translates to:
-  /// **'本次删除已取消，但撤销尚未保存。重启后可能继续删除，请到“我的分享链接”重试保存。'**
-  String get remoteHostedUndoUnsaved;
-
-  /// No description provided for @remoteHostedUndoFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'无法恢复分享，删除可能已开始。请检查“我的分享链接”。'**
-  String get remoteHostedUndoFailed;
-
-  /// No description provided for @remoteHostedCreatedUnsaved.
-  ///
-  /// In zh, this message translates to:
-  /// **'链接已创建，可以复制使用，但尚未保存到本机。请保留链接，并到“我的分享链接”重试保存。'**
-  String get remoteHostedCreatedUnsaved;
-
-  /// No description provided for @remoteHostedStopFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'未能停止分享，链接仍然有效。请重试。'**
-  String get remoteHostedStopFailed;
 
   /// No description provided for @remoteNetworkLocalIpVersion.
   ///
@@ -27229,12 +27025,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'偏好,关于我,自我介绍,回答风格,称呼,AGENTS.md'**
   String get searchKwReplyPrefs;
-
-  /// No description provided for @searchKwSharedLinks.
-  ///
-  /// In zh, this message translates to:
-  /// **'分享链接,链接,公开链接,分享'**
-  String get searchKwSharedLinks;
 
   /// No description provided for @searchKwPhone.
   ///
@@ -35372,18 +35162,6 @@ abstract class L10n {
   /// **'没能打开分享'**
   String get viewShareOpenFailed;
 
-  /// No description provided for @viewShareLinkFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'没能生成链接，稍后再试'**
-  String get viewShareLinkFailed;
-
-  /// No description provided for @viewShareLinkText.
-  ///
-  /// In zh, this message translates to:
-  /// **'「{first}」· DSH Go 对话\n{second}'**
-  String viewShareLinkText(String first, String second);
-
   /// No description provided for @viewShareEmpty.
   ///
   /// In zh, this message translates to:
@@ -35419,12 +35197,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'纯文本，随处可读'**
   String get viewShareMarkdownHint;
-
-  /// No description provided for @viewShareLinkHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'端到端加密，服务器看不到内容'**
-  String get viewShareLinkHint;
 
   /// No description provided for @viewSharePreview.
   ///
@@ -35473,12 +35245,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'网页'**
   String get viewShareWebPage;
-
-  /// No description provided for @viewShareLink.
-  ///
-  /// In zh, this message translates to:
-  /// **'链接'**
-  String get viewShareLink;
 
   /// No description provided for @viewShareAsImage.
   ///

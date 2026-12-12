@@ -6566,7 +6566,7 @@ class L10nZh extends L10n {
 
   @override
   String get harmonyCredentialsClearBody =>
-      '重试没有用。清除后，App 保存的 API key、DSH Remote 登录、SSH 密码和私钥都会被删除，需要重新填写或登录。已发布的分享链接还在，但这台手机上删不掉了。对话和主机列表会保留。此操作无法撤销。';
+      '重试没有用。清除后，App 保存的 API key、DSH Remote 登录、SSH 密码和私钥都会被删除，需要重新填写或登录。对话和主机列表会保留。此操作无法撤销。';
 
   @override
   String get harmonyCredentialsClearAction => '清除密钥';
@@ -13608,40 +13608,7 @@ class L10nZh extends L10n {
   String get remoteErrCommandTimeout => '远端命令超时';
 
   @override
-  String get remoteHostedErrNetwork => '没能连上分享服务，检查网络后重试';
-
-  @override
-  String get remoteHostedErrTooLarge => '对话太大，生成不了链接';
-
-  @override
-  String get remoteHostedErrRateLimited => '分享太频繁，稍后再试';
-
-  @override
-  String get remoteHostedErrCreate => '没能生成链接';
-
-  @override
-  String get remoteHostedErrUnavailable => '分享服务暂时不可用，稍后再试';
-
-  @override
-  String get remoteHostedErrGone => '链接已过期或被删除';
-
-  @override
-  String get remoteHostedErrForbidden => '没有权限删除这个链接';
-
-  @override
-  String get remoteHostedErrBroken => '链接不完整或已损坏';
-
-  @override
   String get remoteChat => '对话';
-
-  @override
-  String get remoteHostedTtlWeek => '7 天';
-
-  @override
-  String get remoteHostedTtlMonth => '30 天';
-
-  @override
-  String get remoteHostedTtlForever => '永久';
 
   @override
   String get remoteReopenBrowser => '重新打开浏览器';
@@ -13997,56 +13964,10 @@ class L10nZh extends L10n {
   String get remoteTestConnection => '测试连接';
 
   @override
-  String get remoteHostedUpdateRequired => '需要更新 App 才能打开';
-
-  @override
-  String get remoteHostedCannotOpen => '这个链接无法打开';
-
-  @override
   String get remoteOpening => '正在打开…';
 
   @override
-  String get remoteHostedNeverExpires => '永久有效';
-
-  @override
-  String get remoteHostedExpired => '已过期';
-
-  @override
-  String get remoteHostedExpiresToday => '今天到期';
-
-  @override
-  String get remoteHostedExpiresTomorrow => '明天到期';
-
-  @override
-  String remoteHostedExpiresOn(String date) {
-    return '$date到期';
-  }
-
-  @override
-  String get remoteHostedDeleteTitle => '删除这个链接？';
-
-  @override
-  String remoteHostedDeleteBody(String title) {
-    return '「$title」的链接会立即失效';
-  }
-
-  @override
-  String get remoteHostedLinkDeleted => '已删除链接';
-
-  @override
   String get remoteUndo => '撤销';
-
-  @override
-  String get remoteHostedMyLinks => '我的分享链接';
-
-  @override
-  String get remoteHostedNoLinks => '还没有分享链接';
-
-  @override
-  String get remoteHostedErrDeleteNetwork => '没能删除，检查网络后重试';
-
-  @override
-  String get remoteHostedErrDelete => '没能删除，稍后再试';
 
   @override
   String get remoteDirectoryPickerTitle => '选择文件夹';
@@ -14260,16 +14181,6 @@ class L10nZh extends L10n {
   }
 
   @override
-  String remoteHostedMonthDate(String month, int day) {
-    return '$month 月 $day 日';
-  }
-
-  @override
-  String remoteHostedYearDate(int year, String month, int day) {
-    return '$year 年 $month 月 $day 日';
-  }
-
-  @override
   String remoteHostKeyVerifyCommand(String command) {
     return '在那台主机上运行 $command 能看到同样的指纹。之后指纹一旦变化，App 会拒绝连接。';
   }
@@ -14378,27 +14289,6 @@ class L10nZh extends L10n {
 
   @override
   String get remoteNetworkObservedAt => '最近观测';
-
-  @override
-  String get remoteHostedLoadFailed => '无法读取已保存的分享链接，请重试。';
-
-  @override
-  String get remoteHostedSaveFailed => '分享链接的更改尚未保存，请重试。';
-
-  @override
-  String get remoteHostedDeleteSaveFailed => '删除未完成，链接仍然有效。请重试。';
-
-  @override
-  String get remoteHostedUndoUnsaved => '本次删除已取消，但撤销尚未保存。重启后可能继续删除，请到“我的分享链接”重试保存。';
-
-  @override
-  String get remoteHostedUndoFailed => '无法恢复分享，删除可能已开始。请检查“我的分享链接”。';
-
-  @override
-  String get remoteHostedCreatedUnsaved => '链接已创建，可以复制使用，但尚未保存到本机。请保留链接，并到“我的分享链接”重试保存。';
-
-  @override
-  String get remoteHostedStopFailed => '未能停止分享，链接仍然有效。请重试。';
 
   @override
   String get remoteNetworkLocalIpVersion => '手机 ICE IP 版本';
@@ -14798,9 +14688,6 @@ class L10nZh extends L10n {
 
   @override
   String get searchKwReplyPrefs => '偏好,关于我,自我介绍,回答风格,称呼,AGENTS.md';
-
-  @override
-  String get searchKwSharedLinks => '分享链接,链接,公开链接,分享';
 
   @override
   String get searchKwPhone => '无障碍,操作手机,自动点击,代操作,点按';
@@ -19312,14 +19199,6 @@ class L10nZh extends L10n {
   String get viewShareOpenFailed => '没能打开分享';
 
   @override
-  String get viewShareLinkFailed => '没能生成链接，稍后再试';
-
-  @override
-  String viewShareLinkText(String first, String second) {
-    return '「$first」· DSH Go 对话\n$second';
-  }
-
-  @override
   String get viewShareEmpty => '这个对话还没有内容';
 
   @override
@@ -19340,9 +19219,6 @@ class L10nZh extends L10n {
 
   @override
   String get viewShareMarkdownHint => '纯文本，随处可读';
-
-  @override
-  String get viewShareLinkHint => '端到端加密，服务器看不到内容';
 
   @override
   String get viewSharePreview => '预览';
@@ -19367,9 +19243,6 @@ class L10nZh extends L10n {
 
   @override
   String get viewShareWebPage => '网页';
-
-  @override
-  String get viewShareLink => '链接';
 
   @override
   String get viewShareAsImage => '图片';

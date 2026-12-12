@@ -14354,40 +14354,7 @@ class L10nEn extends L10n {
   String get remoteErrCommandTimeout => 'Remote command timed out';
 
   @override
-  String get remoteHostedErrNetwork => 'Can’t reach the sharing service. Check your connection and try again.';
-
-  @override
-  String get remoteHostedErrTooLarge => 'Chat is too large to create a link';
-
-  @override
-  String get remoteHostedErrRateLimited => 'Sharing too often. Try again later.';
-
-  @override
-  String get remoteHostedErrCreate => 'Couldn’t create link';
-
-  @override
-  String get remoteHostedErrUnavailable => 'Sharing service is unavailable. Try again later.';
-
-  @override
-  String get remoteHostedErrGone => 'Link expired or was deleted';
-
-  @override
-  String get remoteHostedErrForbidden => 'You don’t have permission to delete this link';
-
-  @override
-  String get remoteHostedErrBroken => 'Link is incomplete or damaged';
-
-  @override
   String get remoteChat => 'Chat';
-
-  @override
-  String get remoteHostedTtlWeek => '7 days';
-
-  @override
-  String get remoteHostedTtlMonth => '30 days';
-
-  @override
-  String get remoteHostedTtlForever => 'Forever';
 
   @override
   String get remoteReopenBrowser => 'Reopen browser';
@@ -14750,56 +14717,10 @@ class L10nEn extends L10n {
   String get remoteTestConnection => 'Test';
 
   @override
-  String get remoteHostedUpdateRequired => 'Update DSH to open this link';
-
-  @override
-  String get remoteHostedCannotOpen => 'Can’t open this link';
-
-  @override
   String get remoteOpening => 'Opening…';
 
   @override
-  String get remoteHostedNeverExpires => 'Never expires';
-
-  @override
-  String get remoteHostedExpired => 'Expired';
-
-  @override
-  String get remoteHostedExpiresToday => 'Expires today';
-
-  @override
-  String get remoteHostedExpiresTomorrow => 'Expires tomorrow';
-
-  @override
-  String remoteHostedExpiresOn(String date) {
-    return 'Expires $date';
-  }
-
-  @override
-  String get remoteHostedDeleteTitle => 'Delete this link?';
-
-  @override
-  String remoteHostedDeleteBody(String title) {
-    return 'The link for “$title” will stop working immediately';
-  }
-
-  @override
-  String get remoteHostedLinkDeleted => 'Link deleted';
-
-  @override
   String get remoteUndo => 'Undo';
-
-  @override
-  String get remoteHostedMyLinks => 'My shared links';
-
-  @override
-  String get remoteHostedNoLinks => 'No shared links yet';
-
-  @override
-  String get remoteHostedErrDeleteNetwork => 'Couldn’t delete. Check your connection and try again.';
-
-  @override
-  String get remoteHostedErrDelete => 'Couldn’t delete. Try again later.';
 
   @override
   String get remoteDirectoryPickerTitle => 'Choose folder';
@@ -15021,46 +14942,6 @@ class L10nEn extends L10n {
   }
 
   @override
-  String remoteHostedMonthDate(String month, int day) {
-    String _temp0 = intl.Intl.selectLogic(month, {
-      '1': 'Jan',
-      '2': 'Feb',
-      '3': 'Mar',
-      '4': 'Apr',
-      '5': 'May',
-      '6': 'Jun',
-      '7': 'Jul',
-      '8': 'Aug',
-      '9': 'Sep',
-      '10': 'Oct',
-      '11': 'Nov',
-      '12': 'Dec',
-      'other': '$month',
-    });
-    return '$_temp0 $day';
-  }
-
-  @override
-  String remoteHostedYearDate(int year, String month, int day) {
-    String _temp0 = intl.Intl.selectLogic(month, {
-      '1': 'Jan',
-      '2': 'Feb',
-      '3': 'Mar',
-      '4': 'Apr',
-      '5': 'May',
-      '6': 'Jun',
-      '7': 'Jul',
-      '8': 'Aug',
-      '9': 'Sep',
-      '10': 'Oct',
-      '11': 'Nov',
-      '12': 'Dec',
-      'other': '$month',
-    });
-    return '$_temp0 $day, $year';
-  }
-
-  @override
   String remoteHostKeyVerifyCommand(String command) {
     return 'Run $command on that host to see the same fingerprint. DSH will refuse to connect if it changes.';
   }
@@ -15172,29 +15053,6 @@ class L10nEn extends L10n {
 
   @override
   String get remoteNetworkObservedAt => 'Last checked';
-
-  @override
-  String get remoteHostedLoadFailed => 'Couldn’t read saved links. Please retry.';
-
-  @override
-  String get remoteHostedSaveFailed => 'Changes to your shared links haven’t been saved. Please retry.';
-
-  @override
-  String get remoteHostedDeleteSaveFailed => 'Deletion wasn’t scheduled. The link is still active. Please retry.';
-
-  @override
-  String get remoteHostedUndoUnsaved =>
-      'Deletion is cancelled for this session, but the undo wasn’t saved. It may resume after restart. Retry saving in My shared links.';
-
-  @override
-  String get remoteHostedUndoFailed => 'Couldn’t restore sharing. Deletion may have started. Check My shared links.';
-
-  @override
-  String get remoteHostedCreatedUnsaved =>
-      'Your link is ready to copy and use, but wasn’t saved on this device. Keep a copy and retry saving in My shared links.';
-
-  @override
-  String get remoteHostedStopFailed => 'Couldn’t stop sharing. The link is still active. Please retry.';
 
   @override
   String get remoteNetworkLocalIpVersion => 'Phone ICE IP version';
@@ -15622,9 +15480,6 @@ class L10nEn extends L10n {
 
   @override
   String get searchKwReplyPrefs => 'about me,style,tone,instructions,AGENTS.md';
-
-  @override
-  String get searchKwSharedLinks => 'links,share,shared,public link';
 
   @override
   String get searchKwPhone => 'accessibility,automation,tap,control phone';
@@ -20458,14 +20313,6 @@ class L10nEn extends L10n {
   String get viewShareOpenFailed => 'Couldn’t open share sheet';
 
   @override
-  String get viewShareLinkFailed => 'Couldn’t create link. Try again later.';
-
-  @override
-  String viewShareLinkText(String first, String second) {
-    return '“$first” · DSH Go chat\n$second';
-  }
-
-  @override
   String get viewShareEmpty => 'This chat has no content yet';
 
   @override
@@ -20490,9 +20337,6 @@ class L10nEn extends L10n {
   String get viewShareMarkdownHint => 'Plain text, readable anywhere';
 
   @override
-  String get viewShareLinkHint => 'End-to-end encrypted. The server can’t see your content.';
-
-  @override
   String get viewSharePreview => 'Preview';
 
   @override
@@ -20515,9 +20359,6 @@ class L10nEn extends L10n {
 
   @override
   String get viewShareWebPage => 'Web page';
-
-  @override
-  String get viewShareLink => 'Link';
 
   @override
   String get viewShareAsImage => 'Image';

@@ -451,3 +451,41 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 出包：`simplify11-12120842`（CI `48907473465`）包内还剩“导出诊断包”死文案与 support 技能残留，已废弃；当前 `simplify11b-12120901`，CI run `48909707033`，artifact `16587519010`，编自 `4bd24b90e`，versionCode `12120901`，sha256 `dab709ff…`，222,505,670 B。
 - 包内检查（11b）：`automaticDiagnostics`/`AutomaticDiagnostics`/`systemIme`/`SystemIme`/`collectSystemIme`/`diagnostics_export`/`DiagnosticsExport`/`zip_writer`/`ZipWriter`/「导出诊断包」/「诊断包」/「自动故障分析」/「系统输入法诊断」的 UTF-8/UTF-16LE 计数均为 0；「让 AI 看诊断」「复制诊断信息」仍在；技能资产无诊断包/自动分析；runtime 身份与已装一致。
 - 真机验收：设置 › 诊断无自动故障分析/系统输入法诊断/导出包；复制诊断信息、让 AI 看诊断、直接启动/tawcroot 正常；启动后 `$DSH_HOME/dsh-app/diagnostics.md` 仍生成；无闪退。
+
+### 4.9 组 6：托管分享链接（2026-12-12）
+
+**目标**：删掉 App 侧托管对话链接的创建、停止、恢复、管理、打开；保留本地 `.dshgo` 分享码/导出/回放、分享落地页和插件市场（同一个 host）。
+
+**保留**
+- `lib/share_code/`、`ui/share/`（文字/图片/文件/分享码）、`ui/replay/`、`ui/share_code/`。
+- `shareHostOrigin`：从 `share_hosted/hosted_config.dart` 移到 `lib/links/share_origin.dart`，供 `share_link.dart` 的落地页和 `plugin_links.dart` 的市场链接使用。
+- `services/share-worker/`：老链接、落地页、插件市场继续由它服务，不在本刀删除。
+
+**删除**
+- Dart：`lib/share_hosted/hosted_client.dart`、`hosted_crypto.dart`、`hosted_link.dart`、`hosted_links_state.dart`；`hosted_config.dart` 迁移后删。
+- UI：`lib/ui/share_hosted/` 5 个文件（maker/page/tile/manage/host）。
+- 设置：`SettingsPageId.sharedLinks`、`settings_pages` 映射、`spots` meta/keywords、隐私页 `HostedLinksSettingsTile`。
+- 分享面板：链接 action、`ShareLinkPage`、`ShareWork.link`、`linkMaker`/expiry/stop/restore、Hosted 错误与导入。
+- 链接：`app_links` 的 `registerHostedLinks`/`_offHosted`；`share_intake` 的 `hostedLink`/`findHostedUrl`；`credential_recovery` 的 `hostedLinksProvider` 失效。
+- 文案：`remoteHosted*`、`viewShareLink*`、`searchKwSharedLinks`；鸿蒙凭据清理句里的“已发布的分享链接还在”。
+- 测试：`test/share_hosted/*`、`test/secrets/hosted_storage_recovery_test.dart`、分享面板/链接的 hosted 用例与 goldens。
+- 文档：`10-settings` 我的分享链接、FAQ 托管链接段；`docs/design/share-links.md` 标为历史（服务端仍保留）。
+
+**风险**
+- `share_link.dart` 与 `plugin_links.dart` 不能跟着删，它们还要 `shareHostOrigin`。
+- `replay_viewer.g.dart` 是网页查看器生成物，里面的 hosted 解析先不动；它不是 App 的托管创建/管理入口。
+- `services/share-worker` 不删：旧链接和插件市场还要用。
+
+**验收**
+- 分享面板没有「链接」；设置 › 隐私没有「我的分享链接」。
+- 本地分享码、导出图片/文字/文件、回放正常；旧托管链接不再由 App 接管（浏览器仍可打开）。
+- `flutter analyze` 0 error；定向测试；Android 编译；CI + 真机。
+
+**实施（2026-12-12）**
+
+- 83 文件、+113/−4967；删 `lib/share_hosted/` 5 文件、`lib/ui/share_hosted/` 5 文件、分享面板「链接」页/状态、设置「我的分享链接」页/tile、`registerHostedLinks`/`hostedLink` intake、`hostedLinksProvider` 恢复失效。
+- `shareHostOrigin` 移到 `lib/links/share_origin.dart`；本地 `.dshgo`/分享码/落地页/插件市场继续用。
+- 文案删 34 个 `remoteHosted*`、4 个 `viewShareLink*`、`searchKwSharedLinks`；鸿蒙凭据清理句去掉“已分享链接”；指南 07/10、README、support 技能同步。
+- 测试删 `test/share_hosted/*`、`hosted_storage_recovery_test`、hosted 导入/链接用例；修 `page_links_test` 的旧 `pets`/`shared-links` 期望。选定 170 条非 golden 通过；6 条 share panel golden 因字体替身环境失败，首屏 golden 需在完整字体机器重基线（链接入口已删）。
+- `flutter analyze` 0 error / 26 issues（基线 25 + 1 条 info）；Android `compileX64DebugKotlin` + `compileX64DebugUnitTestKotlin` BUILD SUCCESSFUL；`l10n_merge` 68 parts / 6141 keys；`guide_sync` 32 文件通过。
+- 待办：CI 出包 + 真机（分享面板无链接；设置无我的分享链接；本地分享/回放正常）。

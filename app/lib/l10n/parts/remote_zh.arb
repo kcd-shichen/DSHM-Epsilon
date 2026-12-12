@@ -187,18 +187,7 @@
   "remoteErrSshInterrupted": "SSH 连接已中断",
   "remoteErrSshConnection": "SSH 连接失败",
   "remoteErrCommandTimeout": "远端命令超时",
-  "remoteHostedErrNetwork": "没能连上分享服务，检查网络后重试",
-  "remoteHostedErrTooLarge": "对话太大，生成不了链接",
-  "remoteHostedErrRateLimited": "分享太频繁，稍后再试",
-  "remoteHostedErrCreate": "没能生成链接",
-  "remoteHostedErrUnavailable": "分享服务暂时不可用，稍后再试",
-  "remoteHostedErrGone": "链接已过期或被删除",
-  "remoteHostedErrForbidden": "没有权限删除这个链接",
-  "remoteHostedErrBroken": "链接不完整或已损坏",
   "remoteChat": "对话",
-  "remoteHostedTtlWeek": "7 天",
-  "remoteHostedTtlMonth": "30 天",
-  "remoteHostedTtlForever": "永久",
   "remoteReopenBrowser": "重新打开浏览器",
   "remoteRestoreDefault": "恢复默认",
   "remoteLinkCopied": "已复制链接",
@@ -405,36 +394,8 @@
   "remoteDeleteHost": "删除这台主机",
   "remoteTesting": "正在测试",
   "remoteTestConnection": "测试连接",
-  "remoteHostedUpdateRequired": "需要更新 App 才能打开",
-  "remoteHostedCannotOpen": "这个链接无法打开",
   "remoteOpening": "正在打开…",
-  "remoteHostedNeverExpires": "永久有效",
-  "remoteHostedExpired": "已过期",
-  "remoteHostedExpiresToday": "今天到期",
-  "remoteHostedExpiresTomorrow": "明天到期",
-  "remoteHostedExpiresOn": "{date}到期",
-  "@remoteHostedExpiresOn": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteHostedDeleteTitle": "删除这个链接？",
-  "remoteHostedDeleteBody": "「{title}」的链接会立即失效",
-  "@remoteHostedDeleteBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteHostedLinkDeleted": "已删除链接",
   "remoteUndo": "撤销",
-  "remoteHostedMyLinks": "我的分享链接",
-  "remoteHostedNoLinks": "还没有分享链接",
-  "remoteHostedErrDeleteNetwork": "没能删除，检查网络后重试",
-  "remoteHostedErrDelete": "没能删除，稍后再试",
   "remoteDirectoryPickerTitle": "选择文件夹",
   "remoteDirectoryChoose": "选择",
   "remoteDirectoryDefault": "默认工作目录",
@@ -584,31 +545,6 @@
       }
     }
   },
-  "remoteHostedMonthDate": "{month} 月 {day} 日",
-  "@remoteHostedMonthDate": {
-    "placeholders": {
-      "month": {
-        "type": "String"
-      },
-      "day": {
-        "type": "int"
-      }
-    }
-  },
-  "remoteHostedYearDate": "{year} 年 {month} 月 {day} 日",
-  "@remoteHostedYearDate": {
-    "placeholders": {
-      "year": {
-        "type": "int"
-      },
-      "month": {
-        "type": "String"
-      },
-      "day": {
-        "type": "int"
-      }
-    }
-  },
   "remoteHostKeyVerifyCommand": "在那台主机上运行 {command} 能看到同样的指纹。之后指纹一旦变化，App 会拒绝连接。",
   "@remoteHostKeyVerifyCommand": {
     "placeholders": {
@@ -697,13 +633,6 @@
   },
   "remoteNetworkSnapshotHint": "显示最近一次确认的路径与延迟，刷新可重新检测。",
   "remoteNetworkObservedAt": "最近观测",
-  "remoteHostedLoadFailed": "无法读取已保存的分享链接，请重试。",
-  "remoteHostedSaveFailed": "分享链接的更改尚未保存，请重试。",
-  "remoteHostedDeleteSaveFailed": "删除未完成，链接仍然有效。请重试。",
-  "remoteHostedUndoUnsaved": "本次删除已取消，但撤销尚未保存。重启后可能继续删除，请到“我的分享链接”重试保存。",
-  "remoteHostedUndoFailed": "无法恢复分享，删除可能已开始。请检查“我的分享链接”。",
-  "remoteHostedCreatedUnsaved": "链接已创建，可以复制使用，但尚未保存到本机。请保留链接，并到“我的分享链接”重试保存。",
-  "remoteHostedStopFailed": "未能停止分享，链接仍然有效。请重试。",
   "remoteNetworkLocalIpVersion": "手机 ICE IP 版本",
   "remoteNetworkRemoteIpVersion": "主机 ICE IP 版本",
   "remoteNetworkIceProtocol": "ICE 协议",

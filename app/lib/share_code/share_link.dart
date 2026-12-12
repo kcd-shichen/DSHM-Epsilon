@@ -9,12 +9,11 @@
 // server. `<code>` is `<data>.<sum>` (share_codec.dart).
 
 import '../links/app_links.dart' show appLinkScheme;
-import '../share_hosted/hosted_config.dart' show shareHostOrigin;
+import '../links/share_origin.dart' show shareHostOrigin;
 import 'share_models.dart';
 
-/// The static landing page (site/share/), served by the share host next to
-/// hosted conversation links (docs/design/share-links.md). App Links would
-/// also need the manifest and an assetlinks.json on that domain.
+/// The static landing page (site/share/), served by the share host. App Links
+/// would also need the manifest and an assetlinks.json on that domain.
 const shareLandingUrl = '$shareHostOrigin/share/';
 
 /// Where the landing page used to live. That site stays up, so links made

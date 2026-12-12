@@ -95,7 +95,7 @@ void main() {
       'account',
       'remote',
       'phone', //
-      'engine', 'diagnostics', 'settings', 'appearance', 'pets', 'shared-links', 'engine-settings', //
+      'engine', 'diagnostics', 'settings', 'appearance', 'engine-settings', //
       'all-features', 'background',
     };
     expect(pageLinkIds, containsAll(before));

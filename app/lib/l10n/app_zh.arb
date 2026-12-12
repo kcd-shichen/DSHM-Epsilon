@@ -4041,7 +4041,7 @@
   "harmonyCredentialsUnreadable": "已保存的密钥无法读取",
   "harmonyCredentialsUnreadableHint": "已保存的密钥无法读取。到「设置 → 隐私与分享」清除后再试",
   "harmonyCredentialsClear": "清除已保存的密钥",
-  "harmonyCredentialsClearBody": "重试没有用。清除后，App 保存的 API key、DSH Remote 登录、SSH 密码和私钥都会被删除，需要重新填写或登录。已发布的分享链接还在，但这台手机上删不掉了。对话和主机列表会保留。此操作无法撤销。",
+  "harmonyCredentialsClearBody": "重试没有用。清除后，App 保存的 API key、DSH Remote 登录、SSH 密码和私钥都会被删除，需要重新填写或登录。对话和主机列表会保留。此操作无法撤销。",
   "harmonyCredentialsClearAction": "清除密钥",
   "harmonyCredentialsCleared": "已清除，请重新填写或登录",
   "harmonyCredentialsClearFailed": "没能清除，再试一次",
@@ -8054,18 +8054,7 @@
   "remoteErrSshInterrupted": "SSH 连接已中断",
   "remoteErrSshConnection": "SSH 连接失败",
   "remoteErrCommandTimeout": "远端命令超时",
-  "remoteHostedErrNetwork": "没能连上分享服务，检查网络后重试",
-  "remoteHostedErrTooLarge": "对话太大，生成不了链接",
-  "remoteHostedErrRateLimited": "分享太频繁，稍后再试",
-  "remoteHostedErrCreate": "没能生成链接",
-  "remoteHostedErrUnavailable": "分享服务暂时不可用，稍后再试",
-  "remoteHostedErrGone": "链接已过期或被删除",
-  "remoteHostedErrForbidden": "没有权限删除这个链接",
-  "remoteHostedErrBroken": "链接不完整或已损坏",
   "remoteChat": "对话",
-  "remoteHostedTtlWeek": "7 天",
-  "remoteHostedTtlMonth": "30 天",
-  "remoteHostedTtlForever": "永久",
   "remoteReopenBrowser": "重新打开浏览器",
   "remoteRestoreDefault": "恢复默认",
   "remoteLinkCopied": "已复制链接",
@@ -8272,36 +8261,8 @@
   "remoteDeleteHost": "删除这台主机",
   "remoteTesting": "正在测试",
   "remoteTestConnection": "测试连接",
-  "remoteHostedUpdateRequired": "需要更新 App 才能打开",
-  "remoteHostedCannotOpen": "这个链接无法打开",
   "remoteOpening": "正在打开…",
-  "remoteHostedNeverExpires": "永久有效",
-  "remoteHostedExpired": "已过期",
-  "remoteHostedExpiresToday": "今天到期",
-  "remoteHostedExpiresTomorrow": "明天到期",
-  "remoteHostedExpiresOn": "{date}到期",
-  "@remoteHostedExpiresOn": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteHostedDeleteTitle": "删除这个链接？",
-  "remoteHostedDeleteBody": "「{title}」的链接会立即失效",
-  "@remoteHostedDeleteBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "remoteHostedLinkDeleted": "已删除链接",
   "remoteUndo": "撤销",
-  "remoteHostedMyLinks": "我的分享链接",
-  "remoteHostedNoLinks": "还没有分享链接",
-  "remoteHostedErrDeleteNetwork": "没能删除，检查网络后重试",
-  "remoteHostedErrDelete": "没能删除，稍后再试",
   "remoteDirectoryPickerTitle": "选择文件夹",
   "remoteDirectoryChoose": "选择",
   "remoteDirectoryDefault": "默认工作目录",
@@ -8451,31 +8412,6 @@
       }
     }
   },
-  "remoteHostedMonthDate": "{month} 月 {day} 日",
-  "@remoteHostedMonthDate": {
-    "placeholders": {
-      "month": {
-        "type": "String"
-      },
-      "day": {
-        "type": "int"
-      }
-    }
-  },
-  "remoteHostedYearDate": "{year} 年 {month} 月 {day} 日",
-  "@remoteHostedYearDate": {
-    "placeholders": {
-      "year": {
-        "type": "int"
-      },
-      "month": {
-        "type": "String"
-      },
-      "day": {
-        "type": "int"
-      }
-    }
-  },
   "remoteHostKeyVerifyCommand": "在那台主机上运行 {command} 能看到同样的指纹。之后指纹一旦变化，App 会拒绝连接。",
   "@remoteHostKeyVerifyCommand": {
     "placeholders": {
@@ -8564,13 +8500,6 @@
   "remoteNetworkFallbackPathUnverified": "尚未确认 WebRTC 路径类型",
   "remoteNetworkSnapshotHint": "显示最近一次确认的路径与延迟，刷新可重新检测。",
   "remoteNetworkObservedAt": "最近观测",
-  "remoteHostedLoadFailed": "无法读取已保存的分享链接，请重试。",
-  "remoteHostedSaveFailed": "分享链接的更改尚未保存，请重试。",
-  "remoteHostedDeleteSaveFailed": "删除未完成，链接仍然有效。请重试。",
-  "remoteHostedUndoUnsaved": "本次删除已取消，但撤销尚未保存。重启后可能继续删除，请到“我的分享链接”重试保存。",
-  "remoteHostedUndoFailed": "无法恢复分享，删除可能已开始。请检查“我的分享链接”。",
-  "remoteHostedCreatedUnsaved": "链接已创建，可以复制使用，但尚未保存到本机。请保留链接，并到“我的分享链接”重试保存。",
-  "remoteHostedStopFailed": "未能停止分享，链接仍然有效。请重试。",
   "remoteNetworkLocalIpVersion": "手机 ICE IP 版本",
   "remoteNetworkRemoteIpVersion": "主机 ICE IP 版本",
   "remoteNetworkIceProtocol": "ICE 协议",
@@ -8761,7 +8690,6 @@
   "searchKwVoiceReading": "朗读,朗读的声音,TTS,音色,海星,暗潮,声音",
   "searchKwNotifications": "提醒,推送,横幅,消息,铃声",
   "searchKwReplyPrefs": "偏好,关于我,自我介绍,回答风格,称呼,AGENTS.md",
-  "searchKwSharedLinks": "分享链接,链接,公开链接,分享",
   "searchKwPhone": "无障碍,操作手机,自动点击,代操作,点按",
   "searchKwAppRules": "名单,黑名单,白名单,禁止,应用",
   "searchKwDnd": "免打扰,Shizuku,Sui,root,ADB,后台操作",
@@ -11774,18 +11702,6 @@
   "viewShareChat": "对话",
   "viewShareNoPermission": "没有存储权限，没能保存",
   "viewShareOpenFailed": "没能打开分享",
-  "viewShareLinkFailed": "没能生成链接，稍后再试",
-  "viewShareLinkText": "「{first}」· DSH Go 对话\n{second}",
-  "@viewShareLinkText": {
-    "placeholders": {
-      "first": {
-        "type": "String"
-      },
-      "second": {
-        "type": "String"
-      }
-    }
-  },
   "viewShareEmpty": "这个对话还没有内容",
   "viewShareMessageCount": "{count} 条消息",
   "@viewShareMessageCount": {
@@ -11806,7 +11722,6 @@
   "viewShareFileHint": "在 DSH Go 里回放、接着聊",
   "viewShareWebHint": "任何浏览器都能打开，不用联网",
   "viewShareMarkdownHint": "纯文本，随处可读",
-  "viewShareLinkHint": "端到端加密，服务器看不到内容",
   "viewSharePreview": "预览",
   "viewShareWhole": "整段对话",
   "viewShareScopeReply": "这条回复",
@@ -11815,7 +11730,6 @@
   "viewShareIncludeTools": "工具调用",
   "viewShareChatFile": "对话文件",
   "viewShareWebPage": "网页",
-  "viewShareLink": "链接",
   "viewShareAsImage": "图片",
   "viewShareAsFile": "文件",
   "viewShareAsText": "文字",

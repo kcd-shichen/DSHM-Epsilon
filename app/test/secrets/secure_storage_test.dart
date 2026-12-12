@@ -9,7 +9,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:dsh_app/remote/secret_store.dart';
 import 'package:dsh_app/secrets/secure_storage.dart';
-import 'package:dsh_app/share_hosted/hosted_links_state.dart';
 import 'package:dsh_app/state/provider_keys.dart';
 import 'package:dsh_app/state/settings_state.dart';
 
@@ -127,13 +126,11 @@ void main() {
     expect(calls, isEmpty);
   });
 
-  test('the four existing defaults retain Android keys, namespaces and const construction', () async {
+  test('the existing defaults retain Android keys, namespaces and const construction', () async {
     final remote = SecureSecretStore();
     const provider = SecureProviderKeyVault();
-    const hosted = SecureHostedLinkStore();
     await remote.write('password', 'ssh');
     await provider.write('custom', 'provider');
-    await hosted.save([]);
     final container = ProviderContainer();
     addTearDown(container.dispose);
     final ready = Completer<void>();
@@ -144,7 +141,7 @@ void main() {
     await container.read(settingsProvider.notifier).setApiKey('  deepseek  ');
     expect(await const FlutterSecureStorage().readAll(), {
       'remote.password': 'ssh',
-      'provider_key_custom': 'provider', 'hosted_links': '[]', 'deepseek_api_key': 'deepseek',
+      'provider_key_custom': 'provider', 'deepseek_api_key': 'deepseek',
     });
     expect(await provider.readAll(), {'custom': 'provider'});
     expect(calls, isEmpty);

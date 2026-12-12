@@ -47,7 +47,6 @@ Shows your DeepSeek account or API key and balance; tap it to open your account.
 - **Background running**: what happens to chats on this phone once the app leaves the screen; see [FAQ](11-faq.md).
 - **System permissions**: what each feature needs from HarmonyOS. [Open](dshgo://open/system-permissions)
 - **Privacy and sharing**:
-  - **My shared links**: see [Sharing and replay](07-sharing.md).
   - **Share configuration**: select the current host's settings, plugins, skills and personal preferences to share, and share them as a link, QR code or file.
   - **Upload chat logs to DeepSeek**: shown when the current host has it.
 
