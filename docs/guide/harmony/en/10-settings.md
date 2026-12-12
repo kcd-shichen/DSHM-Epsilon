@@ -57,7 +57,6 @@ Shows your DeepSeek account or API key and balance; tap it to open your account.
 
 ## Help and about
 
-- **Help**: takes "what can this app do" to a new chat, where the AI answers from this guide. Not shown in Web mode.
 - **Diagnostics**: inspect the environment, copy diagnostics, or **Let the AI read diagnostics**. See [FAQ](11-faq.md).
 - **About DSH Go**:
   - **Version**: the app version, such as 0.9.2 (10251234), with the build number in parentheses. When there's a new version, this row on the Settings page says **Update available**.

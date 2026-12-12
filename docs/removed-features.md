@@ -37,7 +37,7 @@
 | 4 | 美化：主题包与工坊 | 设置 › 外观 › 主题包与创意工坊 | `theme_packs_section.dart`、`theme_studio_sheet.dart`、社区主题源 | 与 workshop 共用，需拆分 | 主题包资产 |
 | 5 | 匿名统计 | 引导页 / 设置里的“发送匿名使用统计” | 已删（§4.7）；本地用量保留 | 已删（§4.7） | 无 |
 | 6 | 分享链接（托管） | 设置 › 隐私 › 我的分享链接 | 已删（§4.9）；本地分享保留 | 已删（§4.9） | 无 |
-| 7 | “问 AI”设置入口 | 设置 › 帮助与关于 › 问 AI | 只删设置入口与 `Spots.askAi`；**保留**风险提示/审批里的内联 askAi | 待查 | 无 |
+| 7 | “问 AI”设置入口 | 设置 › 帮助与关于 › 问 AI | 已删（§4.10）；风险提示/审批、顶栏与搜索内联保留 | 已删（§4.10） | 无 |
 
 ## 2. 第二刀：伙伴大块（单独一轮）
 
@@ -493,3 +493,23 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 真机验收：分享面板无「链接」、设置 › 隐私无「我的分享链接」；本地 `.dshgo`/分享码、图片/文件/文字分享与回放进得去。
 - **验收（2026-12-12）**：用户安装 `simplify12` 并确认；`diagnostics.md` 为 `1.4.1+12121325`；包内 hosted 类/键/页面 id/「我的分享链接」为 0，`go.dshtui.com` 仍在；`FlutterSecureStorage.xml` 无 `hosted_links` 旧键。组 6 关闭。
 - 收尾（2026-12-12）：删 4 个无引用文案键 `viewShareCreateLink`/`viewShareStop`/`viewShareStopTitle`/`viewShareStopped` 与两处旧链接注释；l10n 68 parts / 6137 keys；提交 `606242de9`（下个包带上，不影响已验收行为）。
+
+### 4.10 组 7：「问 AI」设置入口（2026-12-12）
+
+**目标**：只删设置 › 帮助与关于 › 使用帮助这一行与 `Spots.askAi`；保留风险提醒/审批、开启手机操控前的披露、手机操控/插件/远程主机三个顶栏、设置搜索无结果时的内联「问 AI」。
+
+**盘点（开工前）**
+- 入口：`settings_screen.dart` 的 `settings-ask-ai` 行（条件 `askAiAvailableProvider`）；`spots.dart` 的 `Spots.askAi` 与 `_rows`。
+- 只被该入口使用、随之失效：`AskAiTopic.overview`、`askAiQuestionOverview`、`askAiHelpTitle`、`askAiHelpSubtitle`、`searchKwHelp`。
+- 保留：其余 8 个 `AskAiTopic`、`askAiTooltip`、`askAiAboutApp/WithGuide/NoGuide`、`AskAiButton`/`AskAiLink`/`askAi`/`askAiQuestion`、搜索页 `searchAskAi` 内联。
+- 测试：`test/common/ask_ai_test.dart` 的「设置」组两条改为「设置不再有使用帮助行」；搜索无结果的内联测试不动。
+- 指南：`docs/guide/{zh,en,harmony/zh,harmony/en}/10-settings.md` 的「使用帮助 / Help」一条要删，跑 `guide_sync.py`。
+- 风险：设置首页/搜索 golden 会少一行（本机字体环境不重基线）；`AskAiTopic.values` 少一个，遍历测试仍应通过；搜索「帮助/问 AI」仍可能命中诊断/关于等行，不保证 0 命中。
+- 验收：设置 › 帮助与关于无「使用帮助」；搜索「使用帮助」不出现该行；风险提醒/审批/三个顶栏/搜索无结果的问 AI 仍可用；analyze、定向测试、CI、真机。
+
+**实施（2026-12-12）**
+- 删：`settings_screen.dart` 的 `settings-ask-ai` 行；`spots.dart` 的 `Spots.askAi` 与 `_rows` 条目；`AskAiTopic.overview`；文案 `askAiHelpTitle`、`askAiHelpSubtitle`、`askAiQuestionOverview`、`searchKwHelp`。
+- 保留：其余 8 个 `AskAiTopic`；风险提醒/审批里的 `AskAiLink`；开启手机操控前的披露；手机操控/插件/远程主机三个顶栏；设置搜索无结果时的 `searchAskAi` 内联；`askAiTooltip`。
+- 指南：四份 `10-settings.md`（zh/en、main/harmony）删「使用帮助 / Help」条，`guide_sync.py` 重新生成 32 个技能文件。
+- 测试：`test/common/ask_ai_test.dart` 的「设置」组改为断言没有「使用帮助」行；`ask_ai_test` + `settings_search_test` 40 通过，`our_rows_search` + `about_page` + `settings/index` 54 通过；`flutter analyze` 0 error / 26 issues（基线）；`l10n_merge` 68 parts / 6133 keys（原 6137）。
+- 待办：CI 出包 + 真机验收。

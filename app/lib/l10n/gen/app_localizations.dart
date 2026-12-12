@@ -26804,18 +26804,6 @@ abstract class L10n {
   /// **'问 AI'**
   String get askAiTooltip;
 
-  /// No description provided for @askAiHelpTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'使用帮助'**
-  String get askAiHelpTitle;
-
-  /// No description provided for @askAiHelpSubtitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'不懂的地方，问 AI'**
-  String get askAiHelpSubtitle;
-
   /// No description provided for @askAiAboutApp.
   ///
   /// In zh, this message translates to:
@@ -26833,12 +26821,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'这台主机没有 DSH Go 使用说明，回答可能不准确'**
   String get askAiNoGuide;
-
-  /// No description provided for @askAiQuestionOverview.
-  ///
-  /// In zh, this message translates to:
-  /// **'DSH Go 能做什么？我该从哪里开始？'**
-  String get askAiQuestionOverview;
 
   /// No description provided for @askAiQuestionPhoneControl.
   ///
@@ -27241,12 +27223,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'自动更新,检查更新'**
   String get searchKwUpdateAuto;
-
-  /// No description provided for @searchKwHelp.
-  ///
-  /// In zh, this message translates to:
-  /// **'帮助,教程,问 AI,怎么用,说明'**
-  String get searchKwHelp;
 
   /// No description provided for @searchKwStar.
   ///

@@ -14571,12 +14571,6 @@ class L10nZh extends L10n {
   String get askAiTooltip => '问 AI';
 
   @override
-  String get askAiHelpTitle => '使用帮助';
-
-  @override
-  String get askAiHelpSubtitle => '不懂的地方，问 AI';
-
-  @override
   String askAiAboutApp(String question) {
     return '关于 DSH Go App：$question';
   }
@@ -14588,9 +14582,6 @@ class L10nZh extends L10n {
 
   @override
   String get askAiNoGuide => '这台主机没有 DSH Go 使用说明，回答可能不准确';
-
-  @override
-  String get askAiQuestionOverview => 'DSH Go 能做什么？我该从哪里开始？';
 
   @override
   String get askAiQuestionPhoneControl => '手机操控是怎么工作的？有什么风险？';
@@ -14796,9 +14787,6 @@ class L10nZh extends L10n {
 
   @override
   String get searchKwUpdateAuto => '自动更新,检查更新';
-
-  @override
-  String get searchKwHelp => '帮助,教程,问 AI,怎么用,说明';
 
   @override
   String get searchKwStar => 'GitHub,星标,点赞';

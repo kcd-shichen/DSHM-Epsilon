@@ -703,15 +703,6 @@ abstract final class Spots {
     title: (l) => l.localeTitle,
     keywords: (l) => l.searchKwLanguage,
   );
-  static final askAi = SettingSpot(
-    'ask-ai',
-    page: SettingsPageId.hub,
-    group: _help,
-    title: (l) => l.askAiHelpTitle,
-    keywords: (l) => l.searchKwHelp,
-    condition: SpotCondition.nativeUi,
-  );
-
   // 模型.
   static final addProvider = SettingSpot(
     'add-provider',
@@ -1236,7 +1227,6 @@ final _rows = <SettingSpot>[
   Spots.chatTextSize,
   Spots.foldTurns,
   Spots.language,
-  Spots.askAi,
   Spots.addProvider,
   Spots.permissionCurrent,
   Spots.permissionDefault,

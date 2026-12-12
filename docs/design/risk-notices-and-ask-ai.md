@@ -4,7 +4,7 @@
 
 **结论**：风险提醒只在改变 AI 行为边界或授予系统权限的那一刻出现，分三档：高风险每次确认、中风险首次确认（「不再提示」默认勾上）、低风险就地说明。高、中两档用同一个底部弹层 `confirmRisk`（S9 的 `SheetDismissal.button`：标题 + ×，一句后果，一个写着具体动作的主键，可选的「不确定？问 AI」）。删除类沿用已经统一的居中确认框，只修颜色。
 
-「问 AI」不直接发送，而是新开一个对话，把问题预填进输入框。本机引擎上问题前面加 `/dsh-go-guide`，保证加载使用说明。远程主机上没有这个技能，所以 App 把对应的说明页作为附件带上；主机不收文件时，在输入框上方提示一句。入口只放在五类地方：风险提醒、开启手机操控前的披露、手机操控 / 插件 / 远程主机三个页面的顶栏，以及设置里的「使用帮助」。
+「问 AI」不直接发送，而是新开一个对话，把问题预填进输入框。本机引擎上问题前面加 `/dsh-go-guide`，保证加载使用说明。远程主机上没有这个技能，所以 App 把对应的说明页作为附件带上；主机不收文件时，在输入框上方提示一句。入口只放在四类地方：风险提醒、开启手机操控前的披露、手机操控 / 插件 / 远程主机三个页面的顶栏。设置里的「使用帮助」已于 2026-12-12（组 7）删除。
 
 ## 1. 现状清单
 
@@ -130,7 +130,6 @@
 
 | 入口 | 形式 | 问题（中） | 问题（英） | 远程附带的说明页 |
 |---|---|---|---|---|
-| 设置 › 关于 › **使用帮助** | 设置行，✦ 图标，副标题「不懂的地方，问 AI」 | dsh-go 能做什么？我该从哪里开始？ | What can dsh-go do, and where should I start? | 10-settings |
 | 手机操控页顶栏 | ✦ 玻璃圆键（44，和返回键镜像） | 手机操控是怎么工作的？有什么风险？ | How does phone control work, and what are the risks? | 04-phone-control |
 | 开启手机操控前的披露 | 「不确定？问 AI」 | 同上 | 同上 | 04-phone-control |
 | 插件页顶栏 | ✦，放在刷新键左边 | 插件能做什么？装第三方插件要注意什么？ | What can plugins do, and what should I watch for with third-party ones? | 08-plugins |
@@ -141,10 +140,12 @@
 | 风险提醒：访问手机文件 | 同上 | 「访问手机文件」打开后，AI 能读写哪些文件？怎么关掉？ | With “Access phone files” on, which files can AI read and change, and how do I turn it off? | 10-settings |
 | 风险提醒：本对话都允许 | 同上 | 「本对话都允许」会放行哪些操作？怎么关掉？ | What does “Allow for chat” let through, and how do I turn it off? | 01-chat |
 
+> 2026-12-12（组 7）：设置 › 帮助与关于 › 使用帮助 行已删除，`AskAiTopic.overview` 与 `askAiHelpTitle` / `askAiHelpSubtitle` / `askAiQuestionOverview` 一并删除；下表其余入口保留。
+
 **取舍**
 
 - 顶栏的 ✦ 只放在三个功能最复杂、也最容易出事的页面上。其他页面都不加，免得每页右上角都有一颗星。
-- 设置首页不放顶栏键，而是在「关于」里加一行带文字的「使用帮助」。想找帮助的人会去「关于」里找，带文字的一行也比一颗星更容易看懂。
+- 设置首页不再放「使用帮助」行（2026-12-12 组 7 删除）；设置搜索无结果时仍给「问 AI」。
 - 风险提醒里的「问 AI」放在主键下面，用小字。它是犹豫时的出路，不和主键抢视觉重心。
 - 宠物悬浮窗和自动审查的提醒不放「问 AI」：前者只是去系统设置授权，后者说明里没有写到。
 
@@ -163,7 +164,7 @@
 | 本对话都允许（中） | 本对话都允许？ / Allow everything in this chat? | 这个对话之后的命令和改动都直接放行，可在输入框上方随时关闭。 / Commands and changes in this chat run without asking. Turn it off above the message box anytime. | 全部允许 / Allow all |
 | 宠物显示在 App 外（中） | 显示在其他应用上层？ / Show over other apps? | 要在系统设置里为 dsh-go 打开「显示在其他应用上层」，宠物才能出现在别的 App 上。 / Turn on “Display over other apps” for dsh-go in system settings so your pet can appear outside the app. | 去设置 / Open settings |
 
-通用：「不再提示 / Don’t show again」「不确定？问 AI / Not sure? Ask AI」「问 AI / Ask AI」「使用帮助 / Help」「不懂的地方，问 AI / Ask AI about anything here」。远程提示：「这台主机没有 dsh-go 使用说明，回答可能不准确 / This host doesn’t have the dsh-go guide, so answers may be off」。
+通用：「不再提示 / Don’t show again」「不确定？问 AI / Not sure? Ask AI」「问 AI / Ask AI」。远程提示：「这台主机没有 dsh-go 使用说明，回答可能不准确 / This host doesn’t have the dsh-go guide, so answers may be off」。
 
 ## 6. 不在本次范围，给出建议
 

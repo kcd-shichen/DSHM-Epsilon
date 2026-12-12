@@ -210,25 +210,12 @@ void main() {
       return settings;
     }
 
-    testWidgets('关于 › 使用帮助 asks the overview question', (tester) async {
+    testWidgets('设置不再有「使用帮助」行', (tester) async {
       await pumpSettings(tester);
-      await tester.scrollUntilVisible(find.text('使用帮助'), 300, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(find.text('诊断'), 300, scrollable: find.byType(Scrollable).first);
       await tester.pumpAndSettle();
-      final row = find.widgetWithText(SettingsTile, '使用帮助');
-      expect(find.descendant(of: row, matching: find.text('问 AI')), findsOneWidget);
-      await tester.ensureVisible(row);
-      await tester.pumpAndSettle();
-      await tester.tap(row);
-      await tester.pumpAndSettle();
-      expect(_container(tester).read(composeInboxProvider).single.text, '/dsh-go-guide DSH Go 能做什么？我该从哪里开始？');
-    });
-
-    testWidgets('使用帮助 is not there in 网页模式', (tester) async {
-      await pumpSettings(tester, overrides: [askAiAvailableProvider.overrideWithValue(false)]);
-      await tester.scrollUntilVisible(find.text('社区'), 300, scrollable: find.byType(Scrollable).first);
-      await tester.pumpAndSettle();
-      expect(find.widgetWithText(SettingsTile, '社区'), findsOneWidget);
       expect(find.widgetWithText(SettingsTile, '使用帮助'), findsNothing);
+      expect(find.widgetWithText(SettingsTile, '诊断'), findsOneWidget);
     });
   });
 

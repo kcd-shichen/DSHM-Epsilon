@@ -15354,12 +15354,6 @@ class L10nEn extends L10n {
   String get askAiTooltip => 'Ask AI';
 
   @override
-  String get askAiHelpTitle => 'Help';
-
-  @override
-  String get askAiHelpSubtitle => 'Ask AI about anything here';
-
-  @override
   String askAiAboutApp(String question) {
     return 'About the DSH Go app: $question';
   }
@@ -15371,9 +15365,6 @@ class L10nEn extends L10n {
 
   @override
   String get askAiNoGuide => 'This host doesn’t have the DSH Go guide, so answers may be off';
-
-  @override
-  String get askAiQuestionOverview => 'What can DSH Go do, and where should I start?';
 
   @override
   String get askAiQuestionPhoneControl => 'How does phone control work, and what are the risks?';
@@ -15589,9 +15580,6 @@ class L10nEn extends L10n {
 
   @override
   String get searchKwUpdateAuto => 'auto update,updates';
-
-  @override
-  String get searchKwHelp => 'help,guide,ask ai,how to';
 
   @override
   String get searchKwStar => 'github,star';

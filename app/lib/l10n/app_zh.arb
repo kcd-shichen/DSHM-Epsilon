@@ -8625,8 +8625,6 @@
   "riskAllowForChatBody": "这个对话之后的命令和改动都直接放行，可在输入框上方随时关闭。",
   "riskAllowForChatAction": "全部允许",
   "askAiTooltip": "问 AI",
-  "askAiHelpTitle": "使用帮助",
-  "askAiHelpSubtitle": "不懂的地方，问 AI",
   "askAiAboutApp": "关于 DSH Go App：{question}",
   "@askAiAboutApp": {
     "placeholders": {
@@ -8644,7 +8642,6 @@
     }
   },
   "askAiNoGuide": "这台主机没有 DSH Go 使用说明，回答可能不准确",
-  "askAiQuestionOverview": "DSH Go 能做什么？我该从哪里开始？",
   "askAiQuestionPhoneControl": "手机操控是怎么工作的？有什么风险？",
   "askAiQuestionPhoneAlways": "手机操控选「始终免确认」会怎样？和「每次都询问」比风险在哪？",
   "askAiQuestionAppRules": "手机操控的应用名单有什么用？放开银行、支付类 App 有什么风险？",
@@ -8726,7 +8723,6 @@
   "searchKwVersion": "版本号,关于",
   "searchKwUpdate": "更新,升级,新版本",
   "searchKwUpdateAuto": "自动更新,检查更新",
-  "searchKwHelp": "帮助,教程,问 AI,怎么用,说明",
   "searchKwStar": "GitHub,星标,点赞",
   "searchKwLicenses": "许可证,开源,License",
   "searchKwDarkMode": "深色,浅色,暗色,夜间,深色模式,跟随系统,外观",
