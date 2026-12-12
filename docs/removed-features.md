@@ -513,3 +513,6 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 指南：四份 `10-settings.md`（zh/en、main/harmony）删「使用帮助 / Help」条，`guide_sync.py` 重新生成 32 个技能文件。
 - 测试：`test/common/ask_ai_test.dart` 的「设置」组改为断言没有「使用帮助」行；`ask_ai_test` + `settings_search_test` 40 通过，`our_rows_search` + `about_page` + `settings/index` 54 通过；`flutter analyze` 0 error / 26 issues（基线）；`l10n_merge` 68 parts / 6133 keys（原 6137）。
 - 待办：CI 出包 + 真机验收。
+- **出包（2026-12-12）**：CI run `48953614717` 成功，artifact `16608243054`，编自 `6df85ae07`；包 `simplify13-12121643`，versionCode `12121643`，sha256 `281e20d23d5bd1f21b376d47d5cf303e8374f857065811eec39fd604871394eb`，222,458,158 B。
+- 包内检查：`使用帮助`、`不懂的地方，问 AI`、`askAiHelpTitle`、`askAiHelpSubtitle`、`askAiQuestionOverview`、`searchKwHelp`、`settings-ask-ai`、`ask-ai` 均为 0；正向 `问 AI` 4 次、「不确定？问 AI」、「让 AI 看诊断」、「复制诊断信息」、插件/远程问题仍在；指南 `10-settings` 已无「使用帮助」条。
+- **待办：真机验收**（设置 › 帮助与关于无「使用帮助」；搜索「使用帮助」不再出现该行；风险提醒/审批、三个顶栏、搜索无结果的「问 AI」仍可用）。
