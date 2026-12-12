@@ -35,8 +35,8 @@
 | 2 | DSbot | 全部功能 / 抽屉入口 | `ui/bots`(20 文件) | 67 | 视入口而定 |
 | 3 | 宠物 | 设置 › 外观 › 宠物；桌面浮窗；快捷方式截图 | `ui/pets`(6.2k 行)、`lib/pets`(288K)、`assets/pets` 2.7M | 76 | PetOverlay / 悬浮窗（Kotlin） |
 | 4 | 美化：主题包与工坊 | 设置 › 外观 › 主题包与创意工坊 | `theme_packs_section.dart`、`theme_studio_sheet.dart`、社区主题源 | 与 workshop 共用，需拆分 | 主题包资产 |
-| 5 | 匿名统计 | 引导页 / 设置里的“发送匿名使用统计” | `usage/usage_stats.dart`（上报部分）、`ui/onboarding/usage_notice_row.dart` | 待查 | 无 |
-| 6 | 分享链接（托管） | 设置 › 隐私 › 我的分享链接 | `HostedLinksPage`、`lib/share_hosted`、`links` 里 hosted 分支 | 待查 | 无 |
+| 5 | 匿名统计 | 引导页 / 设置里的“发送匿名使用统计” | 已删（§4.7）；本地用量保留 | 已删（§4.7） | 无 |
+| 6 | 分享链接（托管） | 设置 › 隐私 › 我的分享链接 | 已删（§4.9）；本地分享保留 | 已删（§4.9） | 无 |
 | 7 | “问 AI”设置入口 | 设置 › 帮助与关于 › 问 AI | 只删设置入口与 `Spots.askAi`；**保留**风险提示/审批里的内联 askAi | 待查 | 无 |
 
 ## 2. 第二刀：伙伴大块（单独一轮）
@@ -101,8 +101,8 @@
   - 遗留（不影响功能）：`iosSpeechCallEndNoRecognizerSignedIn` 无引用键；`speech_audio` 通话 API 与 ohos `OhosSpeechCall` 无调用方；iOS/ohos 小组件与 `IOSCompanionVoice` 类名暂留
 - [x] 组 3 宠物（CI 成功、包内三检通过、2026-12-06 真机验收通过；`ui/pets`、宠物库/资源、聊天浮层、设置入口、Android 桌面浮窗、快捷方式截图已删；实时活动保留文字/计时，去掉宠物图；见 §4.5）
 - [x] 组 4 主题包与工坊（社区/工坊已随第二刀删；本刀清投稿校验门槛与宠物共享层；玻璃图标修复包 `simplify9-12070057`，2026-12-06 真机验收通过；见 §4.6）
-- [ ] 组 5 匿名统计（只删上报，保留本地用量）
-- [ ] 组 6 托管分享链接（`HostedLinksPage`，不动导出会话）
+- [x] 组 5 匿名统计（只删上报，保留本地用量；`simplify10c-12101125`，2026-12-10 真机验收；见 §4.7）
+- [x] 组 6 托管分享链接（`HostedLinksPage`，不动导出会话；`simplify12-12121325`，2026-12-12 真机验收；见 §4.9）
 - [ ] 组 7 “问 AI”设置入口（只删入口，保留风险提示里的内联）
 
 ### 4.1 宠物耦合图（删宠物前必须一起处理）
@@ -491,3 +491,5 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 出包：CI run `48935924336` 成功，artifact `16600057484`，编自 `7c96ece63`；包 `simplify12-12121325`，versionCode `12121325`，sha256 `f5f5b77d…`，222,458,370 B。
 - 包内检查：`HostedLinksPage`/`HostedShareClient`/`HostedLinksController`/`hostedLinksProvider`/`hostedShareClientProvider`/`remoteHosted`/`viewShareLink`/`ConversationLink`/`LinkExpiry`/`shared-links`/「我的分享链接」均为 0；`go.dshtui.com` 仍在（本地落地页/插件市场）。
 - 真机验收：分享面板无「链接」、设置 › 隐私无「我的分享链接」；本地 `.dshgo`/分享码、图片/文件/文字分享与回放进得去。
+- **验收（2026-12-12）**：用户安装 `simplify12` 并确认；`diagnostics.md` 为 `1.4.1+12121325`；包内 hosted 类/键/页面 id/「我的分享链接」为 0，`go.dshtui.com` 仍在；`FlutterSecureStorage.xml` 无 `hosted_links` 旧键。组 6 关闭。
+- 收尾（2026-12-12）：删 4 个无引用文案键 `viewShareCreateLink`/`viewShareStop`/`viewShareStopTitle`/`viewShareStopped` 与两处旧链接注释；l10n 68 parts / 6137 keys；提交 `606242de9`（下个包带上，不影响已验收行为）。
