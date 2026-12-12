@@ -537,3 +537,8 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 测试更新：风险提醒/手机页/插件/远程/聊天/设置搜索的 ask 用例删除或改为“没有入口”；`ask_ai_test` 删除；guide 技能测试删除，生命周期夹具改用 `dsh-go-support`。
 - 文档：CI 去掉 guide_sync；CONTRIBUTING/AGENTS/review 规则去掉 guide 同步；`docs/guide` 保留为文档。
 - 待办：CI 出包 + 真机验收。
+- **出包（2026-12-12）**：CI run `48963222993` 成功，artifact `16612164562`，编自 `6845e4c4e`；包 `simplify14-12121829`，versionCode `12121829`，sha256 `ce2b6529b4a10f4cf56eeb409dba2e0e548645bf90ab050f8bd87665947afdcf`，222,291,302 B。
+- 包内：技能目录只剩 `dsh-go-ui` / `dsh-go-plugin` / `dsh-go-support`；`dsh-go-guide`、`/dsh-go-guide`、`askAi`、`ask-ai`、`askAiTooltip`、`askAiAboutApp`、`使用帮助`、`不确定？问 AI` 均为 0。残留的「问 AI」1 次是 `diagnosticsForAiDone`（让 AI 看诊断的提示），「Ask AI」1 次是已删 DSbot 的死文案 `botsTeamCreateHint`，都不是问 AI 入口。
+- 正向：`让 AI 看诊断`、`复制诊断信息`、插件/远程主机/手机操控文案仍在。
+- **已知残留**：旧版已经安装过的 `$DSH_HOME/skills/dsh-go-guide/` 不会被新包自动删除；装 `simplify14` 后用 MT MCP 清理一次。
+- 待办：真机验收（无问 AI 入口；风险提醒/披露仍能确认；指南技能不再安装）。
