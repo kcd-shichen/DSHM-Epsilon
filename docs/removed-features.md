@@ -557,3 +557,6 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 31 文件、+31/−517；`flutter analyze` 0 error / 26 issues；l10n 68 parts / 6114 keys。
 - 定向测试 174 通过；失败 38 条全是 golden（字体环境）加 1 条 onboarding 状态 Sheet 的字体几何，非本刀逻辑回归。
 - 待办：CI 出包 + 真机验收。
+- **出包（2026-12-13）**：CI run `49001460363` 成功，artifact `16629001642`，编自 `88e3ae2e4`；包 `simplify15-12130106`，versionCode `12130106`，sha256 `f5ac49a6b9c18a4ff484930092f9d0677fe729a1d728426f64941a05a0cad772`，222,280,986 B。
+- 包内：欢迎页两句「把 DeepSeek 智能体」「开始使用」及厂商品牌文案均为 0；「系统电池优化」「保持在线」仍在。「允许后台高耗电」仍出现 1 次，来源是 onboarding 的无障碍/后台说明，不是后台指南的厂商段。
+- 待办：真机验收（首启不再有品牌欢迎页；后台指南只剩系统电池、保护开关与保持在线两步）。
