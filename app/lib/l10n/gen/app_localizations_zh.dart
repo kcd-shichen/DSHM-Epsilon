@@ -2555,9 +2555,6 @@ class L10nZh extends L10n {
   String get catalogDiagnostics => '诊断';
 
   @override
-  String get catalogDiagnosticsSummary => '导出诊断包';
-
-  @override
   String get catalogWebSummary => 'DSH 官方界面';
 
   @override
@@ -8994,9 +8991,6 @@ class L10nZh extends L10n {
   String get phoneDiagnosticsSaving => '正在存到「下载」…';
 
   @override
-  String get phoneDiagnosticsShare => '分享诊断包';
-
-  @override
   String get phoneDiagnosticsShareHint => '附在问题反馈里';
 
   @override
@@ -14739,7 +14733,7 @@ class L10nZh extends L10n {
   String get phoneRuntimeUpgradeManifest => '无法安全识别运行时更新清单，更新已停止，原环境保留。请核对安装包并联系维护者，不要直接重置。';
 
   @override
-  String get phoneRuntimeUpgradeInterrupted => '运行时升级尚未完成，数据与恢复现场已保留。请重试安装；仍失败时导出诊断并联系维护者，不要重置或删除恢复目录。';
+  String get phoneRuntimeUpgradeInterrupted => '运行时升级尚未完成，数据与恢复现场已保留。请重试安装；仍失败时复制诊断信息并联系维护者，不要重置或删除恢复目录。';
 
   @override
   String get phoneRuntimeUpgradeSymlink => '现有环境的系统路径已被自定义链接替换，无法安全更新。原环境保留，请先备份并联系维护者处理。';
@@ -14827,7 +14821,7 @@ class L10nZh extends L10n {
   String get searchKwSystemAccess => '权限一览,授权,悬浮窗,无障碍,后台弹出界面,麦克风,文件访问,通知权限,受限制的设置,补开权限';
 
   @override
-  String get searchKwDiagnostics => '日志,排障,诊断包,问题反馈,报错';
+  String get searchKwDiagnostics => '日志,排障,诊断信息,报错';
 
   @override
   String get searchKwModels => '模型渠道,渠道,供应商,换模型,OpenRouter,ChatGPT,Claude';
@@ -16651,16 +16645,7 @@ class L10nZh extends L10n {
   String get phoneStartupPortNotReady => '已收到启动标记，但本机服务端口尚未就绪，请查看日志';
 
   @override
-  String get stateDiagnosticsSubject => 'DSH Go 诊断包';
-
-  @override
   String get stateStoragePermission => '没有存储权限，存不进「下载」';
-
-  @override
-  String get stateDiagnosticsStorageFull => '存储空间不足，没能生成诊断包';
-
-  @override
-  String get stateDiagnosticsExportFailed => '没能导出诊断包';
 
   @override
   String get stateSignInExpired => '登录已失效，请重新登录';
@@ -17149,13 +17134,13 @@ class L10nZh extends L10n {
   String get stateChatMissing => '这个对话已经不在了';
 
   @override
-  String get stateChatFormatUnsupported => '当前引擎无法读取此对话的日志格式，请导出诊断包排查';
+  String get stateChatFormatUnsupported => '当前引擎无法读取此对话的日志格式，请复制诊断信息排查';
 
   @override
   String get stateEngineUnsupported => '当前引擎版本不支持';
 
   @override
-  String get stateEngineServiceUnavailable => '所需的引擎服务未就绪，请查看引擎日志或导出诊断包';
+  String get stateEngineServiceUnavailable => '所需的引擎服务未就绪，请查看引擎日志或复制诊断信息';
 
   @override
   String get stateEngineOperationUnavailable => '引擎当前无法执行此操作，请查看引擎日志';

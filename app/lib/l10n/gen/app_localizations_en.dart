@@ -2707,9 +2707,6 @@ class L10nEn extends L10n {
   String get catalogDiagnostics => 'Diagnostics';
 
   @override
-  String get catalogDiagnosticsSummary => 'Export diagnostics bundle';
-
-  @override
   String get catalogWebSummary => 'Official DSH interface';
 
   @override
@@ -9521,9 +9518,6 @@ class L10nEn extends L10n {
   String get phoneDiagnosticsSaving => 'Saving to Downloads…';
 
   @override
-  String get phoneDiagnosticsShare => 'Share diagnostics bundle';
-
-  @override
   String get phoneDiagnosticsShareHint => 'Attach to a bug report';
 
   @override
@@ -15561,7 +15555,7 @@ class L10nEn extends L10n {
 
   @override
   String get phoneRuntimeUpgradeInterrupted =>
-      'The runtime upgrade is incomplete. Your data and recovery state were kept. Retry installation. If it still fails, export diagnostics and contact the maintainer; do not reset or delete recovery directories.';
+      'The runtime upgrade is incomplete. Your data and recovery state were kept. Retry installation. If it still fails, copy diagnostics and contact the maintainer; do not reset or delete recovery directories.';
 
   @override
   String get phoneRuntimeUpgradeSymlink =>
@@ -17628,16 +17622,7 @@ class L10nEn extends L10n {
       'The startup token arrived, but the local service port did not become ready. Check the logs.';
 
   @override
-  String get stateDiagnosticsSubject => 'DSH Go diagnostics bundle';
-
-  @override
   String get stateStoragePermission => 'No storage permission to save to Downloads';
-
-  @override
-  String get stateDiagnosticsStorageFull => 'Not enough storage to create the diagnostics bundle';
-
-  @override
-  String get stateDiagnosticsExportFailed => 'Couldn’t export diagnostics bundle';
 
   @override
   String get stateSignInExpired => 'Sign-in expired. Sign in again.';
@@ -18129,14 +18114,14 @@ class L10nEn extends L10n {
 
   @override
   String get stateChatFormatUnsupported =>
-      'This engine cannot read this chat\'s log format. Export diagnostics to investigate.';
+      'This engine cannot read this chat\'s log format. Copy diagnostics to investigate.';
 
   @override
   String get stateEngineUnsupported => 'Not supported by this engine version';
 
   @override
   String get stateEngineServiceUnavailable =>
-      'The required engine service is not ready. Check the engine logs or export diagnostics.';
+      'The required engine service is not ready. Check the engine logs or copy diagnostics.';
 
   @override
   String get stateEngineOperationUnavailable =>

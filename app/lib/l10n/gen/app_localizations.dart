@@ -4856,12 +4856,6 @@ abstract class L10n {
   /// **'诊断'**
   String get catalogDiagnostics;
 
-  /// No description provided for @catalogDiagnosticsSummary.
-  ///
-  /// In zh, this message translates to:
-  /// **'导出诊断包'**
-  String get catalogDiagnosticsSummary;
-
   /// No description provided for @catalogWebSummary.
   ///
   /// In zh, this message translates to:
@@ -16754,12 +16748,6 @@ abstract class L10n {
   /// **'正在存到「下载」…'**
   String get phoneDiagnosticsSaving;
 
-  /// No description provided for @phoneDiagnosticsShare.
-  ///
-  /// In zh, this message translates to:
-  /// **'分享诊断包'**
-  String get phoneDiagnosticsShare;
-
   /// No description provided for @phoneDiagnosticsShareHint.
   ///
   /// In zh, this message translates to:
@@ -27119,7 +27107,7 @@ abstract class L10n {
   /// No description provided for @phoneRuntimeUpgradeInterrupted.
   ///
   /// In zh, this message translates to:
-  /// **'运行时升级尚未完成，数据与恢复现场已保留。请重试安装；仍失败时导出诊断并联系维护者，不要重置或删除恢复目录。'**
+  /// **'运行时升级尚未完成，数据与恢复现场已保留。请重试安装；仍失败时复制诊断信息并联系维护者，不要重置或删除恢复目录。'**
   String get phoneRuntimeUpgradeInterrupted;
 
   /// No description provided for @phoneRuntimeUpgradeSymlink.
@@ -27287,7 +27275,7 @@ abstract class L10n {
   /// No description provided for @searchKwDiagnostics.
   ///
   /// In zh, this message translates to:
-  /// **'日志,排障,诊断包,问题反馈,报错'**
+  /// **'日志,排障,诊断信息,报错'**
   String get searchKwDiagnostics;
 
   /// No description provided for @searchKwModels.
@@ -30644,29 +30632,11 @@ abstract class L10n {
   /// **'已收到启动标记，但本机服务端口尚未就绪，请查看日志'**
   String get phoneStartupPortNotReady;
 
-  /// No description provided for @stateDiagnosticsSubject.
-  ///
-  /// In zh, this message translates to:
-  /// **'DSH Go 诊断包'**
-  String get stateDiagnosticsSubject;
-
   /// No description provided for @stateStoragePermission.
   ///
   /// In zh, this message translates to:
   /// **'没有存储权限，存不进「下载」'**
   String get stateStoragePermission;
-
-  /// No description provided for @stateDiagnosticsStorageFull.
-  ///
-  /// In zh, this message translates to:
-  /// **'存储空间不足，没能生成诊断包'**
-  String get stateDiagnosticsStorageFull;
-
-  /// No description provided for @stateDiagnosticsExportFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'没能导出诊断包'**
-  String get stateDiagnosticsExportFailed;
 
   /// No description provided for @stateSignInExpired.
   ///
@@ -31643,7 +31613,7 @@ abstract class L10n {
   /// No description provided for @stateChatFormatUnsupported.
   ///
   /// In zh, this message translates to:
-  /// **'当前引擎无法读取此对话的日志格式，请导出诊断包排查'**
+  /// **'当前引擎无法读取此对话的日志格式，请复制诊断信息排查'**
   String get stateChatFormatUnsupported;
 
   /// No description provided for @stateEngineUnsupported.
@@ -31655,7 +31625,7 @@ abstract class L10n {
   /// No description provided for @stateEngineServiceUnavailable.
   ///
   /// In zh, this message translates to:
-  /// **'所需的引擎服务未就绪，请查看引擎日志或导出诊断包'**
+  /// **'所需的引擎服务未就绪，请查看引擎日志或复制诊断信息'**
   String get stateEngineServiceUnavailable;
 
   /// No description provided for @stateEngineOperationUnavailable.

@@ -445,7 +445,7 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 诊断页 538→189 行：保留运行时/连接信息、复制报告、让 AI 看诊断、`DirectEngineSettings`；删自动分析/输入法诊断/导出卡。
 - 原生：Android 删 `SystemImeEvidence.kt`/`SystemImeLogcat.kt`/`SystemImePrompt.kt`、`BackgroundControl.collectSystemIme`、`PrivilegedDisplayCore` 的 `OP_COLLECT_SYSTEM_IME` 分支与 Proto 常量；ohos 删 IME 分支（保留 AbilityAware 供字号）；iOS 无 IME。
 - 设置：删 `AppSettings.automaticDiagnostics` 与 `setAutomaticDiagnostics`；旧 prefs 键 `automatic_diagnostics` 惰性保留。
-- 文案：删 `diagnostics_{zh,en}.arb` 与 `phoneDiagnosticsExport`；`l10n_merge` 68 parts / 6185 keys。指南 4 份 FAQ/10-settings、harmony README、`dsh-go-support` 技能同步；`guide_sync` 32 文件。
+- 文案：删 `diagnostics_{zh,en}.arb` 与 `phoneDiagnosticsExport`；`l10n_merge` 68 parts / 6180 keys。指南 4 份 FAQ/10-settings、harmony README、`dsh-go-support` 技能同步；`guide_sync` 32 文件。
 - 测试：删自动/IME/导出/ZIP 相关 17 个 Dart 文件与 2 个 Android 测试；其余 bundle 断言改为 `diagnosticsSections` 或 `snapshot.appErrors`。`test/diagnostics` + safe_mode + settings search + 相关 chat/engine 共 519 通过；14 条失败均为本机字体替身环境的 golden（safe_mode 的 engine_failed/banner 因删「导出诊断包」链接需要重基线）。
 - 验证：`flutter analyze` 0 error / 25 issues（基线）；Android `compileX64DebugKotlin` + `compileX64DebugUnitTestKotlin` BUILD SUCCESSFUL；`l10n_merge --check`、`guide_sync --check` 通过。
 - 待办：CI 出包 + 真机（诊断页无自动/IME/导出；复制与让 AI 看诊断正常；启动快照仍生成）。
