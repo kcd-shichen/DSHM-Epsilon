@@ -18,7 +18,6 @@ import '../../state/phone_state.dart';
 import '../../state/phone_turn_end.dart';
 import '../common/app_sheet.dart';
 import '../common/app_dialog.dart';
-import '../common/ask_ai.dart';
 import '../common/brief_notice.dart';
 import '../common/risk_notice.dart';
 import '../common/feature_tile.dart';
@@ -345,7 +344,6 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     return AppPage.list(
       title: l10n.phoneControlTitle,
       subtitle: Text(l10n.phoneControlSubtitle),
-      actions: const [AskAiButton(AskAiTopic.phoneControl)],
       children: [
         if (blocker != null) ...[_BlockerNote(blocker), const SizedBox(height: 10)],
         OverviewCard(

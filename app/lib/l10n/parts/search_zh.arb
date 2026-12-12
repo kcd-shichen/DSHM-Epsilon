@@ -2,7 +2,6 @@
   "searchApiKey": "API Key",
   "searchNeedsLocal": "连接本机时可用",
   "searchNeedsPhoneControl": "开启手机操控后可用",
-  "searchNeedsNativeUi": "原生界面可用",
   "searchNeedsEngineField": "当前主机提供时可用",
   "searchNeedsAnimations": "开启动画时可用",
   "searchNeedsChat": "打开对话时可用",
@@ -94,14 +93,6 @@
   "searchRecent": "最近",
   "searchFeatures": "功能",
   "searchNoResults": "没有找到相关设置",
-  "searchAskAi": "问 AI：「{query}」",
-  "@searchAskAi": {
-    "placeholders": {
-      "query": {
-        "type": "String"
-      }
-    }
-  },
   "searchKwPersonalization": "个性化,偏好,风格,习惯",
   "searchKwInterface": "原生,网页,网页模式,网页版,通用设置",
   "searchKwPrivacy": "隐私,数据,日志,分享",

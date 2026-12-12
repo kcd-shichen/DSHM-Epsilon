@@ -24,7 +24,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/l10n.dart';
 import '../runtime/runtime_bridge.dart';
 import '../runtime/runtime_state.dart';
-import '../state/android_features.dart' show operatingSystemProvider;
 import '../state/hosts_state.dart';
 import 'ui_config_state.dart';
 
@@ -37,12 +36,7 @@ const uiSkillAssetDir = 'assets/skills/dsh-go-ui/';
 /// Installed and kept current exactly like [uiSkillName], in its own folder.
 const pluginSkillName = 'dsh-go-plugin';
 
-/// The third: the app's own user guide (docs/guide, built into
-/// assets/skills/dsh-go-guide/ by tool/guide_sync.py), so the agent can answer
-/// how to use the app. Read-only; installed and kept current the same way.
-const guideSkillName = 'dsh-go-guide';
-
-/// The fourth: troubleshooting and bug-report playbook. Reads the diagnostics
+/// The third: troubleshooting and bug-report playbook. Reads the diagnostics
 /// snapshot the app writes into the engine (`$DSH_HOME/dsh-app/diagnostics.md`)
 /// and turns a symptom into a redacted environment summary / issue draft.
 const supportSkillName = 'dsh-go-support';
@@ -165,14 +159,10 @@ typedef UiSkillBundleLoader = Future<UiSkillBundle> Function();
 final uiSkillBundleLoaderProvider = Provider<UiSkillBundleLoader>((ref) => loadUiSkillBundle);
 
 /// The other skills installed next to [uiSkillName] on each engine start.
-final extraSkillLoadersProvider = Provider<List<UiSkillBundleLoader>>((ref) {
-  final os = ref.watch(operatingSystemProvider);
-  return [
-    () => loadUiSkillBundle(null, pluginSkillName),
-    () => loadUiSkillBundle(null, guideSkillName, os),
-    () => loadUiSkillBundle(null, supportSkillName),
-  ];
-});
+final extraSkillLoadersProvider = Provider<List<UiSkillBundleLoader>>((ref) => [
+  () => loadUiSkillBundle(null, pluginSkillName),
+  () => loadUiSkillBundle(null, supportSkillName),
+]);
 
 /// Installs the skill each time the on-device engine comes up (and at launch
 /// when it is already running); the state is the last result (null before

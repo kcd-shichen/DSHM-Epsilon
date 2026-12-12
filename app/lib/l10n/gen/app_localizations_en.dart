@@ -15329,9 +15329,6 @@ class L10nEn extends L10n {
   String get riskDontShowAgain => 'Don’t show again';
 
   @override
-  String get riskAskAi => 'Not sure? Ask AI';
-
-  @override
   String get riskConfirmAlwaysAction => 'Skip confirmation';
 
   @override
@@ -15349,50 +15346,6 @@ class L10nEn extends L10n {
 
   @override
   String get riskAllowForChatAction => 'Allow all';
-
-  @override
-  String get askAiTooltip => 'Ask AI';
-
-  @override
-  String askAiAboutApp(String question) {
-    return 'About the DSH Go app: $question';
-  }
-
-  @override
-  String askAiWithGuide(String question) {
-    return 'About the DSH Go app: $question\nPlease answer from the attached guide.';
-  }
-
-  @override
-  String get askAiNoGuide => 'This host doesn’t have the DSH Go guide, so answers may be off';
-
-  @override
-  String get askAiQuestionPhoneControl => 'How does phone control work, and what are the risks?';
-
-  @override
-  String get askAiQuestionPhoneAlways =>
-      'What changes with “Always skip confirmation” in phone control, and how is it riskier than asking each time?';
-
-  @override
-  String get askAiQuestionAppRules =>
-      'What is the app list in phone control for, and what are the risks of allowing banking and payment apps?';
-
-  @override
-  String get askAiQuestionFullAccess => 'What happens with full access on, and what are the risks?';
-
-  @override
-  String get askAiQuestionPhoneFiles =>
-      'With “Access phone files” on, which files can AI read and change, and how do I turn it off?';
-
-  @override
-  String get askAiQuestionAllowForChat => 'What does “Allow for chat” let through, and how do I turn it off?';
-
-  @override
-  String get askAiQuestionPlugins => 'What can plugins do, and what should I watch for with third-party ones?';
-
-  @override
-  String get askAiQuestionRemote =>
-      'How do I connect my own computer or server, and how is that different from this phone?';
 
   @override
   String get phoneRuntimeUpgradeBase =>
@@ -15441,9 +15394,6 @@ class L10nEn extends L10n {
 
   @override
   String get searchNeedsPhoneControl => 'Available once phone control is on';
-
-  @override
-  String get searchNeedsNativeUi => 'Available in the native interface';
 
   @override
   String get searchNeedsEngineField => 'Available when the host has it';
@@ -15720,11 +15670,6 @@ class L10nEn extends L10n {
 
   @override
   String get searchNoResults => 'No matching settings';
-
-  @override
-  String searchAskAi(String query) {
-    return 'Ask AI: “$query”';
-  }
 
   @override
   String get searchKwPersonalization => 'personalization,preferences,style';

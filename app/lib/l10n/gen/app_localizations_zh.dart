@@ -14547,9 +14547,6 @@ class L10nZh extends L10n {
   String get riskDontShowAgain => '不再提示';
 
   @override
-  String get riskAskAi => '不确定？问 AI';
-
-  @override
   String get riskConfirmAlwaysAction => '始终免确认';
 
   @override
@@ -14566,46 +14563,6 @@ class L10nZh extends L10n {
 
   @override
   String get riskAllowForChatAction => '全部允许';
-
-  @override
-  String get askAiTooltip => '问 AI';
-
-  @override
-  String askAiAboutApp(String question) {
-    return '关于 DSH Go App：$question';
-  }
-
-  @override
-  String askAiWithGuide(String question) {
-    return '关于 DSH Go App：$question\n请按附件里的使用说明回答。';
-  }
-
-  @override
-  String get askAiNoGuide => '这台主机没有 DSH Go 使用说明，回答可能不准确';
-
-  @override
-  String get askAiQuestionPhoneControl => '手机操控是怎么工作的？有什么风险？';
-
-  @override
-  String get askAiQuestionPhoneAlways => '手机操控选「始终免确认」会怎样？和「每次都询问」比风险在哪？';
-
-  @override
-  String get askAiQuestionAppRules => '手机操控的应用名单有什么用？放开银行、支付类 App 有什么风险？';
-
-  @override
-  String get askAiQuestionFullAccess => '「完全权限」打开后会怎样？有什么风险？';
-
-  @override
-  String get askAiQuestionPhoneFiles => '「访问手机文件」打开后，AI 能读写哪些文件？怎么关掉？';
-
-  @override
-  String get askAiQuestionAllowForChat => '「本对话都允许」会放行哪些操作？怎么关掉？';
-
-  @override
-  String get askAiQuestionPlugins => '插件能做什么？装第三方插件要注意什么？';
-
-  @override
-  String get askAiQuestionRemote => '怎么连接自己的电脑或服务器？和用本机有什么不同？';
 
   @override
   String get phoneRuntimeUpgradeBase => '新引擎与现有 Linux 环境不能确认兼容，更新已停止。原环境和已装工具没有删除。请先完整备份，再联系维护者迁移；不要直接重置或卸载 App。';
@@ -14649,9 +14606,6 @@ class L10nZh extends L10n {
 
   @override
   String get searchNeedsPhoneControl => '开启手机操控后可用';
-
-  @override
-  String get searchNeedsNativeUi => '原生界面可用';
 
   @override
   String get searchNeedsEngineField => '当前主机提供时可用';
@@ -14925,11 +14879,6 @@ class L10nZh extends L10n {
 
   @override
   String get searchNoResults => '没有找到相关设置';
-
-  @override
-  String searchAskAi(String query) {
-    return '问 AI：「$query」';
-  }
 
   @override
   String get searchKwPersonalization => '个性化,偏好,风格,习惯';

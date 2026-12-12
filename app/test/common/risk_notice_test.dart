@@ -1,22 +1,18 @@
 // The risk notice (ui/common/risk_notice.dart): when each tier shows, what
-// 「不再提示」 stores, where 「问 AI」 goes, and the sheet's geometry — the main
-// key on both 20 gutters, the checkbox's square on the same edge, the 问 AI
-// key centred with even room inside, the × level with the title's first line —
-// at 320 and 390 wide and 1, 1.3 and 2× text, in light and dark.
+// 「不再提示」 stores, and the sheet's geometry — the main key on both 20
+// gutters, the checkbox's square on the same edge, the × level with the
+// title's first line — at 320 and 390 wide and 1, 1.3 and 2× text, in light
+// and dark.
 //
 //   flutter test --update-goldens test/common/risk_notice_test.dart
 
 import 'package:dsh_app/l10n/l10n.dart';
-import 'package:dsh_app/state/ask_ai.dart';
-import 'package:dsh_app/state/compose_inbox.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/risk_notice_store.dart';
 import 'package:dsh_app/ui/common/app_sheet.dart';
-import 'package:dsh_app/ui/common/ask_ai.dart';
 import 'package:dsh_app/ui/common/risk_notice.dart';
 import 'package:dsh_app/ui/common/side_insets.dart';
-import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -226,75 +222,6 @@ void main() {
     });
   });
 
-  group('问 AI', () {
-    testWidgets('closes the notice, does not go ahead, and opens the question', (tester) async {
-      final store = MemoryRiskStore();
-      final bench = await _pump(tester, () => RiskNotices.allowForChat, store: store);
-      await bench.open();
-      await tester.tap(find.text('不确定？问 AI'));
-      await tester.pumpAndSettle();
-      expect(_sheet, findsNothing);
-      expect(bench.results, [false]);
-      expect(store.ids, isEmpty, reason: 'asking is not confirming');
-      final queued = bench.container.read(composeInboxProvider).single;
-      expect(queued.text, '/dsh-go-guide 「本对话都允许」会放行哪些操作？怎么关掉？');
-    });
-
-    testWidgets('only where the guide covers the topic', (tester) async {
-      final bench = await _pump(tester, () => RiskNotices.autoReview);
-      await bench.open();
-      expect(find.byType(AskAiLink), findsNothing);
-    });
-
-    testWidgets('never in 网页模式', (tester) async {
-      final bench = await _pump(
-        tester,
-        () => RiskNotices.fullAccess,
-        overrides: [askAiAvailableProvider.overrideWithValue(false)],
-      );
-      await bench.open();
-      expect(find.byType(AskAiLink), findsNothing);
-      // The notice itself still guards the switch.
-      expect(_confirm, findsOneWidget);
-    });
-
-    testWidgets('every notice with a question has one', (tester) async {
-      final notices = [
-        RiskNotices.phoneConfirmAlways,
-        RiskNotices.appRule('支付宝', fromDeny: true),
-        RiskNotices.appRule('微信', fromDeny: false),
-        RiskNotices.fullAccess,
-        RiskNotices.phoneFiles,
-        RiskNotices.allowForChat,
-      ];
-      for (final n in notices) {
-        expect(n.ask, isNotNull, reason: n.id);
-        expect(n.ask!.question, isNotEmpty);
-      }
-      expect(RiskNotices.autoReview.ask, isNull);
-      expect(RiskNotices.rootChannel.ask, isNull);
-      // High where a whole class of checks goes; medium where it is bounded.
-      expect(
-        {
-          for (final n in [...notices, RiskNotices.autoReview, RiskNotices.rootChannel])
-            n.id: n.level,
-        },
-        {
-          'phone.confirm-always': RiskLevel.high,
-          'phone.app-rule.allow': RiskLevel.high,
-          'phone.app-rule.skip-steps': RiskLevel.high,
-          'permission.full-access': RiskLevel.high,
-          'settings.phone-files': RiskLevel.high,
-          'chat.allow-for-chat': RiskLevel.medium,
-          'permission.auto-review': RiskLevel.medium,
-          'pets.overlay-permission': RiskLevel.medium,
-          // Only the root manager's own prompt comes next: said once.
-          'phone.root': RiskLevel.medium,
-        },
-      );
-    });
-  });
-
   group('geometry', () {
     for (final width in [320.0, 390.0]) {
       for (final scale in [1.0, 1.3, 2.0]) {
@@ -336,23 +263,6 @@ void main() {
             final closeCircle = tester.getRect(find.descendant(of: _close, matching: find.byType(DecoratedBox)).first);
             expect(titleTop + firstLine / 2, moreOrLessEquals(closeCircle.center.dy, epsilon: 1));
             expect(sheet.right - closeCircle.right, moreOrLessEquals(kSheetGutter, epsilon: .01));
-
-            // 问 AI: centred, the same room before the sparkle as after the words.
-            final link = tester.getRect(find.byType(AskAiLink));
-            expect(link.center.dx, moreOrLessEquals(sheet.center.dx, epsilon: .5));
-            final sparkle = tester.getRect(
-              find.descendant(of: find.byType(AskAiLink), matching: find.byIcon(AppIcons.askAi)),
-            );
-            final words = tester.getRect(
-              find.descendant(of: find.byType(AskAiLink), matching: find.byType(RichText)).last,
-            );
-            expect(sparkle.center.dy, moreOrLessEquals(words.center.dy, epsilon: 1));
-            // The sparkle grows with the words, and its own air with it.
-            expect(sparkle.height, moreOrLessEquals(AskAiLink.iconSize * scale, epsilon: .01));
-            final before = sparkle.left + AskAiLink.leadingAir * scale - link.left;
-            final after = link.right - words.right;
-            expect(before, moreOrLessEquals(after, epsilon: .5));
-            expect(link.top - key.bottom, greaterThanOrEqualTo(4));
 
             if (medium) {
               // The checkbox's square sits on the main key's left edge.

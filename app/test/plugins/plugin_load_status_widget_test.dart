@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
-import 'package:dsh_app/state/compose_inbox.dart';
 import 'package:dsh_app/state/engine_settings_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/ui/common/list_page_row.dart';
@@ -124,34 +123,6 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
-
-  testWidgets('问 AI sits before refresh and asks about plugins', (tester) async {
-    final carrier = FakePluginCarrier();
-    final client = DshClient.withCarrier(carrier);
-    addTearDown(client.close);
-    carrier.handlers['pluginManager/listBundles'] = (_) => <Object?>[];
-    carrier.handlers['pluginInventory/list'] = (_) => {'entries': <Object?>[]};
-    usePhoneView(tester);
-    await tester.pumpWidget(
-      testApp(
-        const PluginsScreen(),
-        overrides: [
-          ...pluginOverrides(fakeHost(client), selectHost: false),
-          activeHostProvider.overrideWith(() => FixedHost(HostRef.local)),
-        ],
-      ),
-    );
-    await tester.pumpAndSettle();
-    final ask = tester.getRect(find.byTooltip('问 AI'));
-    final refresh = tester.getRect(find.byTooltip('刷新'));
-    expect(ask.size, refresh.size);
-    expect(ask.top, refresh.top);
-    expect(refresh.left - ask.right, 8, reason: 'the bar spaces its keys 8 apart');
-    await tester.tap(find.byTooltip('问 AI'));
-    await tester.pumpAndSettle();
-    final c = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
-    expect(c.read(composeInboxProvider).single.text, '/dsh-go-guide 插件能做什么？装第三方插件要注意什么？');
-  });
 
   testWidgets('partial load exposes the exact failing row and no invented runtime cause', (tester) async {
     await _pump(tester, inventory: _inventory());

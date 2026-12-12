@@ -1,7 +1,7 @@
 // 搜索设置: the field on top; before typing, a few common words and the last
 // searches; then results in two groups (设置, 功能), each a title and the way
-// there; with none, 「问 AI」 with the question as typed. A result opens its
-// page straight over this one — back comes here — with the row lit.
+// there; with none, a no-results line. A result opens its page straight over
+// this one — back comes here — with the row lit.
 
 import 'dart:async';
 
@@ -12,7 +12,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../l10n/l10n.dart';
 import '../../../performance/performance_state.dart';
 import '../../../state/android_features.dart';
-import '../../../state/ask_ai.dart' show askAiAvailableProvider;
 import '../../../state/engine_settings_state.dart';
 import '../../../state/hosts_state.dart';
 import '../../../state/phone_state.dart';
@@ -20,7 +19,6 @@ import '../../../state/plugin_config/plugin_config_state.dart';
 import '../../../state/plugins_state.dart';
 import '../../../state/sessions_state.dart';
 import '../../common/app_sheet.dart' show groupTitleStyle;
-import '../../common/ask_ai.dart';
 import '../../common/capsule_chip.dart';
 import '../../common/list_page_row.dart';
 import '../../common/search_capsule.dart';
@@ -69,7 +67,6 @@ String? unavailableReason(WidgetRef ref, SpotCondition? condition, L10n l10n) {
     null => true,
     SpotCondition.localHost => ref.watch(activeHostProvider).isLocal,
     SpotCondition.phoneControlOn => ref.watch(phoneProvider.select((s) => !s.loaded || s.status.enabled)),
-    SpotCondition.nativeUi => ref.watch(askAiAvailableProvider),
     SpotCondition.openChat => ref.watch(currentSessionProvider) != null,
     SpotCondition.animationsOn =>
       !ref.watch(performanceDefaultsProvider.select((d) => d.reduceMotion)) &&
@@ -180,7 +177,7 @@ class _SettingsSearchPageState extends ConsumerState<SettingsSearchPage> {
             if (query.trim().isEmpty)
               ..._idle(context)
             else if (hits.isEmpty)
-              _NoResults(query: query.trim(), notHere: !androidFeatures && search(androidFeatures: true).isNotEmpty)
+              _NoResults(notHere: !androidFeatures && search(androidFeatures: true).isNotEmpty)
             else ...[
               for (final (title, group) in [
                 (l10n.commonSettings, hits.where((h) => !h.isFeature).toList()),
@@ -308,28 +305,20 @@ class _SpotResult extends ConsumerWidget {
   }
 }
 
-/// No settings matched: the question, as typed, for 问 AI (not in 网页模式,
-/// where there is no native chat to take it).
-class _NoResults extends ConsumerWidget {
-  const _NoResults({required this.query, required this.notHere});
-
-  final String query;
+/// No settings matched.
+class _NoResults extends StatelessWidget {
+  const _NoResults({required this.notHere});
 
   /// Android's version would have found it: a feature this one lacks, not a typo.
   final bool notHere;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         FeatureMessage(icon: AppIcons.noResults, title: notHere ? l10n.harmonySearchUnavailable : l10n.searchNoResults),
-        if (ref.watch(askAiAvailableProvider))
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: AskAiLink(label: l10n.searchAskAi(query), onPressed: () => unawaited(askAiQuestion(context, query))),
-          ),
       ],
     );
   }

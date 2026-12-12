@@ -3,7 +3,6 @@
 // a running task, the recent log and live status events.
 
 import 'package:dsh_app/l10n/l10n.dart';
-import 'package:dsh_app/state/compose_inbox.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/phone_state.dart';
 import 'package:dsh_app/ui/common/list_page_row.dart';
@@ -18,7 +17,6 @@ import 'package:dsh_app/ui/settings/background_guide_page.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -95,39 +93,6 @@ void main() {
       expect(tester.widget<FixButton>(button).onPressed, isNotNull);
     });
   }
-
-  group('问 AI', () {
-    const question = '/dsh-go-guide 手机操控是怎么工作的？有什么风险？';
-    String? queued(WidgetTester tester) =>
-        ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
-            .read(composeInboxProvider)
-            .singleOrNull
-            ?.text;
-
-    testWidgets('the bar key asks how phone control works', (tester) async {
-      await pumpPhone(tester, const PhoneControlScreen());
-      await tester.tap(find.byTooltip('问 AI'));
-      await tester.pumpAndSettle();
-      expect(queued(tester), question);
-    });
-
-    testWidgets('the disclosure offers it, and asking leaves phone control off', (tester) async {
-      final h = await pumpPhone(
-        tester,
-        const PhoneControlScreen(),
-        native: FakePhoneNative(status: phoneStatus(enabled: false)),
-      );
-      await tester.tap(find.byType(Switch).first);
-      await tester.pumpAndSettle();
-      expect(find.text('开启手机操控前'), findsOneWidget);
-      await tester.tap(find.text('不确定？问 AI'));
-      await tester.pumpAndSettle();
-      expect(find.text('开启手机操控前'), findsNothing);
-      expect(h.native!.callsOf('setEnabled'), isEmpty);
-      expect((await SharedPreferences.getInstance()).getBool(PhoneController.disclosureKey), isNot(true));
-      expect(queued(tester), question);
-    });
-  });
 
   group('master switch', () {
     testWidgets('first enable goes through the disclosure; 先不开 keeps it off', (tester) async {

@@ -12,8 +12,7 @@
 //
 // Both tiers look the same: a locked sheet (`SheetDismissal.button`: × and
 // back mean no), the question as its title, the consequence in a sentence,
-// one main key that names the action, and 「✦ 不确定？问 AI」 under it where
-// the guide covers the topic.
+// one main key that names the action.
 //
 // ```
 // ╭────────────────────────────────────────╮
@@ -24,21 +23,16 @@
 // │ ┌────────────────────────────────────┐ │
 // │ │             始终免确认              │ │  48, 20 from both sides
 // │ └────────────────────────────────────┘ │
-// │            ✦ 不确定？问 AI              │  centred
 // ╰────────────────────────────────────────╯
 // ```
-
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import '../../state/ask_ai.dart';
 import '../../state/risk_notice_store.dart';
 import '../theme/theme.dart';
 import 'app_sheet.dart';
-import 'ask_ai.dart';
 
 enum RiskLevel {
   /// 每次确认.
@@ -48,7 +42,7 @@ enum RiskLevel {
   medium,
 }
 
-/// One notice: what it asks, what the main key says, and where 「问 AI」 goes.
+/// One notice: what it asks and what the main key says.
 @immutable
 class RiskNotice {
   const RiskNotice({
@@ -57,7 +51,6 @@ class RiskNotice {
     required this.title,
     required this.body,
     required this.action,
-    this.ask,
   });
 
   /// Stable: 「不再提示」 is stored under it.
@@ -73,8 +66,6 @@ class RiskNotice {
   /// The main key: the action itself (「允许读写」), never 「确定」.
   final String action;
 
-  /// The question 「不确定？问 AI」 asks; none where the guide is silent.
-  final AskAiTopic? ask;
 }
 
 /// Every notice in one place, so the ids stay stable and the copy is read
@@ -87,7 +78,6 @@ abstract final class RiskNotices {
     title: appL10n.phoneConfirmAlwaysTitle,
     body: appL10n.phoneConfirmAlwaysBody,
     action: appL10n.riskConfirmAlwaysAction,
-    ask: AskAiTopic.phoneAlways,
   );
 
   /// 应用名单: 不碰 → 照常 ([fromDeny]) or 每一步都确认 → 照常.
@@ -97,7 +87,6 @@ abstract final class RiskNotices {
     title: fromDeny ? appL10n.phoneAppRulesLoosenTitle(app) : appL10n.phoneAppRulesSkipStepsTitle(app),
     body: fromDeny ? appL10n.phoneAppRulesLoosenBody : appL10n.phoneAppRulesSkipStepsBody,
     action: appL10n.phoneAppRulesAcceptRisk,
-    ask: AskAiTopic.appRules,
   );
 
   /// 设置 › 自动执行命令, and the 完全权限 preset.
@@ -107,7 +96,6 @@ abstract final class RiskNotices {
     title: appL10n.hubSettingsFullAccessTitle,
     body: appL10n.hubSettingsFullAccessBody,
     action: appL10n.riskFullAccessAction,
-    ask: AskAiTopic.fullAccess,
   );
 
   /// The 自动审查 preset: the model still checks each action.
@@ -126,7 +114,6 @@ abstract final class RiskNotices {
     title: appL10n.hubSettingsStorageTitle,
     body: appL10n.hubSettingsStorageBody,
     action: appL10n.hubSettingsStorageAllow,
-    ask: AskAiTopic.phoneFiles,
   );
 
   /// The same, picked on first run: no engine runs yet, nothing restarts.
@@ -136,7 +123,6 @@ abstract final class RiskNotices {
     title: appL10n.hubSettingsStorageTitle,
     body: appL10n.accessFilesRiskBody,
     action: appL10n.hubSettingsStorageAllow,
-    ask: AskAiTopic.phoneFiles,
   );
 
   /// The approval card's 本对话都允许: this conversation only, until restart.
@@ -146,7 +132,6 @@ abstract final class RiskNotices {
     title: appL10n.riskAllowForChatTitle,
     body: appL10n.riskAllowForChatBody,
     action: appL10n.riskAllowForChatAction,
-    ask: AskAiTopic.allowForChat,
   );
 
   /// 不打扰模式 › Root and 自动恢复无障碍's 申请 root 授权: the root manager's
@@ -168,14 +153,10 @@ enum RiskChoice {
 
   /// The main key with 「不再提示」 ticked.
   proceedSilenced,
-
-  /// 「不确定？问 AI」.
-  ask,
 }
 
 /// Shows [notice] (a medium one only until it was confirmed with 「不再提示」)
-/// and resolves true to go ahead. 「问 AI」 resolves false and opens the
-/// question in a new conversation.
+/// and resolves true to go ahead.
 Future<bool> confirmRisk(
   BuildContext context,
   RiskNotice notice, {
@@ -185,13 +166,12 @@ Future<bool> confirmRisk(
   final store = container.read(riskNoticeStoreProvider);
   if (notice.level == RiskLevel.medium && await store.silenced(notice.id)) return true;
   if (!context.mounted) return false;
-  final ask = container.read(askAiAvailableProvider) ? notice.ask : null;
   final choice = await showAppSheet<RiskChoice>(
     context,
     dismissal: SheetDismissal.button,
     isScrollControlled: true,
     onRouteChanged: onRouteChanged == null ? null : (route, _) => onRouteChanged(route),
-    builder: (_) => RiskNoticeSheet(notice: notice, canAsk: ask != null),
+    builder: (_) => RiskNoticeSheet(notice: notice),
   );
   switch (choice) {
     case RiskChoice.proceed:
@@ -199,9 +179,6 @@ Future<bool> confirmRisk(
     case RiskChoice.proceedSilenced:
       await store.silence(notice.id);
       return true;
-    case RiskChoice.ask:
-      if (context.mounted) unawaited(askAi(context, ask!));
-      return false;
     case null:
       return false;
   }
@@ -209,12 +186,9 @@ Future<bool> confirmRisk(
 
 /// The notice's sheet; pops a [RiskChoice].
 class RiskNoticeSheet extends StatefulWidget {
-  const RiskNoticeSheet({super.key, required this.notice, this.canAsk = false});
+  const RiskNoticeSheet({super.key, required this.notice});
 
   final RiskNotice notice;
-
-  /// Shows 「不确定？问 AI」 (the notice has a question and 问 AI is available).
-  final bool canAsk;
 
   /// The main key's height at 1× text (it grows with larger text).
   static const buttonHeight = 48.0;
@@ -275,12 +249,7 @@ class _RiskNoticeSheetState extends State<RiskNoticeSheet> {
               child: Text(notice.action, textAlign: TextAlign.center),
             ),
           ),
-          if (widget.canAsk)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Center(child: AskAiLink(onPressed: () => Navigator.pop(context, RiskChoice.ask))),
-            ),
-          SizedBox(height: widget.canAsk ? 6 : 16),
+          const SizedBox(height: 16),
         ],
       ),
     );

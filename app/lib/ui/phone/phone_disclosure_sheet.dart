@@ -1,21 +1,15 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import '../../state/ask_ai.dart' show askAiAvailableProvider;
 import '../common/app_sheet.dart';
-import '../common/ask_ai.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 
 /// How the disclosure was left (null: dragged away).
-enum PhoneDisclosureAnswer { agree, notNow, ask }
+enum PhoneDisclosureAnswer { agree, notNow }
 
 /// The 显著披露 before 「手机操控」 is first turned on: what is read, when, who
-/// gets it, and what DSH never does. Resolves true on 「同意并开启」;
-/// 「不确定？问 AI」 resolves false and opens the question in a new chat.
+/// gets it, and what DSH never does. Resolves true on 「同意并开启」.
 /// [harmony]: the same sheet for 系统操作, which reads nothing off the screen.
 Future<bool> showPhoneDisclosure(BuildContext context, {bool harmony = false}) async {
   final answer = await showAppSheet<PhoneDisclosureAnswer>(
@@ -23,13 +17,10 @@ Future<bool> showPhoneDisclosure(BuildContext context, {bool harmony = false}) a
     isScrollControlled: true,
     builder: (sheet) => PhoneDisclosureSheet(harmony: harmony),
   );
-  if (answer == PhoneDisclosureAnswer.ask && context.mounted) {
-    unawaited(askAi(context, AskAiTopic.phoneControl));
-  }
   return answer == PhoneDisclosureAnswer.agree;
 }
 
-class PhoneDisclosureSheet extends ConsumerWidget {
+class PhoneDisclosureSheet extends StatelessWidget {
   const PhoneDisclosureSheet({super.key, this.harmony = false});
 
   final bool harmony;
@@ -51,12 +42,10 @@ class PhoneDisclosureSheet extends ConsumerWidget {
   ];
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final colors = DshColors.of(context);
-    // The question it would ask is about reading the screen.
-    final canAsk = !harmony && ref.watch(askAiAvailableProvider);
     return SafeArea(
       top: false,
       child: Column(
@@ -95,7 +84,7 @@ class PhoneDisclosureSheet extends ConsumerWidget {
             ),
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(kSheetGutter, 16, kSheetGutter, canAsk ? 0 : 12),
+            padding: const EdgeInsets.fromLTRB(kSheetGutter, 16, kSheetGutter, 12),
             child: Row(
               children: [
                 Expanded(
@@ -116,11 +105,6 @@ class PhoneDisclosureSheet extends ConsumerWidget {
               ],
             ),
           ),
-          if (canAsk)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(kSheetGutter, 6, kSheetGutter, 6),
-              child: Center(child: AskAiLink(onPressed: () => Navigator.pop(context, PhoneDisclosureAnswer.ask))),
-            ),
         ],
       ),
     );

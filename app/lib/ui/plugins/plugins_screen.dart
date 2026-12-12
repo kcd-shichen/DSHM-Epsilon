@@ -7,7 +7,6 @@ import '../../l10n/l10n.dart';
 import '../../plugins/native/native_state.dart';
 import '../../state/hosts_state.dart';
 import '../../state/plugins_state.dart';
-import '../common/ask_ai.dart';
 import '../common/segmented_pill.dart';
 import '../features/feature_kit.dart';
 import '../shell/page_frame.dart';
@@ -96,7 +95,6 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
       title: l10n.pluginsTitle,
       subtitle: Text(_subtitle(host)),
       actions: [
-        const AskAiButton(AskAiTopic.plugins),
         GlassIconButton(
           icon: AppIcons.refresh,
           tooltip: l10n.pluginsRefresh,

@@ -33,9 +33,6 @@ enum SpotCondition {
   /// Only while 手机操控 is on.
   phoneControlOn,
 
-  /// Not in 网页模式 (the native chat takes the question).
-  nativeUi,
-
   /// Only when the host's engine has the setting.
   engineField,
 
@@ -48,7 +45,6 @@ enum SpotCondition {
   String label(L10n l10n) => switch (this) {
     localHost => l10n.searchNeedsLocal,
     phoneControlOn => l10n.searchNeedsPhoneControl,
-    nativeUi => l10n.searchNeedsNativeUi,
     engineField => l10n.searchNeedsEngineField,
     openChat => l10n.searchNeedsChat,
     animationsOn => l10n.searchNeedsAnimations,

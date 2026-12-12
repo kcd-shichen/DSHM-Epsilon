@@ -51,8 +51,8 @@ class ComposeRequest {
   /// What didn't come through, one short line each; the first is shown.
   final List<String> problems;
 
-  /// One line shown above the composer once it is filled, when nothing went
-  /// wrong (「问 AI」 on a host without the guide).
+  /// One line shown above the composer once it is filled, when a part of the
+  /// request could not be carried over.
   final String? note;
 
   /// Start dictation instead of showing the keyboard.

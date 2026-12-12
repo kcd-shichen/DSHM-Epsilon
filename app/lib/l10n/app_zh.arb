@@ -8617,39 +8617,12 @@
   "remoteWebTryAgain": "暂时无法打开网页，请检查主机连接后重试。",
   "remoteWebUnavailable": "暂时无法打开，请稍后重试",
   "riskDontShowAgain": "不再提示",
-  "riskAskAi": "不确定？问 AI",
   "riskConfirmAlwaysAction": "始终免确认",
   "riskFullAccessAction": "开启完全权限",
   "riskAutoReviewAction": "开启自动审查",
   "riskAllowForChatTitle": "本对话都允许？",
   "riskAllowForChatBody": "这个对话之后的命令和改动都直接放行，可在输入框上方随时关闭。",
   "riskAllowForChatAction": "全部允许",
-  "askAiTooltip": "问 AI",
-  "askAiAboutApp": "关于 DSH Go App：{question}",
-  "@askAiAboutApp": {
-    "placeholders": {
-      "question": {
-        "type": "String"
-      }
-    }
-  },
-  "askAiWithGuide": "关于 DSH Go App：{question}\n请按附件里的使用说明回答。",
-  "@askAiWithGuide": {
-    "placeholders": {
-      "question": {
-        "type": "String"
-      }
-    }
-  },
-  "askAiNoGuide": "这台主机没有 DSH Go 使用说明，回答可能不准确",
-  "askAiQuestionPhoneControl": "手机操控是怎么工作的？有什么风险？",
-  "askAiQuestionPhoneAlways": "手机操控选「始终免确认」会怎样？和「每次都询问」比风险在哪？",
-  "askAiQuestionAppRules": "手机操控的应用名单有什么用？放开银行、支付类 App 有什么风险？",
-  "askAiQuestionFullAccess": "「完全权限」打开后会怎样？有什么风险？",
-  "askAiQuestionPhoneFiles": "「访问手机文件」打开后，AI 能读写哪些文件？怎么关掉？",
-  "askAiQuestionAllowForChat": "「本对话都允许」会放行哪些操作？怎么关掉？",
-  "askAiQuestionPlugins": "插件能做什么？装第三方插件要注意什么？",
-  "askAiQuestionRemote": "怎么连接自己的电脑或服务器？和用本机有什么不同？",
   "phoneRuntimeUpgradeBase": "新引擎与现有 Linux 环境不能确认兼容，更新已停止。原环境和已装工具没有删除。请先完整备份，再联系维护者迁移；不要直接重置或卸载 App。",
   "phoneRuntimeUpgradeManifest": "无法安全识别运行时更新清单，更新已停止，原环境保留。请核对安装包并联系维护者，不要直接重置。",
   "phoneRuntimeUpgradeInterrupted": "运行时升级尚未完成，数据与恢复现场已保留。请重试安装；仍失败时复制诊断信息并联系维护者，不要重置或删除恢复目录。",
@@ -8677,7 +8650,6 @@
   "searchApiKey": "API Key",
   "searchNeedsLocal": "连接本机时可用",
   "searchNeedsPhoneControl": "开启手机操控后可用",
-  "searchNeedsNativeUi": "原生界面可用",
   "searchNeedsEngineField": "当前主机提供时可用",
   "searchNeedsAnimations": "开启动画时可用",
   "searchNeedsChat": "打开对话时可用",
@@ -8769,14 +8741,6 @@
   "searchRecent": "最近",
   "searchFeatures": "功能",
   "searchNoResults": "没有找到相关设置",
-  "searchAskAi": "问 AI：「{query}」",
-  "@searchAskAi": {
-    "placeholders": {
-      "query": {
-        "type": "String"
-      }
-    }
-  },
   "searchKwPersonalization": "个性化,偏好,风格,习惯",
   "searchKwInterface": "原生,网页,网页模式,网页版,通用设置",
   "searchKwPrivacy": "隐私,数据,日志,分享",

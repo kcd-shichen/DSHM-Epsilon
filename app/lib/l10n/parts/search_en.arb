@@ -2,7 +2,6 @@
   "searchApiKey": "API Key",
   "searchNeedsLocal": "Available on this phone's engine",
   "searchNeedsPhoneControl": "Available once phone control is on",
-  "searchNeedsNativeUi": "Available in the native interface",
   "searchNeedsEngineField": "Available when the host has it",
   "searchNeedsAnimations": "Available with animations on",
   "searchNeedsChat": "Available with a chat open",
@@ -94,14 +93,6 @@
   "searchRecent": "Recent",
   "searchFeatures": "Features",
   "searchNoResults": "No matching settings",
-  "searchAskAi": "Ask AI: “{query}”",
-  "@searchAskAi": {
-    "placeholders": {
-      "query": {
-        "type": "String"
-      }
-    }
-  },
   "searchKwPersonalization": "personalization,preferences,style",
   "searchKwInterface": "native,web,web mode,web app,general",
   "searchKwPrivacy": "privacy,data,logs,sharing",

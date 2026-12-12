@@ -517,3 +517,23 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 包内检查：`使用帮助`、`不懂的地方，问 AI`、`askAiHelpTitle`、`askAiHelpSubtitle`、`askAiQuestionOverview`、`searchKwHelp`、`settings-ask-ai`、`ask-ai` 均为 0；正向 `问 AI` 4 次、「不确定？问 AI」、「让 AI 看诊断」、「复制诊断信息」、插件/远程问题仍在；指南 `10-settings` 已无「使用帮助」条。
 - **待办：真机验收**（设置 › 帮助与关于无「使用帮助」；搜索「使用帮助」不再出现该行；风险提醒/审批、三个顶栏、搜索无结果的「问 AI」仍可用）。
 - **验收（2026-12-12）**：用户安装 `simplify13` 并确认；`diagnostics.md` 为 `1.4.1+12121643`；设置 › 帮助与关于无「使用帮助」；搜索不再出现该行；风险提醒/顶栏/搜索内联入口正常。组 7 关闭。
+
+### 4.11 整套「问 AI」与 guide 技能（2026-12-12）
+
+**目标**：删 App 内全部「问 AI」入口与状态，包括风险提醒/审批、手机操控披露、手机操控/插件/远程主机顶栏、设置搜索无结果；删 `/dsh-go-guide` 命令、内置指南技能与指南资产。保留风险提醒、手机操控披露本身；保留 `docs/guide/` 作为仓库文档（不再打包进 App）。
+
+**盘点**
+- UI：`ui/common/ask_ai.dart`（按钮/链接/跳转）、`ui/common/risk_notice.dart` 的 `ask` 字段与 `RiskChoice.ask`、`phone_disclosure_sheet.dart` 的 `ask` 分支、四个页面顶栏按钮、设置搜索 `_NoResults` 的 `AskAiLink`。
+- 状态：`state/ask_ai.dart`（158 行；问题、guide 路由、附件、`askAiAvailableProvider`）。
+- 指南技能：`ui_config/ui_skill.dart` 的 `guideSkillName` 与第三个 loader；`app/assets/skills/dsh-go-guide/` 55 文件（约 440K）；`pubspec.yaml` 资源项；Android/iOS/ohos 的允许名单；`guide_skill_test`、`skill_native_lifecycle_test` 的 guide 夹具。
+- 工具：`app/tool/guide_sync.py` 与 `test_guide_sync.py`；CI 的 `guide_sync --check`；CONTRIBUTING / AGENTS / `.agents/skills/review` 的同步说明。
+- 文案：`riskAskAi`、`askAiTooltip`、`askAiAboutApp/WithGuide/NoGuide`、8 个 `askAiQuestion*`、`searchAskAi`、`searchNeedsNativeUi`。
+- 保留：风险提醒与手机操控披露（去掉问 AI 链接）、onboarding、`docs/guide/` 文档。
+
+**实施**
+- 110 文件、+55/−5845；删 `state/ask_ai.dart`、`ui/common/ask_ai.dart`、`test/common/ask_ai_test.dart`、`app/assets/skills/dsh-go-guide/`、`app/tool/guide_sync.py`、`test_guide_sync.py`、`ui_config/guide_skill_test.dart`。
+- `ui_skill.dart` 只装 `dsh-go-ui` / `dsh-go-plugin` / `dsh-go-support`；Android/iOS/ohos 允许名单同步；`pubspec.yaml` 去掉 guide 资源。
+- 删 15 个文案键，`l10n_merge` 68 parts / 6118 keys（原 6133）；`flutter analyze` 0 error / 26 issues（基线）。
+- 测试更新：风险提醒/手机页/插件/远程/聊天/设置搜索的 ask 用例删除或改为“没有入口”；`ask_ai_test` 删除；guide 技能测试删除，生命周期夹具改用 `dsh-go-support`。
+- 文档：CI 去掉 guide_sync；CONTRIBUTING/AGENTS/review 规则去掉 guide 同步；`docs/guide` 保留为文档。
+- 待办：CI 出包 + 真机验收。

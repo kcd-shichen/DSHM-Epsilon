@@ -218,7 +218,7 @@ void main() {
       extras: [
         () async {
           extraLoads++;
-          return bundle(guideSkillName);
+          return bundle(supportSkillName);
         },
       ],
     );
@@ -258,13 +258,13 @@ void main() {
   });
 
   test('failed extra asset does not prevent the next bundled skill', () async {
-    final h = Harness(extras: [() async => throw StateError('fixture'), () async => bundle(guideSkillName)]);
+    final h = Harness(extras: [() async => throw StateError('fixture'), () async => bundle(supportSkillName)]);
     h.bridge.onRequest = (r) => r.complete();
     try {
       h.runtime.emit(RuntimePhase.running);
       await h.flush();
       await h.running;
-      expect(h.bridge.requests.map((r) => r.name), [uiSkillName, guideSkillName]);
+      expect(h.bridge.requests.map((r) => r.name), [uiSkillName, supportSkillName]);
       expect(h.c.read(uiSkillAutoInstallProvider), UiSkillInstallResult.installed);
     } finally {
       h.close();
@@ -272,7 +272,7 @@ void main() {
   });
 
   test('failed extra native transaction does not prevent the next bundled skill', () async {
-    final h = Harness(extras: [() async => bundle(pluginSkillName), () async => bundle(guideSkillName)]);
+    final h = Harness(extras: [() async => bundle(pluginSkillName), () async => bundle(supportSkillName)]);
     h.bridge.onRequest = (r) {
       if (r.name == pluginSkillName) {
         r.completion.completeError(PlatformException(code: 'fixture-io'));
@@ -284,7 +284,7 @@ void main() {
       h.runtime.emit(RuntimePhase.running);
       await h.flush();
       await h.running;
-      expect(h.bridge.requests.map((r) => r.name), [uiSkillName, pluginSkillName, guideSkillName]);
+      expect(h.bridge.requests.map((r) => r.name), [uiSkillName, pluginSkillName, supportSkillName]);
     } finally {
       h.close();
     }

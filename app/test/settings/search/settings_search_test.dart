@@ -1,14 +1,12 @@
 // Settings search: what a query finds and in what order, in Chinese and
 // English alike; the page around it (common words, recent searches, a result
-// opening its page at the row, a row that isn't there right now, 问 AI when
-// nothing matched and not in 网页模式, what only Android has on HarmonyOS); and
+// opening its page at the row, a row that isn't there right now, what only
+// Android has on HarmonyOS); and
 // the two ways in (the hub's capsule, ⚙ held down in the drawer).
 
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/android_features.dart';
-import 'package:dsh_app/state/ask_ai.dart';
-import 'package:dsh_app/state/compose_inbox.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/features/feature_catalog.dart';
@@ -40,7 +38,6 @@ List<Override> _overrides({HostRef host = HostRef.local}) => [
   hostsProvider.overrideWith(FixedHosts.new),
   localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus))),
   settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
-  guidePageReaderProvider.overrideWithValue((asset) async => '# 设置'),
 ];
 
 Future<void> _pumpSearch(WidgetTester tester, {List<Override>? overrides}) async {
@@ -236,22 +233,6 @@ void main() {
       await _pumpSearch(tester, overrides: _overrides(host: const HostRef.ssh('lab')));
       await _type(tester, '个人偏好');
       expect(find.text('连接本机时可用'), findsOneWidget);
-    });
-
-    testWidgets('nothing found: 问 AI with the question as typed, into a new chat', (tester) async {
-      await _pumpSearch(tester);
-      await _type(tester, '怎么把对话导出成 PDF');
-      expect(find.text('没有找到相关设置'), findsOneWidget);
-      await tester.tap(find.text('问 AI：「怎么把对话导出成 PDF」'));
-      await tester.pumpAndSettle();
-      expect(_container(tester).read(composeInboxProvider).single.text, '/dsh-go-guide 怎么把对话导出成 PDF');
-    });
-
-    testWidgets('no 问 AI in 网页模式', (tester) async {
-      await _pumpSearch(tester, overrides: [..._overrides(), askAiAvailableProvider.overrideWithValue(false)]);
-      await _type(tester, '怎么把对话导出成 PDF');
-      expect(find.text('没有找到相关设置'), findsOneWidget);
-      expect(find.textContaining('问 AI'), findsNothing);
     });
 
     testWidgets('on HarmonyOS: the launcher icon, launch screen and picture shortcut are all there', (tester) async {

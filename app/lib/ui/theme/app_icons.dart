@@ -400,9 +400,6 @@ abstract final class AppIcons {
   /// 语音通话: the voice plays at the ear (earpiece), not on the loudspeaker.
   static const earpiece = DshGlyphs.ear;
 
-  /// 「问 AI」: a question about the app for the agent (ui/common/ask_ai.dart).
-  static const askAi = DshGlyphs.sparkle;
-
   /// 「给 dsh-go 点个 star」: the project on GitHub (ui/star/).
   static const starProject = DshGlyphs.star;
   static const important = DshGlyphs.sealWarning;

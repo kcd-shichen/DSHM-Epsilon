@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dsh_app/l10n/l10n.dart';
-import 'package:dsh_app/state/ask_ai.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/unknown_results.dart';
@@ -80,7 +79,6 @@ void main() {
             activeConnectionProvider.overrideWith((ref) => ref.watch(_host)),
             unknownResultsProvider(_session).overrideWith((ref) async => seen),
             chatProvider.overrideWith2(_Chat.new),
-            askAiAvailableProvider.overrideWithValue(false),
           ],
         ),
       );

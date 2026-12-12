@@ -14,7 +14,6 @@ import '../../state/connection_state.dart';
 import '../../state/hosts_state.dart';
 import '../account/account_widgets.dart' show AccountAvatar;
 import '../common/app_dialog.dart';
-import '../common/ask_ai.dart';
 import '../common/overview_card.dart';
 import '../common/status_chip.dart';
 import '../settings/settings_widgets.dart';
@@ -149,7 +148,6 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
             tooltip: l10n.remoteRefreshHosts,
             onPressed: refreshing ? null : () => unawaited(ref.read(relayAccountProvider.notifier).refresh()),
           ),
-        const AskAiButton(AskAiTopic.remote),
       ],
       children: [
         const _AccountCard(),

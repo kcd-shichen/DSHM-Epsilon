@@ -39,7 +39,6 @@ void main() {
     expect(find.text('始终免确认？'), findsOneWidget);
     expect(find.text('打开 App、点按、发送、删除都直接做，不再问你。'), findsOneWidget);
     expect(find.byType(Checkbox), findsNothing);
-    expect(find.text('不确定？问 AI'), findsOneWidget);
     await tester.tap(find.descendant(of: find.byType(SheetHeader), matching: find.byType(SheetIconButton)));
     await tester.pumpAndSettle();
     expect(h.native!.callsOf('setPolicies'), isEmpty);

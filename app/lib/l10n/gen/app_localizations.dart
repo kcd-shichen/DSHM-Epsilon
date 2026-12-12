@@ -26756,12 +26756,6 @@ abstract class L10n {
   /// **'不再提示'**
   String get riskDontShowAgain;
 
-  /// No description provided for @riskAskAi.
-  ///
-  /// In zh, this message translates to:
-  /// **'不确定？问 AI'**
-  String get riskAskAi;
-
   /// No description provided for @riskConfirmAlwaysAction.
   ///
   /// In zh, this message translates to:
@@ -26797,78 +26791,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'全部允许'**
   String get riskAllowForChatAction;
-
-  /// No description provided for @askAiTooltip.
-  ///
-  /// In zh, this message translates to:
-  /// **'问 AI'**
-  String get askAiTooltip;
-
-  /// No description provided for @askAiAboutApp.
-  ///
-  /// In zh, this message translates to:
-  /// **'关于 DSH Go App：{question}'**
-  String askAiAboutApp(String question);
-
-  /// No description provided for @askAiWithGuide.
-  ///
-  /// In zh, this message translates to:
-  /// **'关于 DSH Go App：{question}\n请按附件里的使用说明回答。'**
-  String askAiWithGuide(String question);
-
-  /// No description provided for @askAiNoGuide.
-  ///
-  /// In zh, this message translates to:
-  /// **'这台主机没有 DSH Go 使用说明，回答可能不准确'**
-  String get askAiNoGuide;
-
-  /// No description provided for @askAiQuestionPhoneControl.
-  ///
-  /// In zh, this message translates to:
-  /// **'手机操控是怎么工作的？有什么风险？'**
-  String get askAiQuestionPhoneControl;
-
-  /// No description provided for @askAiQuestionPhoneAlways.
-  ///
-  /// In zh, this message translates to:
-  /// **'手机操控选「始终免确认」会怎样？和「每次都询问」比风险在哪？'**
-  String get askAiQuestionPhoneAlways;
-
-  /// No description provided for @askAiQuestionAppRules.
-  ///
-  /// In zh, this message translates to:
-  /// **'手机操控的应用名单有什么用？放开银行、支付类 App 有什么风险？'**
-  String get askAiQuestionAppRules;
-
-  /// No description provided for @askAiQuestionFullAccess.
-  ///
-  /// In zh, this message translates to:
-  /// **'「完全权限」打开后会怎样？有什么风险？'**
-  String get askAiQuestionFullAccess;
-
-  /// No description provided for @askAiQuestionPhoneFiles.
-  ///
-  /// In zh, this message translates to:
-  /// **'「访问手机文件」打开后，AI 能读写哪些文件？怎么关掉？'**
-  String get askAiQuestionPhoneFiles;
-
-  /// No description provided for @askAiQuestionAllowForChat.
-  ///
-  /// In zh, this message translates to:
-  /// **'「本对话都允许」会放行哪些操作？怎么关掉？'**
-  String get askAiQuestionAllowForChat;
-
-  /// No description provided for @askAiQuestionPlugins.
-  ///
-  /// In zh, this message translates to:
-  /// **'插件能做什么？装第三方插件要注意什么？'**
-  String get askAiQuestionPlugins;
-
-  /// No description provided for @askAiQuestionRemote.
-  ///
-  /// In zh, this message translates to:
-  /// **'怎么连接自己的电脑或服务器？和用本机有什么不同？'**
-  String get askAiQuestionRemote;
 
   /// No description provided for @phoneRuntimeUpgradeBase.
   ///
@@ -26947,12 +26869,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'开启手机操控后可用'**
   String get searchNeedsPhoneControl;
-
-  /// No description provided for @searchNeedsNativeUi.
-  ///
-  /// In zh, this message translates to:
-  /// **'原生界面可用'**
-  String get searchNeedsNativeUi;
 
   /// No description provided for @searchNeedsEngineField.
   ///
@@ -27499,12 +27415,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'没有找到相关设置'**
   String get searchNoResults;
-
-  /// No description provided for @searchAskAi.
-  ///
-  /// In zh, this message translates to:
-  /// **'问 AI：「{query}」'**
-  String searchAskAi(String query);
 
   /// No description provided for @searchKwPersonalization.
   ///

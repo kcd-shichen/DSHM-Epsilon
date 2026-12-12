@@ -15,7 +15,7 @@
 `runtime/patches/` 补丁与 `pins.json` 同步；引擎版本变化后补丁仍可应用；补丁引入的写入、锁、墓碑与派生状态清理有 node 测试覆盖。
 
 ## 门 5｜l10n 与文档同步
-`app/lib/l10n/parts/*.arb` 与 `.en.arb` 同步，`l10n_merge.py --check` 通过；`docs/guide/` 与 App 内置技能同步（`guide_sync.py --check`）；README/CONTRIBUTING/SECURITY 中英两版同步。
+`app/lib/l10n/parts/*.arb` 与 `.en.arb` 同步，`l10n_merge.py --check` 通过；README/CONTRIBUTING/SECURITY 中英两版同步。
 
 ## 门 6｜插件 SDK 消费面
 `sdk/plugin-kit` 的公开 API、skill 输入与生成物同步（`sync-skill.mjs --check`）；类型检查依赖缺失时不得把跳过写成通过。
