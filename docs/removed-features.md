@@ -450,7 +450,7 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 验证：`flutter analyze` 0 error / 25 issues（基线）；Android `compileX64DebugKotlin` + `compileX64DebugUnitTestKotlin` BUILD SUCCESSFUL；`l10n_merge --check`、`guide_sync --check` 通过。
 - 出包：`simplify11-12120842`（CI `48907473465`）包内还剩“导出诊断包”死文案与 support 技能残留，已废弃；当前 `simplify11b-12120901`，CI run `48909707033`，artifact `16587519010`，编自 `4bd24b90e`，versionCode `12120901`，sha256 `dab709ff…`，222,505,670 B。
 - 包内检查（11b）：`automaticDiagnostics`/`AutomaticDiagnostics`/`systemIme`/`SystemIme`/`collectSystemIme`/`diagnostics_export`/`DiagnosticsExport`/`zip_writer`/`ZipWriter`/「导出诊断包」/「诊断包」/「自动故障分析」/「系统输入法诊断」的 UTF-8/UTF-16LE 计数均为 0；「让 AI 看诊断」「复制诊断信息」仍在；技能资产无诊断包/自动分析；runtime 身份与已装一致。
-- 真机验收：设置 › 诊断无自动故障分析/系统输入法诊断/导出包；复制诊断信息、让 AI 看诊断、直接启动/tawcroot 正常；启动后 `$DSH_HOME/dsh-app/diagnostics.md` 仍生成；无闪退。
+- **验收（2026-12-12）**：用户安装 11b 并确认；`diagnostics.md` 显示 `1.4.1+12120901`，只剩环境/设置/证据/连接/性能/日志，无 IME/自动分析段；prefs 无 `automatic_diagnostics`。诊断瘦身关闭。
 
 ### 4.9 组 6：托管分享链接（2026-12-12）
 
@@ -488,4 +488,6 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 文案删 34 个 `remoteHosted*`、4 个 `viewShareLink*`、`searchKwSharedLinks`；鸿蒙凭据清理句去掉“已分享链接”；指南 07/10、README、support 技能同步。
 - 测试删 `test/share_hosted/*`、`hosted_storage_recovery_test`、hosted 导入/链接用例；修 `page_links_test` 的旧 `pets`/`shared-links` 期望。选定 170 条非 golden 通过；6 条 share panel golden 因字体替身环境失败，首屏 golden 需在完整字体机器重基线（链接入口已删）。
 - `flutter analyze` 0 error / 26 issues（基线 25 + 1 条 info）；Android `compileX64DebugKotlin` + `compileX64DebugUnitTestKotlin` BUILD SUCCESSFUL；`l10n_merge` 68 parts / 6141 keys；`guide_sync` 32 文件通过。
-- 待办：CI 出包 + 真机（分享面板无链接；设置无我的分享链接；本地分享/回放正常）。
+- 出包：CI run `48935924336` 成功，artifact `16600057484`，编自 `7c96ece63`；包 `simplify12-12121325`，versionCode `12121325`，sha256 `f5f5b77d…`，222,458,370 B。
+- 包内检查：`HostedLinksPage`/`HostedShareClient`/`HostedLinksController`/`hostedLinksProvider`/`hostedShareClientProvider`/`remoteHosted`/`viewShareLink`/`ConversationLink`/`LinkExpiry`/`shared-links`/「我的分享链接」均为 0；`go.dshtui.com` 仍在（本地落地页/插件市场）。
+- 真机验收：分享面板无「链接」、设置 › 隐私无「我的分享链接」；本地 `.dshgo`/分享码、图片/文件/文字分享与回放进得去。

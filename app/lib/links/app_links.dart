@@ -20,11 +20,8 @@
 //   toasts), null while the home shell isn't on screen.
 //
 // Reserved hosts: `share` (分享码, lib/share_code), `open` (a page of the app,
-// links/page_links.dart), and the share host's own name for
-// hosted conversation links (`dshgo://go.dshtui.com/c/…`, the same as its
-// https links; registered by [LinkHost] itself, lib/ui/share_hosted/) and
-// the official market's plugin pages (`dshgo://go.dshtui.com/p/…`,
-// links/plugin_links.dart).
+// links/page_links.dart), and the share host's own name for the official
+// market's plugin pages (`dshgo://go.dshtui.com/p/…`, links/plugin_links.dart).
 //
 // ── Delivery ────────────────────────────────────────────────────────────────
 //
