@@ -542,3 +542,4 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 正向：`让 AI 看诊断`、`复制诊断信息`、插件/远程主机/手机操控文案仍在。
 - **已知残留**：旧版已经安装过的 `$DSH_HOME/skills/dsh-go-guide/` 不会被新包自动删除；装 `simplify14` 后用 MT MCP 清理一次。
 - 待办：真机验收（无问 AI 入口；风险提醒/披露仍能确认；指南技能不再安装）。
+- **验收（2026-12-13 00:23）**：用户安装 `simplify14` 并确认；`diagnostics.md` 为 `1.4.1+12121829`；无问 AI 入口，风险提醒/披露正常。旧 `dsh-go-guide` 技能目录仍在引擎 rootfs；MT MCP 写策略拒绝删除（FILE_ACCESS_DENIED），待手工或用 MT 文件管理器清理。
