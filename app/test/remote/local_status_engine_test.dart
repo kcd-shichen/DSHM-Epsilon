@@ -9,7 +9,6 @@ import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/codebuddy_engine.dart';
 import 'package:dsh_app/state/local_engine_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
-import 'package:dsh_app/ui/common/status_dot.dart';
 import 'package:dsh_app/ui/remote/host_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

@@ -13,7 +13,6 @@ import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/composer_fakes.dart';
 import 'support/harness.dart';
 
 /// 11 个中文字：有环时一行正好装得下（他的实测值）。

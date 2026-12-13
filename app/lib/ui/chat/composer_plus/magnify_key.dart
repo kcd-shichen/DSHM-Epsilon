@@ -13,7 +13,6 @@ import 'package:flutter/material.dart';
 import '../../../l10n/l10n.dart';
 import '../../common/pressable.dart';
 import '../../theme/app_icons.dart';
-import '../../theme/motion.dart';
 import '../../theme/theme.dart';
 
 class MagnifyKey extends StatelessWidget {

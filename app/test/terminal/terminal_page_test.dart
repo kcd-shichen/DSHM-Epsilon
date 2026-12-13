@@ -11,7 +11,6 @@ import 'dart:async';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/runtime_capabilities_state.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:dsh_client/dsh_client.dart' show RuntimeCapabilities, RuntimeShellCapabilities, RuntimeSupport;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';

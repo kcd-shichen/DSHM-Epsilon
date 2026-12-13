@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../dev/perf_toggles.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,7 +10,6 @@ import '../../performance/performance_state.dart';
 import '../../state/android_features.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
-import 'settings_screen.dart' show SettingsHues;
 import 'our_rows.dart';
 import 'settings_widgets.dart';
 
