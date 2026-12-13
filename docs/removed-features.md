@@ -609,10 +609,10 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 真机：DND 页无帮助折叠；保留的手动入口可用；dirty/clean 头像无白边；其余页面正常。
 - 出包 + 真机验收；更新台账/交接/索引。
 
-#### 开放决策
-1. DND 手动填写/连接：保留为独立行，还是随折叠一起删？
-2. cacheWidth：只对 webp/gif 去掉，还是所有头像都去掉？
-3. `pack.rules.json`：保留全文（建议）还是瘦成 limits？
-4. `architecture.md`：整篇重写还是只改过期段？
-5. 远端 `origin/test/flutter-3501-cachewidth` 删除？
+#### 决策记录（2026-12-13）
+- DND 帮助：**先不动**（保留两个折叠与手动入口）。
+- cacheWidth：**待用户看完 codec 缩放解释后再定**；demo A/B 尚未跑。
+- `pack.rules.json`：**保留全文，不瘦身**；脚本路径修复待定（修脚本也会改 `WORKSHOP_VALIDATOR_PROFILE`）。
+- `test3501`：**已删本地+远端分支和 worktree**（2026-12-13）；`test3501-12070358.apk` 暂留。
+- `architecture.md`：按交接整篇重写。
 
