@@ -67,6 +67,7 @@ class CodeBuddyCarrier extends DshCarrier {
   final AcpTransport transport;
 
   final Map<String, _LiveSession> _live = {};
+  final Map<String, Future<_LiveSession>> _loading = {};
   final Set<String> _eventStreams = {};
   _CodeBuddyLink? _link;
   String? _version;
@@ -258,11 +259,36 @@ class CodeBuddyCarrier extends DshCarrier {
     return null;
   }
 
-  Future<_LiveSession> _adopt(String sessionId) async {
-    final row = await _findSession(sessionId);
-    final state = await _openExisting(sessionId, row?['cwd'] as String? ?? await _defaultCwd());
-    _live[sessionId] = state;
-    return state;
+  Future<_LiveSession> _adopt(String sessionId) => _ensureLive(sessionId);
+
+  /// The session's live state, loading it once when it is stored: a follow and
+  /// a prompt that arrive together share one `session/load`.
+  Future<_LiveSession> _ensureLive(String sessionId) {
+    if (_live[sessionId] case final live?) return Future.value(live);
+    return _loading.putIfAbsent(sessionId, () async {
+      try {
+        final row = await _findSession(sessionId);
+        final state = await _openExisting(sessionId, row?['cwd'] as String? ?? await _defaultCwd());
+        _live[sessionId] = state;
+        return state;
+      } finally {
+        _loading.remove(sessionId);
+      }
+    });
+  }
+
+  /// A `session/follow` for a stored session: load it, then send the snapshot.
+  /// A stream cancelled while loading is not added.
+  Future<void> _followStored(_CodeBuddyLink link, String streamId, String sessionId) async {
+    try {
+      final state = await _ensureLive(sessionId);
+      if (!identical(link, _link) || !link._pendingFollows.remove(streamId)) return;
+      link._follow(streamId, state);
+    } on Object catch (error) {
+      if (!identical(link, _link)) return;
+      link._pendingFollows.remove(streamId);
+      link._error(streamId, 'session/not-found', 'cannot load CodeBuddy session $sessionId: $error');
+    }
   }
 
   Future<void> _runTurn(_LiveSession state, String text, List<Map<String, Object?>> images) async {
@@ -528,6 +554,9 @@ class _CodeBuddyLink implements DshMuxLink {
   DshMuxLossHandler? _onLost;
   bool _lost = false;
 
+  /// `session/follow` streams whose stored session is still loading.
+  final Set<String> _pendingFollows = {};
+
   @override
   void start({required DshMuxFrameHandler onFrame, required DshMuxLossHandler onLost}) {
     _onFrame = onFrame;
@@ -548,34 +577,42 @@ class _CodeBuddyLink implements DshMuxLink {
       case 'session/follow':
         final request = _mapOf(_mapOf(payload['args'])['request']);
         final sessionId = CodeBuddyCarrier._sessionIdOf(request['address']);
+        _pendingFollows.add(streamId);
         final state = carrier._live[sessionId];
-        if (state == null) {
-          _error(streamId, 'session/not-found', 'no live CodeBuddy session $sessionId');
+        if (state != null) {
+          _pendingFollows.remove(streamId);
+          _follow(streamId, state);
           return;
         }
-        state.followers.add(streamId);
-        final lastSeq = state.log.isEmpty ? -1 : CodeBuddyCarrier._seqOf(state.log.last);
-        _item(streamId, {
-          'type': 'snapshot',
-          'header': {
-            'version': 4,
-            'id': sessionId,
-            'createdAt': DateTime.now().millisecondsSinceEpoch,
-            'isSeeded': false,
-            'cwd': state.session.cwd,
-          },
-          'cursor': lastSeq,
-          'records': [for (final event in state.log) {'event': event}],
-          'hasMore': false,
-          'projections': {
-            'asOfSeq': lastSeq,
-            'values': {'title': ''},
-          },
-          'assistantStream': {'revision': 0},
-        });
+        // A stored session has no live state yet: load its replay, then follow.
+        unawaited(carrier._followStored(this, streamId, sessionId));
       default:
         _error(streamId, 'METHOD_NOT_ALLOWED', 'CodeBuddy does not stream $endpoint');
     }
+  }
+
+  /// Sends the snapshot a `session/follow` starts with.
+  void _follow(String streamId, _LiveSession state) {
+    state.followers.add(streamId);
+    final lastSeq = state.log.isEmpty ? -1 : CodeBuddyCarrier._seqOf(state.log.last);
+    _item(streamId, {
+      'type': 'snapshot',
+      'header': {
+        'version': 4,
+        'id': state.session.sessionId,
+        'createdAt': DateTime.now().millisecondsSinceEpoch,
+        'isSeeded': false,
+        'cwd': state.session.cwd,
+      },
+      'cursor': lastSeq,
+      'records': [for (final event in state.log) {'event': event}],
+      'hasMore': false,
+      'projections': {
+        'asOfSeq': lastSeq,
+        'values': {'title': ''},
+      },
+      'assistantStream': {'revision': 0},
+    });
   }
 
   @override
@@ -589,6 +626,7 @@ class _CodeBuddyLink implements DshMuxLink {
 
   @override
   void cancel(String streamId) {
+    _pendingFollows.remove(streamId);
     _carrier._eventStreams.remove(streamId);
     for (final state in _carrier._live.values) {
       state.followers.remove(streamId);
@@ -601,6 +639,7 @@ class _CodeBuddyLink implements DshMuxLink {
   Future<void> shut() async {
     if (_lost) return;
     _lost = true;
+    _pendingFollows.clear();
     _carrier._eventStreams.clear();
     for (final state in _carrier._live.values) {
       state.followers.clear();

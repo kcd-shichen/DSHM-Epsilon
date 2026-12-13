@@ -241,6 +241,62 @@ void main() {
     expect(page.hasMore, isFalse);
   });
 
+  test('session/follow: a stored session loads, then snapshots its history', () async {
+    gateway.sessionsData = {
+      'sessions': [
+        {'id': 's1', 'name': 'Stored', 'cwd': '/tmp', 'messageCount': 2, 'updatedAt': 1797163379741.9},
+      ],
+    };
+    gateway.onAcp = (fake, response, body) async {
+      if (body['method'] != 'session/load') {
+        await fake.sse(response, [
+          FakeGateway.frame({'jsonrpc': '2.0', 'id': body['id'], 'result': <String, Object?>{}}),
+        ]);
+        return;
+      }
+      await FakeGateway.beginSse(response);
+      for (final update in [
+        {
+          'sessionUpdate': 'user_message_chunk',
+          'content': {'type': 'text', 'text': 'hi'},
+          'messageId': 'u1',
+        },
+        {
+          'sessionUpdate': 'agent_message_chunk',
+          'content': {'type': 'text', 'text': 'hello'},
+          'messageId': 'a1',
+        },
+      ]) {
+        await FakeGateway.push(
+          response,
+          FakeGateway.frame({
+            'jsonrpc': '2.0',
+            'method': 'session/update',
+            'params': {'sessionId': 's1', 'update': update},
+          }),
+        );
+      }
+      await FakeGateway.push(
+        response,
+        FakeGateway.frame({
+          'jsonrpc': '2.0',
+          'id': body['id'],
+          'result': {'configOptions': <Object?>[]},
+        }),
+      );
+      await response.close();
+    };
+
+    final events = <DshEvent>[];
+    final subscription = client.watch('s1').listen(events.add);
+    addTearDown(subscription.cancel);
+
+    await _until(() => events.whereType<SessionSnapshotEvent>().isNotEmpty);
+    final snapshot = events.whereType<SessionSnapshotEvent>().single;
+    expect(snapshot.events.whereType<AssistantMessageEvent>().single.message.text, 'hello');
+    expect(gateway.requests, contains('POST /api/v1/acp'));
+  });
+
   test('an unserved endpoint is refused without a throw', () async {
     await expectLater(
       client.rpc.call('workspace/list'),
