@@ -1,91 +1,94 @@
-# S3 垫片：CodeBuddy 走 CLI 直连，原生聊天页不动
+# S3 垫片：CodeBuddy 走 `--serve`（ACP 聊天 + REST 功能面 + 自带 Web UI）
 
 > 「大简化 → 双引擎设置框架 → 端点枚举 → **S3**」最后一步的设计。
-> 端点清单见 `docs/DSH-端点枚举.md`；预研与协议实测见 `docs/DSH-CodeBuddy-路线.md` §5.2。
-> **2026-12-13 用户定方向：CLI 直接对话**（`--input-format stream-json`），不走 ACP。
-> 本页写「怎么接」：进程、帧、事件翻译、审批、会话列表、seq。
-> 协议形状全部来自 2026-12-13 本机实测（CodeBuddy 2.189.0），见 §2。
+> 端点清单见 `docs/DSH-端点枚举.md`；协议实测见 `docs/DSH-CodeBuddy-路线.md` §5.2。
+> **2026-12-13 定形态**：`codebuddy --serve` 常驻，聊天走 ACP，列表/历史/功能面走 REST，
+> 官方 Web UI 可内嵌。CLI 直连（stdio）留作备选，见路线文档 §5.3。
+> 本页写「怎么接」：载体、两条流、事件翻译、会话列表、seq、审批。
 
-## 0. 为什么是 CLI，不是 ACP
+## 0. 为什么是 serve
 
-| | CLI 直连（选定） | ACP over HTTP（弃用） |
+判据是「能不能覆盖插件/模组等功能面」。实测（2.189.0）：
+
+| | `--serve`（选定） | CLI 直连（备选） |
 |---|---|---|
-| 传输 | 进程 stdin/stdout，ndjson 一行一帧 | HTTP + SSE，响应与通知混在同一条流 |
-| 认证 | 无（就是本机进程） | 每请求带 `acp-connection-id` |
-| 审批 | `control_request` → `control_response{allowed}` | `session/request_permission` → `optionId` |
-| 模型 | `control_request{get_available_models}` / `set_model` | `session/set_config_option` |
-| 历史 | 读 `~/.codebuddy/projects/<cwd>/<id>.jsonl` | `session/load` 回放 |
-| 进程模型 | 一会话一进程，退出即干净 | 一个 server 常驻，多会话共享 |
+| 聊天 | ACP（会话、回放、工具调用、审批、模型/权限） | stdio ndjson（整条消息） |
+| 插件列表 | `GET /api/v1/plugins` → 已装 mod（版本、状态、市场、路径） | 无结构化接口；`/plugin` 只是当文本交给模型 |
+| 插件市场 / 装卸 / 启停 | `/plugins/marketplaces`、`install|uninstall|enable|disable|update` | 无 |
+| 模组 HTTP | `/api/v1/mods/http/` | 无 |
+| 设置 / 统计 / 终端 / 文件 / git / 定时任务 | REST 全有（`/settings`、`/stats`、`/pty`、`/fs/*`、`/git/*`、`/scheduled-tasks`） | 无 |
+| 自带 Web UI | `GET /` 返回完整页面（200 text/html） | 没有 |
+| 别人走过 | Luma（Android） | 没有参照 |
 
-ACP 版留档在 git 历史（`72a930457` 及之前）；Luma 用的是 ACP（`/tmp/luma/codebuddy_http.py` + `acp.py`），不是我们要的形状。
-DSH 自己也不是 ACP：`dsh web` 的 Typert RPC + `/api/remote.mux`；ACP 只是可选的 `@deepseek-ai/dsh-acp-app`。
+另外两条工程理由：
+
+- **原生侧已经写好**：`CodeBuddyController` 现在就会起 `--serve`、挑空闲端口、等 `/api/v1/info` 答版本、
+  给日志与启停。CLI 反而要新写一套进程管道与每会话进程生命周期。
+- **双引擎对称**：DSH = 常驻 server + RPC；CodeBuddy = 常驻 server + REST/ACP。
+  上层 `DshRpc` / `DshMux` / `ChatTranscript` 不动，ACP 只是 carrier 内部的线格式。
 
 ## 1. 目标与不动的东西
 
 - 原生聊天页、`DshRpc`、`DshMux`、`ChatTranscript` **都不改**。
-- 只加一个 `DshCarrier`：`call(endpoint, args)` 与 `openLink()` 的帧翻译成 CLI 进程的 stdin/stdout。
+- 只加一个 `DshCarrier`：`call(endpoint, args)` 与 `openLink()` 翻成 ACP 请求 / REST 调用。
 - App 只加一处接线：`activeConnectionProvider` 在选中 CodeBuddy 时，用
-  `DshClient.withCarrier(CodeBuddyCliCarrier(...))` 代替 `DshHttpCarrier`。
+  `DshClient.withCarrier(CodeBuddyCarrier(...))` 代替 `DshHttpCarrier`。
 - 新代码放新包 `packages/dsh_codebuddy`（纯 Dart，不依赖 Flutter），与 `dsh_client` 平级。
 
 ## 2. 本机实测（2026-12-13，2.189.0）
 
-启动（长驻、多轮）：
-
-```
-codebuddy -p --input-format stream-json --output-format stream-json \
-  --model fast-model --permission-mode default [--session-id <uuid>]
-```
+启动：`codebuddy --serve --host 127.0.0.1 --port <free> --auth none`（现有 `CodeBuddyProcess` 就是这个）。
 
 | 观察 | 结果 |
 |---|---|
-| 同一进程两轮 | 第一轮「记住 41」→ 第二轮答 `41`；stdin 每行一条 `{"type":"user","message":{"role":"user","content":"…"}}`，每轮以 `result` 收尾，**进程不退出** |
-| stdout 事件族 | `system/init`（`session_id` / `cwd` / `tools` / `model` / `permissionMode` / `slash_commands`）、`system/status`、`system/usage_update`、`assistant`、`user`（tool_result）、`control_request`、`result` |
-| 审批 | 默认权限下，工具调用前 CLI **主动**在 stdout 发 `control_request`：`{subtype:"can_use_tool", tool_name, input, tool_use_id}`；App 回 `{"type":"control_response","response":{"subtype":"success","request_id":…,"response":{"allowed":true,"updatedInput":{…}}}}` 才执行；拒绝回 `{"allowed":false,"reason":"…"}` |
-| 踩过的坑 | 按 ACP 习惯回 `{"behavior":"allow"}` 会被当成拒绝（工具结果 `Permission denied by SDK`）——字段是 `allowed`，不是 `behavior` |
-| 模型目录 | `control_request{subtype:"get_available_models"}` → `{"availableModels":[{modelId,name}]}`，实测 23 个 |
-| 切模型 | `control_request{subtype:"set_model", session_id, model}`；还没开会话时报 `Session not found: current`，要先有 `system/init` |
-| 切权限 | `control_request{subtype:"set_permission_mode", mode}` |
-| 取消 | `control_request{subtype:"interrupt", session_id, reason}`；`control_response` 只是 ACK，终态看本轮的 `result` |
-| 免费模型 | `--model fast-model` 实测 `result success`、`total_cost_usd: 0`；`hy3` / `hy4-preview` 在目录里但报 `400 model [...] service info not found`（该账号用不了）。**429 只发生在 `deepseek-v4.1-flash` 这个免费模型上，不是账号限流** |
-| 会话落盘 | `~/.codebuddy/projects/<cwd 转义>/<sessionId>.jsonl`；转义 = 去掉开头 `/`、`/` 换 `-`（`/root/workspace` → `root-workspace`）。guest 里 `HOME=$rootfs/root` |
-| 落盘行型 | `message`（role + content：`input_text` / `output_text` / `image_blob_ref`）、`reasoning`（`rawContent[].reasoning_text`）、`function_call`（`name` / `callId` / `arguments` 是 JSON 字符串）、`function_call_result`（`name` / `callId` / `status` / `output`）、`ai-title`（`aiTitle`）、`summary`、`session-meta`、`context-usage` |
-| 历史回放 | CLI 本身不回放历史；`--resume <id>` 只续上下文。历史由 App 读 jsonl（§7） |
-| 附件 | stdin 的 content 支持 `{"type":"image","source":{"type":"base64","media_type":…,"data":…}}` |
+| 公开接口 | 官方文档（`docs/cn/cli/http-api.md`）分两层：REST 是「无状态、管理操作」；ACP 是「有状态流式、构建完整 Agent 客户端」。`/api/openapi.json` 实测 **132 条路径** |
+| 请求头 | 除豁免路径外都要 `X-CodeBuddy-Request: 1`；ACP 另需 `X-CodeBuddy-Web-Ui: 1` 与连接建立后的 `acp-connection-id` |
+| 认证 | 默认 `password`（写进 `settings.json`，可 `?password=` 换 Cookie）；`--auth none` 实测可用。现有启动参数就是 `--auth none`（guest 内回环） |
+| `POST /api/v1/acp/connect` | 返回 `{connectionId, sessionToken}` |
+| `POST /api/v1/acp` | 响应是 **SSE**（`:ok` + `event: message` + `data:`），必须带 `Accept: application/json, text/event-stream` |
+| `GET /api/v1/acp` | 观察流，通知也在这里；Luma 把两条流并进一个 reader 按 id 去重 |
+| `initialize` | `protocolVersion:1`、`loadSession:true`、prompt 支持 image / embeddedContext |
+| `session/new` | 返回 `{sessionId, models:{availableModels:[…]}}`，同时推 `config_option_update`（`mode` 与 `model` 的完整目录）。**`mode` 初值是 `bypassPermissions`**，要审批得显式设 `default` |
+| `session/set_config_option` | `{sessionId, configId:"model", value:"fast-model"}` 生效，回新的 `configOptions` |
+| `session/prompt` | 端到端跑通：`agent_message_chunk`（`"ok"`）→ `stopReason: end_turn`。**免费模型 `fast-model` 可用**；429 只出在 `deepseek-v4.1-flash` |
+| `session/load` | 历史回放：`session_info_update`（`historyReplay: start`）→ `user_message_chunk` / `agent_message_chunk` |
+| 列表 | `GET /api/v1/sessions?cwd=*`（`across-projects` 已标废弃），字段 `id/name/cwd/messageCount/createdAt/updatedAt/status` |
+| 历史 | `GET /api/v1/sessions/{id}/replay` → `{sessionId, cwd, events:[…]}`，事件就是 **`sessionUpdate`**，与实时同一套形状 |
+| 摘要 | `GET /api/v1/sessions/{id}/history` → `requests:[{userInput, finalReply}]`，太粗，只做预览 |
+| 插件 | `GET /api/v1/plugins` 返回已装 mod（`productKind:"mod"`、`version`、`status`、`marketplace`、`installedPath`）；`/plugins/marketplaces` 实测 8 个市场 |
+| 自带 Web UI | `GET /` → 200 `text/html`（SPA，bundle 里就是 `use-acp-*.js`） |
+| 自动更新 | `/api/v1/info` 的 `autoUpdate.state` 实测是 `installing`（`availableVersion 2.191.0`）——**必须设 `DISABLE_AUTOUPDATER=1`**，否则 App 里的引擎会被它自己换掉 |
 
 ## 3. 包结构
 
 ```
 packages/dsh_codebuddy/
   lib/dsh_codebuddy.dart          # export
-  lib/src/cli_process.dart        # 进程抽象（native 通道的薄壳，测试可换假进程）
-  lib/src/cli_session.dart        # 一个会话的 turn 状态机：send / interrupt / approve
-  lib/src/carrier.dart            # CodeBuddyCliCarrier implements DshCarrier
+  lib/src/gateway.dart            # REST：sessions / replay / plugins / info（统一信封 data|error）
+  lib/src/acp_transport.dart      # connect + initialize + POST(JSON-RPC over SSE) + 观察流
+  lib/src/acp_session.dart        # new / load / prompt / cancel / setConfigOption
+  lib/src/carrier.dart            # CodeBuddyCarrier implements DshCarrier
   lib/src/link.dart               # CodeBuddyMuxLink implements DshMuxLink
-  lib/src/sessions.dart           # 读 jsonl：列表、标题、历史页
-  lib/src/translate.dart          # CLI 事件 → DSH 事件
+  lib/src/translate.dart          # sessionUpdate → DSH 事件（历史与实时共用）
   test/...
 ```
 
 `dsh_codebuddy` 依赖 `dsh_client`（用它的 `DshCarrier` / `DshMuxLink` / 事件常量），不反向依赖 App。
 App 的 `pubspec.yaml` 加一行 path 依赖。
 
-进程不直接由 Dart 起：走 `dsh/runtime` 通道的新方法（§8），与 `dsh web` 共用同一份 proot 启动前缀，
-这样两个引擎看到同一个 rootfs、同一套挂载与环境。
-
 ## 4. 一元调用映射（Tier 0）
 
 | DSH 端点 | 载体里的做法 |
 |---|---|
-| `session/list` | 原生 `cbSessions` 扫 `~/.codebuddy/projects`，每条取 `ai-title` / `session-meta` / 首末时间；映射成 `SessionSummary` |
-| `session/create` | 起进程：`--session-id <新 uuid>`（App 生成），等 `system/init` 拿 `session_id` |
-| `session/page` | 读 jsonl 折成 `records`；`throughSeq` / `beforeSeq` 按行号（§7） |
-| `session/prompt` | 往 stdin 写一条 `user` 帧（text / image block）；`_meta` 带 `conversationRequestId` 便于关联 |
-| `session/cancel` | `control_request{subtype:"interrupt"}` |
-| `session/modelCatalog` | `control_request{subtype:"get_available_models"}`，缓存到进程生命周期结束 |
-| `session/selectModel` | `control_request{subtype:"set_model"}`；成功后本地记住，下一次 `session/create` 用 `--model` 带上 |
-| `$events/result` | 审批回包：`control_response{allowed, updatedInput|reason}`（§5.1） |
-| 其它（Tier 1） | 有对应的照上表；没有的返回 `DshRemoteException('unavailable', …)`，UI 按现有错误处理 |
+| `session/list` | `GET /api/v1/sessions?cwd=*` → `SessionSummary`；`updatedAt` 是浮点毫秒，取整 |
+| `session/create` | ACP `session/new`（`cwd`、`mcpServers: []`）；返回 `sessionId` 与 `configOptions` |
+| `session/page` | `GET /api/v1/sessions/{id}/replay` → `events` 折成 `records`；`throughSeq` / `beforeSeq` 按事件序号（§7） |
+| `session/prompt` | ACP `session/prompt`（text / image block）；文件走路径提示 |
+| `session/cancel` | ACP `session/cancel` |
+| `session/modelCatalog` | `session/new` 的 `models.availableModels`（带 `supportsImages` / `maxInputTokens` / `effortOptions`）+ `config_option_update` |
+| `session/selectModel` | ACP `session/set_config_option`（`configId: "model"`） |
+| `$events/result` | 审批回包：JSON-RPC response `{outcome:"selected", optionId}`（§5.1） |
+| 其它（Tier 1） | 有 REST 对应的照上表；没有的返回 `DshRemoteException('unavailable', …)` |
 
 ## 5. 两条流
 
@@ -97,110 +100,93 @@ App 的 `pubspec.yaml` 加一行 path 依赖。
 {"type":"ready","clientId":"<本地 uuid>","host":{"home":"/root"}}
 ```
 
-之后把 CLI 的 `control_request{can_use_tool}` 折成：
+之后把 ACP 的 `session/request_permission` 折成：
 
 ```json
-{"type":"waterfall","event":"approval/request","eventId":"<control_request 的 request_id>",
- "agentId":"<sessionId>","request":{"toolName":"Bash","input":{...},"toolUseId":"..."}}
+{"type":"waterfall","event":"approval/request","eventId":"<ACP 请求 id>",
+ "agentId":"<sessionId>","request":{...}}
 ```
 
-`$events/result` 回包时按 `eventId` 找挂起的请求，写一条
-`{"allowed":true,"updatedInput":{...}}` 或 `{"allowed":false,"reason":"..."}`。
-DSH 的 `allow_once` / `allow_session` / `deny` 映射：前两者都是 `allowed:true`（CLI 没有 session 级记忆，
-由载体自己记「本会话已允许的工具」并在后续请求上直接 allow），`deny` 带 reason。
+`request` 保留 `toolCall`（title / rawInput / content）与 `options`（optionId / name）。
+`$events/result` 回包按 `optionId` 回答；DSH 的 `allow_once` / `allow_session` / `deny`
+与 ACP 的 option 用固定表映射，未知 option 不猜（`allow_session` 由载体记「本会话已允许的工具」，
+后续同类请求直接 allow）。
 
-会话状态从 turn 状态机推：发 prompt → `api-session/status` running；`result` → idle。
+会话状态从 `session_info_update` 的 `agentPhase`（`preparing` / `model_requesting` / `model_streaming` / `model_done` / `idle`）
+折成 `{"type":"emit","event":"api-session/status","args":[sessionId, running]}`。
 
 ### 5.2 `session/follow`
 
-打开时先回一页历史（读 jsonl）做 snapshot：
+打开时先取一页历史（`GET /sessions/{id}/replay`）做 snapshot：
 
 ```json
 {"type":"snapshot","header":{...},"cursor":<seq>,"records":[{"event":{...}}],
  "hasMore":false,"projections":{...},"assistantStream":{"revision":0}}
 ```
 
-之后每条 CLI stdout 事件折成一帧：
+之后每条 ACP `session/update` 折成一帧：
 
 ```json
 {"type":"event","event":{"seq":n,"time":<epoch ms>,"type":"...","data":{...}}}
 ```
 
-第一版把流式文本攒成完整的 `assistant/message`（CLI 的 `assistant` 事件本身就是整条消息，
-不是 token 增量），少一层状态。
+第一版把流式文本攒成完整的 `assistant/message`（ACP 的 chunk 只是同一 `messageId` 的增量），
+少一层状态；`assistant-stream` 留到需要逐字动画时再接。
 
-## 6. 事件翻译（CLI → DSH）
+## 6. 事件翻译（ACP `sessionUpdate` → DSH）
 
-| CLI stdout | DSH 事件 | 说明 |
+| ACP | DSH 事件 | 说明 |
 |---|---|---|
-| `system/init` | 不进会话日志 | 记 `session_id` / `model` / `cwd` / `tools` / `slash_commands` |
-| `assistant`，content `text` | `assistant/message` | `message.id` 去重 |
-| `assistant`，content `thinking` | `assistant/message` 的 reasoning 段 | 与正文同一条消息，分开累积 |
-| `assistant`，content `tool_use` | `tool/call` | `callId = id`，`arguments = input` |
-| `user`，content `tool_result` | `tool/result` | `callId = tool_use_id`，`is_error` 决定成功/失败 |
-| `system/usage_update` | 附在 `assistant/message.usage` | `_meta` 里还有 `contextUsed` / `usageByCategory` |
-| `system/task_started|progress|updated|notification` | 后台任务行（Tier 1） | `task_type` 区分 Bash / Agent / Workflow |
-| `result` | `turn/end` | `subtype: success` / `error_during_execution`；`usage` 为会话累计 |
-| `control_request{can_use_tool}` | `$events` 的 `approval/request` | 不进会话日志 |
-| `control_response` | 不进会话日志 | 内部 ACK |
-| `system/status` | 不进会话日志 | 心跳 |
+| `user_message_chunk` | `user/message` | 历史回放一条一条来；实时按 `messageId` 累积 |
+| `agent_message_chunk` | `assistant/message` | 按 `messageId` 累积；结束时补 `usage` |
+| `agent_thought_chunk` | `assistant/message` 的 reasoning 段 | 与正文同一条消息，分开累积 |
+| `tool_call` | `tool/call` | `toolCallId` → `callId`；`rawInput` → `arguments` |
+| `tool_call_update` | `tool/result` | `content` / `rawOutput` → 结果；`status` 决定成功/失败 |
+| `session_info_update`（title） | `session/title` | 回放里也带标题 |
+| `session_info_update`（agentPhase） | `api-session/status`（$events） | 运行中 / 空闲 |
+| `config_option_update` | 不进会话日志 | 更新模型/权限缓存与当前选择 |
+| `available_commands_update` | 不进会话日志 | 给斜杠命令菜单 |
+| `usage_update` | 附在 `assistant/message.usage` | |
+| `current_mode_update` | `permission/preset` | 权限模式变化 |
 
-`turn/start` / `turn/end` / `step/*` CLI 没有，由载体按 prompt 生命周期补：
-写 stdin 时发 `turn/start`，`result` 到达发 `turn/end`（`error_during_execution` + 用户取消 → `aborted`）。
+`turn/start` / `turn/end` / `step/*` ACP 没有，由载体按 prompt 生命周期补：
+`session/prompt` 发出时 `turn/start`，JSON-RPC result 到达时 `turn/end`（`stopReason: cancelled` → `aborted`）。
 
 ## 7. 会话列表与 seq
 
-- **列表**：原生扫 `~/.codebuddy/projects/*/*.jsonl`。每个文件取：`session-meta` 的 cwd/sessionId、
-  `ai-title` 的 `aiTitle`（没有就取第一条 user 文本截断）、首末 `timestamp`、`message` 行计数。
-  `updatedAt` 用文件 mtime，取整毫秒。
-- **seq**：**jsonl 的行号**（只数会进日志的行：`message` / `reasoning` / `function_call` / `function_call_result`）。
-  行号在文件里天然稳定，App 重启后同一个会话的 seq 不变，`session/page` 的分页与
-  `session/follow` 的连续性检查都不会因为重开而对不上。
-- **实时增量**：进程活着时，CLI 事件在内存里追加，seq 接着文件末尾往下发；进程退出后再打开，
-  以文件为准重算（两条路径产出的记录形状一致，因为落盘的就是同一批事件）。
-- **projections**：`title` 来自 `ai-title`；`model` 来自 `system/init` 或 `set_model` 的回包；
-  `running` 来自 turn 状态机；`blank` 看有没有 user 行。
+- **列表**：`GET /api/v1/sessions?cwd=*`；`updatedAt` 浮点毫秒取整。字段不够时退回本地注册表。
+- **seq**：`replay` 返回的事件数组**下标**就是 seq（只数进日志的事件：user/assistant/tool/title）。
+  同一个会话重开后下标不变，分页与连续性检查都不会错位。实时事件接着末尾编号。
+- **历史与实时共用翻译器**：`replay` 的 `events` 与 `session/update` 是同一种 `sessionUpdate` 形状，
+  §6 那张表只写一遍。
+- **projections**：`title` 来自 `session_info_update`；`model` 来自 `configOptions`；
+  `running` 来自 `agentPhase`；`blank` 看历史里有没有 `user/message`。
 
-## 8. 原生增量（`dsh/runtime`）
+## 8. 原生增量
 
-现有 `CodeBuddyController` 管的是 `--serve` 那个 server。CLI 模式不需要它常驻，
-但**启动前缀要复用**（`CodeBuddyProcess` 已经会把 proot / tawcroot / binds / `env -i` 拼好，
-只换末尾脚本），所以新加一个聊天进程管理器，与 server 那个并列：
+现有 `CodeBuddyController` 已经够用（起 `--serve`、挑端口、等 `/api/v1/info`、日志、启停）。
+这一刀只加两项：
 
-| 方法 | 作用 |
-|---|---|
-| `cbChatStart {cwd, sessionId?, model?, permissionMode?}` | 起 `codebuddy -p --input-format stream-json …`；`system/init` 到了才回 `{sessionId}` |
-| `cbChatSend {frame}` | 往 stdin 写一行（App 侧组好 user 帧） |
-| `cbChatControl {frame}` | 写一行 `control_request` / `control_response`（interrupt、审批） |
-| `cbChatStop {}` | 关 stdin，等退出；超时再 kill |
-| `cbSessions {}` | 扫 `~/.codebuddy/projects`，返回列表 |
-| `cbHistory {sessionId, cwd, fromSeq?, limit?}` | 读 jsonl 的一段行 |
+1. **`DISABLE_AUTOUPDATER=1`** 加进启动脚本——实测服务会自己升级到 2.191.0，不能让它换掉 App 里的引擎。
+2. 状态里回传 **端口**（已有）与**认证模式**（当前固定 `--auth none`）；Dart 侧据此拼 base URL 与请求头。
+   以后要上密码，只改启动脚本与 `status()` 的一个字段，Dart 侧读 `auth` 决定加不加 `Authorization`。
 
-事件仍走 `dsh/runtime/codebuddy`，新增两种：
-
-```json
-{"type":"chat","event":{...}}      // stdout 的一行，已 JSON 解析
-{"type":"chatExit","code":0}
-```
-
-设置页的「启动 / 停止」在 CLI 模式下没有常驻对象：保留「版本 / 安装状态」，启停降级为
-「自检」（跑一次 `codebuddy --version`）。这条要在设置页那一刀里一起改，否则按钮点了没反应。
+CLI 方案需要的 `cbChat*` 进程管道**不再需要**。
 
 ## 9. 测试
 
-1. **假 CLI 进程**（`Process.start` 跑一个 echo 脚本，或直接注入 `CliProcess` 的假实现）：
-   覆盖 init → assistant → control_request → result 的正常轮、`error_during_execution`、进程中途退出。
-2. **事件翻译单测**：每种 CLI 事件一条，断言折出的 DSH 事件 JSON 能被 `SessionLogEvent.fromJson`
-   解出正确的类型与字段。
-3. **jsonl 读取单测**：用本机真实会话文件的裁剪样本（去掉隐私内容），断言列表、标题、seq 稳定。
-4. **真机**：选 CodeBuddy，新建会话、发一句话、看回复、点一次审批（允许 + 拒绝各一次）、取消一次；
-   杀掉 App 重开，确认会话列表与历史都在。
+1. **假网关**（`HttpServer`）：实现 `/api/v1/acp/connect`、`POST /api/v1/acp`（SSE）、`/sessions`、`/replay`，
+   覆盖成功、429、审批请求三条路径；载体的契约测试放 `packages/dsh_codebuddy/test`。
+2. **事件翻译单测**：每种 `sessionUpdate` 一条，断言折出的 DSH 事件能被 `SessionLogEvent.fromJson` 解出。
+3. **seq 单测**：同一段 replay 读两次，序号一致；实时事件接在末尾。
+4. **真机**：选 CodeBuddy，新建会话、发一句话（`fast-model`）、看流式、审批允许与拒绝各一次、取消一次；
+   杀掉 App 重开，确认列表与历史都在。
 
 ## 10. 切片顺序
 
-1. `cli_process` + 原生 `cbChat*`：起进程、写一行、读一行、退出（假进程测试）。
-2. `cli_session`：init / send / result 的 turn 状态机；`interrupt`。
-3. `translate`：CLI 事件 → DSH 事件（单测）。
-4. `sessions`：jsonl 列表与历史页（原生 `cbSessions` / `cbHistory`）。
-5. `carrier` + `link`：`$events`、`session/follow`、Tier 0 一元调用、审批回包。
-6. App 接线：`activeConnectionProvider` 一条分支；CodeBuddy 模式下设置页的启停语义（§8 末）。
+1. `acp_transport` + `gateway`：connect、initialize、POST over SSE、JSON-RPC 关联、`/sessions`、`/replay`（假网关测试）。
+2. `acp_session`：new / load / prompt / cancel / setConfigOption。
+3. `translate`：sessionUpdate → DSH 事件（单测，历史与实时共用）。
+4. `carrier` + `link`：`$events`、`session/follow`、Tier 0 一元调用、审批回包。
+5. App 接线：`activeConnectionProvider` 一条分支；CodeBuddy 模式下设置页启停已可用。
+6. 功能面（后续）：插件页/市场、统计、终端——先 REST，能复用 App 已有页面的复用，不能的再决定是否内嵌 Web UI。

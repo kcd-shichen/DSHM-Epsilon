@@ -8,10 +8,10 @@
 
 S1 本机引擎和 R7 已完成并真机验收；简化线 2026-12-13 收口（`simplify16` 验收）；
 **双引擎设置框架 2026-12-13 已完成三片**（作用域、hub、全部功能）；**端点枚举已产出**
-（`docs/DSH-端点枚举.md`：Tier 0 八端点 + `$events`，及 S3 的缺口清单）；**S3 的设计已写，
-并按 CLI 直连重做**（`docs/DSH-S3-垫片.md`）。下一段是 **S3 垫片的实现**。
-2026-12-13 用户定方向：**CLI 直接对话**（`--input-format stream-json`），不走 ACP；
-CLI 的多轮、审批、模型目录、取消、会话落盘已本机实测通过（§5.3）。
+（`docs/DSH-端点枚举.md`：Tier 0 八端点 + `$events`，及 S3 的缺口清单）；**S3 的设计已定稿**
+（`docs/DSH-S3-垫片.md`）。下一段是 **S3 垫片的实现**。
+2026-12-13 用户定形态：**`--serve` 常驻 + ACP 聊天 + REST 功能面 + 自带 Web UI**（§5.2）。
+判据是功能面覆盖：CLI 直连没有插件/模组/终端/统计的结构化接口，见 §5.3 与 S3 文档 §0。
 
 ## 1. 已定顺序（不再反复）
 
@@ -103,9 +103,10 @@ if (!canDeliverFollowReply(liveSession, id)) return 409 SESSION_FOLLOW_NOT_LIVE
 它只给「当前正在网页里跑的那一个会话」补一句话。`/api/v1/tasks` 是定时任务模板。
 **这一层不能当对话协议用。**
 
-### 5.2 ACP over HTTP（Luma 的做法；未采用）
+### 5.2 选定形态：`--serve` 常驻 + ACP 聊天 + REST 功能面
 
-`codebuddy --serve` 自带 ACP，Luma 走的就是这条。记在这里是为了对照，不是我们的形状：
+`codebuddy --serve` 自带 ACP，Luma 走的就是这条。2026-12-13 定为我们的形态
+（理由与功能面对照见 `docs/DSH-S3-垫片.md` §0）：
 
 - 启动（Luma 的 `codebuddy_owner.py`）：
   ```
@@ -155,7 +156,7 @@ if (!canDeliverFollowReply(liveSession, id)) return 409 SESSION_FOLLOW_NOT_LIVE
   `session_info_update`、`config_option_update`（`mode` 与 `model` 的完整目录）、`available_commands_update`
 - 也就是说：**不用另起进程、不用 stream-json，现有 `--serve` 就能跑完整对话**
 
-### 5.3 CLI 直连（选定，2026-12-13）
+### 5.3 CLI 直连（备选，未采用）
 
 ```
 codebuddy -p --input-format stream-json --output-format stream-json \
@@ -177,7 +178,10 @@ codebuddy -p --input-format stream-json --output-format stream-json \
 
 代价：要自己管子进程与 stdin（原生加一组 `cbChat*` 方法，复用 `dsh web` 的 proot 启动前缀）。
 好处：没有端口、没有 token、没有 SSE；审批就是一问一答；一会话一进程，退出即干净。
-设计见 `docs/DSH-S3-垫片.md`。
+
+**未采用**（2026-12-13）：功能面为零——插件列表、市场、装卸、模组、终端、文件、git、统计、
+定时任务在 CLI 上都没有结构化接口（`/plugin` 只是当文本交给模型）；也没有自带 Web UI。
+与 DSH 的「常驻 server + 客户端协议」形状也不同。留档备查。
 
 ### 5.4 Luma 参照
 
@@ -199,12 +203,12 @@ codebuddy -p --input-format stream-json --output-format stream-json \
   `modelCatalog`、`selectModel`）**+ `$events` / `$events/result`**；其余分 Tier 1（聊天周边）
   与 Tier 2（设置/插件/终端等功能面）。
 - 缺口清单见该文档 §6：会话列表、seq、事件翻译、审批 optionId、configOptions、附件、标题。
-- **S3 的设计**：`docs/DSH-S3-垫片.md`（载体、两条流、事件翻译表、切片顺序），按 **5.3 的 CLI 直连** 写。
+- **S3 的设计**：`docs/DSH-S3-垫片.md`（载体、两条流、事件翻译表、切片顺序），按 **5.2 的 serve 形态** 写。
 - S3 的垫片映射：
-- `session/create` → 起 `codebuddy -p --input-format stream-json --session-id <uuid>`；
-  `session/prompt` → stdin 写 user 帧；`session/cancel` → `control_request{interrupt}`；
-  `$events` → `control_request{can_use_tool}`；`session/list` / `session/page` → 读 `~/.codebuddy/projects`。
-- 子进程放 guest（与 `dsh web` 同一启动前缀，路径和挂载一致）。
+- `session/create` → ACP `session/new`；`session/prompt` → `session/prompt`；`session/cancel` → `session/cancel`；
+  `$events` → `session/request_permission`；`session/list` → `GET /api/v1/sessions?cwd=*`；
+  `session/page` → `GET /api/v1/sessions/{id}/replay`（事件就是 `sessionUpdate`，与实时共用翻译器）。
+- 服务放 guest（与 `dsh web` 同一启动前缀，路径和挂载一致）；启动加 `DISABLE_AUTOUPDATER=1`。
 
 ## 6. 原始材料在哪
 
