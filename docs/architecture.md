@@ -12,7 +12,7 @@
 │        │                                                         │ HTTP+WS  │
 │        └─ MethodChannel/EventChannel ─> Kotlin 原生层            │          │
 │             runtime/ PRoot 生命周期   phone/ 无障碍·Shizuku·ADB  │          │
-│             update/ pet/ notify/ files/ media/ voice/ ...        │          │
+│             update/ notify/ files/ media/ voice/ ...        │          │
 └──────────────────────────────────────────────┬───────────────────┼──────────┘
                                                │ 127.0.0.1:3080    │
                                                │ 或 SSH / 中继（远程主机）
@@ -20,7 +20,7 @@
 │ PRoot Ubuntu 24.04 用户态                                                    │
 │   dsh web --patch /etc/dsh-app/dsh-web.patch.yml --host 127.0.0.1 --port …  │
 │     ├─ 官方 DSH 引擎（runtime/patches 打了补丁）                              │
-│     └─ dsh-go-bridge（Cordis 插件：/dsh-go/v1/*，原生插件协议/伙伴/删除/配置） │
+│     └─ dsh-go-bridge（Cordis 插件：/dsh-go/v1/*，原生插件协议/删除/配置；伙伴路由为遗留） │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -33,7 +33,7 @@ Flutter Dart ── MethodChannel ──> Swift（DshPlugin / EngineChannel）
       │                                  ├─ 同进程 NodeMobile + 专门生成的 runtime.zip
       │                                  ├─ 可选 iSH Linux guest（DshGuest.framework）
       │                                  ├─ CoreDevice / XCTest PhoneRunner 手机操控
-      │                                  └─ WidgetKit 伙伴小组件、语音、可选宠物 PiP
+      │                                  └─ 遗留原生：WidgetKit 伙伴小组件、语音、可选宠物 PiP（Dart 入口已删）
       └──────── DshClient ── 127.0.0.1 本机引擎或远程 Host
 ```
 
@@ -41,7 +41,7 @@ Flutter Dart ── MethodChannel ──> Swift（DshPlugin / EngineChannel）
 
 | 层 | 选型 | 说明 |
 |---|---|---|
-| UI | Flutter 3.47（Dart 3.13）+ Riverpod 3 | 玻璃质感用 `BackdropFilter`；手写 Notifier，无 codegen |
+| UI | Flutter 3.50.2（Dart 3.14.2；CI 固定）+ Riverpod 3 | 玻璃质感用 `BackdropFilter`；手写 Notifier，无 codegen |
 | 原生层 | Android Kotlin（`app/android/`）；iOS Swift（`app/ios/Runner/`） | 各自管理运行时、系统接口和手机操控；Dart 通道需逐平台实现 |
 | DSH 客户端 | 纯 Dart `packages/dsh_client` | 无 Flutter 依赖，可单测；本机与远程共用 |
 | 本地运行时 | Android：Ubuntu 24.04 + Node，经 PRoot；iOS：NodeMobile + iOS 专用运行时包，可选 iSH Linux guest | 两端共用上游 DSH/桥协议，但不能把 iOS just-bash 当成 Linux |
@@ -63,20 +63,19 @@ Flutter Dart ── MethodChannel ──> Swift（DshPlugin / EngineChannel）
 | `app/` | Flutter App + Android/iOS 原生实现 | `lib/main.dart`、`android/.../MainActivity.kt`、`ios/Runner/AppDelegate.swift` | 本仓库主体 |
 | `packages/dsh_client/` | DSH Web API 纯 Dart 客户端（连接/RPC/mux/事件/各域 API） | `lib/dsh_client.dart`（barrel） | 不依赖 Flutter，可单测 |
 | `packages/dsh_remote/` | 远程传输：账号、SSH 宿主、Noise IK 加密通道、WebRTC/中继、隧道 carrier | `lib/dsh_remote.dart` | 依赖 dsh_client 的 carrier 抽象 |
-| `packages/dsh_tavern/` | SillyTavern 兼容酒馆引擎（纯 Dart，191 个测试文件） | `lib/dsh_tavern.dart` | 与 AGPL 上游同许可，来源见 NOTICES |
 | `packages/dartssh2/` | vendored dartssh2 4.1.0 + 补丁 | `VENDORED.md` | app 的 SSH 链路用它 |
 | `runtime/` | 引擎运行时：构建脚本、锁定补丁、桥、boot/direct 启动、iOS 特化与测试 | `build-runtime.sh`、`patches/series`、`bridge/`、`ios/` | Android 产物在 `runtime/out/<abi>/`；iOS 构建输出不入库 |
 | `sdk/plugin-kit/` | 原生插件作者 SDK（schema、checker、视图解析 JS 孪生、技能） | `bin/check.mjs`、`schema/` | private 包，不发 npm |
 | `examples/plugins/` | 10 个插件示例 + e2e（只覆盖 weather/usage/quick） | 各 `package.json` `scripts.check` | |
-| `services/share-worker/` | Cloudflare Worker：分享链接、下载、市场/工坊、统计 | `src/index.ts` | sparse-checkout 外 |
+| `services/share-worker/` | Cloudflare Worker：分享链接、下载、插件市场、宠物市场、统计（工坊已退役） | `src/index.ts` | sparse-checkout 外 |
 | `market/` | 插件市场目录源码（schema/审核/构建） | `scripts/check.mjs` | sparse-checkout 外 |
-| `infra/forum/` | Discourse 部署配置 | `containers/app.yml` | sparse-checkout 外 |
+| `infra/forum/` | Discourse 部署配置（论坛功能已删，配置遗留） | `containers/app.yml` | sparse-checkout 外 |
 | `site/` | 官网与分享页静态站 | `home/`、`share/` | sparse-checkout 外 |
 | `tooling/` | 构建/发版/真机脚本与 Python 工具 | `build-apk.sh`、`dev-run.sh`、`release_assets.py` | |
 | `app/ohos/` | 鸿蒙 ArkTS 宿主工程（Ability、通道插件、运行时、桌面卡片） | `entry/src/main/ets/entryability/EntryAbility.ets` | Android 不读；§3B |
 | `runtime/ohos/` | 鸿蒙本机引擎：Node 宿主、虚拟进程、生命周期、组成器、Linux 客体 | `package/compose-runtime.py`、`preload.mjs` | 只进 OH 组成物 |
 | `tooling/ohos/` | 鸿蒙构建、ArkTS 检查、门禁、真机脚本 | `check-arkts.sh`、`run-gates.sh`、`device.sh` | `research/` 是一次性实验记录 |
-| `docs/` | 设计（50）、维护合同（61）、测试（14）、用户指南、插件教程 | `architecture.md`（本文） | §8 有索引 |
+| `docs/` | 设计（60）、维护合同（121）、测试（15）、插件/宠物/Live2D 指南 | `architecture.md`（本文） | §8 有索引 |
 | `.github/workflows/` | CI（ci/goldens/pr-gate/runtime/ohos-compile） | `ci.yml` | §9 |
 | `.agents/skills/` | 内部流程技能：pr/review/audit/bug/vuln-check | `SKILL.md` | |
 
@@ -101,22 +100,21 @@ HomeShell = [ChatScreen] + [SessionsDrawer 左] + [QuickPanel 右] + [SystemEntr
 4. `lib/ui/shell/home_shell.dart` + `sessions_drawer.dart` + `quick_panel.dart` + `adaptive/`：原生外壳（聊天 + 左抽屉 + 右快捷面板 + ≥840dp 自适应）。
 5. 二级页统一用 `ui/shell/page_frame.dart` 的 `AppPage`（浮动返回/大标题/滚动淡出）。
 
-### 2.2 ui/ 目录（40 个子目录，按职责分组）
+### 2.2 ui/ 目录（34 个子目录，按职责分组）
 
 | 分组 | 目录 | 说明 |
 |---|---|---|
 | 外壳/路由 | `shell/` `modes/` | 主壳、抽屉、快捷面板、系统入口、自适应；深链集中表在 `app/lib/links/page_links.dart`（不在 ui/ 下） |
-| 聊天 | `chat/`（123 文件） | 页 `chat_screen.dart`、列表 `chat_list.dart`、行模型 `chat_rows.dart`、`render/`（Markdown/流式修补/代码块/diff）、`widgets/`（消息/工具卡）、`dsh_ui/`（App 声明式视图卡）、`composer`、`voice/` |
+| 聊天 | `chat/`（138 文件） | 页 `chat_screen.dart`、列表 `chat_list.dart`、行模型 `chat_rows.dart`、`render/`（Markdown/流式修补/代码块/diff）、`widgets/`（消息/工具卡）、`dsh_ui/`（App 声明式视图卡）、`composer`、`voice/` |
 | 会话 | `sessions/` `session/` `replay/` | 列表、详情、导出/回放 |
-| 设置 | `settings/`（六组：AI/能力/外观/通用/主机/帮助） `engine_settings/` `access/` `safe_mode/` `providers/` `account/` | 设置 hub + 子页 + 搜索索引（`settings/index/spots.dart` 是标题与页面的单一来源） |
+| 设置 | `settings/` `engine_settings/` `access/` `safe_mode/` `providers/` `account/` | 设置 hub + 子页 + 搜索索引（`settings/index/spots.dart` 是标题与页面的单一来源） |
 | 引擎/连接 | `engine/` `remote/` `onboarding/` `web/` | 引擎状态与日志、远程主机、首次引导、官方 Web 兜底 |
-| 扩展 | `plugins/` `cordis/` `workshop/` | 原生插件详情/列表、Cordis、创意工坊 |
-| 内容功能 | `tavern/`（酒馆） `bots/` `companion/` `pets/` `star/` | 酒馆页、机器人、伙伴小屋、桌宠、Star 提示 |
+| 扩展 | `plugins/` `cordis/` | 原生插件详情/列表、Cordis |
+| 内容功能 | `star/` | Star 提示 |
 | 工具 | `phone/` `terminal/` `files/` `workspace/` `agents/` `notify/` `update/` | 手机操控/审批页、终端、文件、工作区、子代理、通知、更新 |
-| 分享/外观 | `share/` `share_code/` `share_hosted/` `wallpaper/` `launch/` `theme/` `common/` `features/` | 分享、壁纸、开屏、设计系统（`theme/` 主要 import l10n；个别文件 import `common/`，已有 theme↔common 循环）、功能目录 |
-| 其他 | `forum/` `community/` | 论坛、社区 |
+| 分享/外观 | `share/` `share_code/` `wallpaper/` `launch/` `theme/` `common/` `features/` | 分享、壁纸、开屏、设计系统（`theme/` 主要 import l10n；个别文件 import `common/`，已有 theme↔common 循环）、功能目录 |
 
-> 路由是**分散的**：页面自己 `Navigator.of(context).push(...)`（ui 下 168 处、106 个文件，其中 `MaterialPageRoute` 155 处），
+> 路由是**分散的**：页面自己 `Navigator.of(context).push(...)`，
 > 只有深链（`app/lib/links/page_links.dart`）和设置索引（`settings/index/spots.dart`）有集中表。
 > 二级页的转场统一走 `theme/page_transitions.dart`。
 
@@ -124,7 +122,7 @@ HomeShell = [ChatScreen] + [SessionsDrawer 左] + [QuickPanel 右] + [SystemEntr
 > 入口至少接一处：抽屉 `_openDestination`（`home_shell.dart`）/ `SettingsPageId` + `settings_pages.dart` /
 > `featureSections`（`ui/features/feature_catalog.dart`）；可深链则再加 `app/lib/links/page_links.dart` 的 id 并在 `main.dart` 注册。
 
-### 2.3 state/ 状态所有权（123 文件）
+### 2.3 state/ 状态所有权（125 文件）
 
 | 状态 | owner | 关键点 |
 |---|---|---|
@@ -156,18 +154,17 @@ HomeShell = [ChatScreen] + [SessionsDrawer 左] + [QuickPanel 右] + [SystemEntr
 | `l10n/` | 71 组 `parts/*_{zh,en}.arb` → 合并 ARB → 生成 `gen/`（生成物入库，CI 校验不手改） | `app/tool/l10n_merge.py`、`l10n.dart` `appL10n` |
 | `ui_config/` | ui.json 声明式界面：读取/校验/缓存/恢复默认（本机 `root/.dsh/dsh-go/ui.json`，远程 `workspaceFiles/`） | `ui_config_state.dart` `uiOverridesProvider`、`ui_config_source.dart` |
 | `plugins/native/` | 原生插件协议客户端（contributions/view/invoke/stream/assets） | `native_state.dart`、`native_surface.dart` |
-| `plugins/seams/` | 原生座位：4 个 adapter（cordis/dsh_ui_panel/pet/schema_config）+ 座位规划 | `seat_planner.dart`、`slot_catalog.dart` |
+| `plugins/seams/` | 原生座位：3 个 adapter（cordis/dsh_ui_panel/schema_config）+ 座位规划 | `seat_planner.dart`、`slot_catalog.dart` |
 | `phone/` | 手机操控 Dart 端（通道/审批/自检/技能录放） | `phone_channel.dart`、`phone_approval.dart` |
 | `diagnostics/` | 诊断快照/zip/脱敏/发布 | `diagnostics_bundle.dart`、`diagnostics_publish.dart` |
-| `share_code/` `share_hosted/` | 分享码/对话导出（打码）；加密托管链接 | `conversation_redact.dart`、`hosted_client.dart` |
+| `share_code/` | 分享码/对话导出（打码） | `conversation_redact.dart`、`hosted_client.dart` |
 | `remote/` | 远程 UI 侧：链路状态、网络监测、WebRTC peer、SSH 转发 | `relay/webrtc_peer.dart`、`ssh/local_forward.dart` |
-| `tavern/` `companion/` `pets/` | 酒馆逻辑、伙伴小屋、桌宠 overlay 桥 | 各自 `*_state.dart`/`*_bridge.dart` |
-| `links/` `launch/` `notify/` `voice/` `usage/` `performance/` `wallpaper/` `forum/` `workshop/` | 深链、开屏、通知、语音、用量、性能、壁纸、论坛、工坊 | 各自通道/服务 |
+| `links/` `launch/` `notify/` `voice/` `usage/` `performance/` `wallpaper/` | 深链、开屏、通知、语音、用量、性能、壁纸 | 各自通道/服务 |
 | `dev/` | 开发探针入口（不进发行包） | `runtime_probe_main.dart` 等 |
 
 > **ui.json 现状**：内核/解析/schema 齐全，但当前只有 4 处真正接线——
 > `theme.mode`、`composer.quickActions`、`hide.pluginCapsule`、`plugins.seats`；
-> `header.actions`、`emptyState.suggestions`、`drawer.*`、`density`、`shortcuts`、`pet` 已解析但 lib 内无消费者。
+> `header.actions`、`emptyState.suggestions`、`drawer.*`、`density`、`shortcuts` 已解析但 lib 内无消费者。
 > 改 parser ≠ 生效，先全局搜 provider 符号。
 > `app/assets/skills/dsh-go-ui/schema.json` 与 `ui_config_schema.dart` 必须同步（`app/test/ui_config/schema_sync_test.dart`）。
 
@@ -221,7 +218,6 @@ Android/iOS 后台执行的机制、系统回收恢复和三方方案取舍见 [
 | 目录 | 职责 |
 |---|---|
 | `update/`（含 `privileged/`） | 自更新：APK 下载/校验/安装，Shizuku/ADB 特权安装与恢复 |
-| `pet/` | 桌宠悬浮窗、精灵渲染、边缘吸附、菜单/截图 |
 | `notify/` | 通知、实时活动（Live Activity）、回合提醒、通知动作回调 |
 | `files/` `media/` `nativemedia/` | 文件选择器/保存、相册权限队列、视频/音频/麦克风、JS 预览 |
 | `launch/` `icons/` `shortcuts/` `tile/` | 开屏、桌面图标、快捷方式、磁贴 |
@@ -251,10 +247,10 @@ Android/iOS 后台执行的机制、系统回收恢复和三方方案取舍见 [
 | `runtime/ios/phone/`、`IOSPhoneBridge.swift`、`IOSPhoneRunner.swift` | 引擎的手机工具请求以运行代/会话所有者绑定，经原生任务授权后选择 CoreDevice 或已启用的 XCTest；失败结果不自动跨路线重放 |
 | `IOSPhoneCoreDevice.swift`、`IOSPhoneSelfRunner.swift`、`PhoneRunner/` | CoreDevice 负责可用的应用控制和观察；本机缺少输入服务时，已签名的独立 PhoneRunner 承担 XCTest 元素观察与点按。能力以设备实际服务和用户设置为准 |
 | `IOSPhoneTaskConsent.swift`、`ContinuedRun.swift` | 每个手机任务首次在前台授权，最长 30 分钟；后续普通动作可在目标 App 前台继续。离开 DSH Go 时才请求 iOS 26 持续任务，系统可拒绝、过期或中止；画中画不是手机操控准入条件 |
-| `CompanionWidget/`、`IOSCompanionWidget.swift` | WidgetKit 小/中尺寸伙伴卡；主 App 写有限展示快照到专用 Keychain，扩展只读快照，不分享 Host 凭据 |
-| `PetOverlay/IOSPetOverlay.swift`、`VoiceChannel.swift`、`IOSAudioSessionCoordinator.swift` | 像素宠物 PiP 默认关闭且可选；`dsh/voice` 负责系统听写/录音，`dsh/speech` 负责通话与朗读 PCM，音频会话由原生协调器管理 |
+| `CompanionWidget/`、`IOSCompanionWidget.swift` | WidgetKit 小/中尺寸伙伴卡（Dart 入口已删，原生遗留）；主 App 写有限展示快照到专用 Keychain，扩展只读快照，不分享 Host 凭据 |
+| `PetOverlay/IOSPetOverlay.swift`、`VoiceChannel.swift`、`IOSAudioSessionCoordinator.swift` | 像素宠物 PiP（Dart 入口已删，原生遗留）默认关闭且可选；`dsh/voice` 负责系统听写/录音，`dsh/speech` 负责通话与朗读 PCM，音频会话由原生协调器管理 |
 
-iOS 仍有明确缺口：内置视频预览、通话实时 PCM 字幕、网页伙伴画中画渲染和 APK 式自更新没有等价原生实现；相关入口须降级或隐藏。每次共享 Flutter 新增平台通道，都要核对 iOS 注册及方法返回类型；当前清单和轻量 CI 检查在 [`tooling/ios/CHANNEL_COVERAGE.md`](../tooling/ios/CHANNEL_COVERAGE.md)。真机上的后台持续执行、XCTest 输入与可选 guest 软件包不能由模拟器编译推断。
+iOS 仍有明确缺口：内置视频预览、通话实时 PCM 字幕、网页画中画渲染和 APK 式自更新没有等价原生实现；相关入口须降级或隐藏。每次共享 Flutter 新增平台通道，都要核对 iOS 注册及方法返回类型；当前清单和轻量 CI 检查在 [`tooling/ios/CHANNEL_COVERAGE.md`](../tooling/ios/CHANNEL_COVERAGE.md)。真机上的后台持续执行、XCTest 输入与可选 guest 软件包不能由模拟器编译推断。
 
 ## 3B. 鸿蒙宿主层（ArkTS）
 
@@ -266,7 +262,7 @@ iOS 仍有明确缺口：内置视频预览、通话实时 PCM 字幕、网页�
 │ Dart: 与 Android 同一份 app/lib；operatingSystemProvider == 'ohos' 时按功能分支   │
 │   └─ MethodChannel（与 Android 同名：dsh/runtime、dsh/files、dsh/speech …）       │
 │ ArkTS: entryability/ → plugins/（各通道）  runtime/（安装、生命周期、后台任务）   │
-│        phone/（系统操作）  companion/ formability/ widget/（伙伴桌面卡片）         │
+│        phone/（系统操作）  formability/ widget/（遗留原生：伙伴桌面卡片）         │
 │   └─ NativeHost 首次按需加载 libdsh_host.so（Ark N-API）                          │
 │        └─ C ABI → libnode.so：Node 24.22.1 --jitless，独立线程，一进程只启动一次  │
 │             dsh web + dsh-go-bridge，补丁 = 公共链 + OH 覆盖补丁                  │
@@ -276,7 +272,7 @@ iOS 仍有明确缺口：内置视频预览、通话实时 PCM 字幕、网页�
 ```
 
 和 Android 的根本差别：没有 PRoot、不能 exec 外部程序、不能加载任意 native addon、不能在别的 App 上面画东西或读屏。
-因此手机操控换成「系统操作」（打开应用/系统页、通知、剪贴板，`ets/phone/`），App 外宠物、悬浮条、无障碍不存在；
+因此手机操控换成「系统操作」（打开应用/系统页、通知、剪贴板，`ets/phone/`），App 外悬浮条、无障碍不存在（宠物功能已删）；
 命令行工具要么由虚拟进程实现，要么交给可选的 Linux 环境，要么连电脑。
 
 | 部分 | 位置 | 说明 |
@@ -288,11 +284,11 @@ iOS 仍有明确缺口：内置视频预览、通话实时 PCM 字幕、网页�
 | OH 专属 JS | `runtime/ohos/{process,lifecycle,capabilities,publication,linux,net,plugins,preload.mjs}` | 只进 OH 组成物，Android 运行时字节不受影响 |
 | Dart 分支 | `state/android_features.dart` | `operatingSystemProvider`、`androidSystemFeaturesProvider`；另有少量 `*_ohos.dart`（语音、Linux、附件、空闲诊断） |
 | 无 OH 版的插件 | `app/ohos/pubspec_overrides.ohos.yaml`、`tooling/ohos/vendor_platform_switches.py`、`patch_framework.py` | 只在构建 HAP 时生效，不影响 Android |
-| 用户指南 | `docs/guide/harmony/` | 鸿蒙版单独一套，`guide_sync.py` 生成 `app/assets/skills/dsh-go-guide/harmony-*` |
+| 用户说明 | App 内 | 用户指南与 `dsh-go-guide` 技能已于 2026-12-13 删除 |
 
 规则：
 
-- **按功能放开，不全局放开。** 能在鸿蒙实现的功能直接走同一套 UI；做不到的才用 `androidSystemFeaturesProvider` 或 `operatingSystemProvider` 隐藏，并在鸿蒙指南里写明替代。隐藏是最后手段。
+- **按功能放开，不全局放开。** 能在鸿蒙实现的功能直接走同一套 UI；做不到的才用 `androidSystemFeaturesProvider` 或 `operatingSystemProvider` 隐藏，并在 App 的鸿蒙说明里写明替代。隐藏是最后手段。
 - **鸿蒙和 iOS 都不是「安卓」。** `androidSystemFeaturesProvider` 在两者上都是 false，所以它只能表示「没有安卓专属功能」；只属于鸿蒙的东西（系统操作、Linux 环境、`SettingsIndex.ohosLink`、`ohosOnly` 页面）一律判断 `operatingSystemProvider == 'ohos'`，iOS 也有的安卓功能用 `SettingSpot.iosToo`。
 - **Android 不变。** 鸿蒙改动不能改变 Android 的运行时字节和行为：门禁里 `android-targets`、`android-version-tree` 对照 main 的运行时，`runtime/locks/android-recipe-compat.json` 记录允许的差异。
 - **严格 ArkTS。** for-of 变量要显式类型、子类传给 `Error` 参数要 `as Error`、静态方法里不能用 `this`；`check-arkts.sh` 能在 Linux 上真编译查出来。
@@ -334,9 +330,9 @@ Remote WebUI 通过 `RemoteDshWeb` 在原 Noise 连接上串行调用 `dsh.web.o
 访问票据不进入 URL、日志或持久化存储，普通刷新只 GET 干净根地址。原生 WebView 的隔离能力按平台实际 API 使用，
 不清空全局 Cookie；RPC／HTTP 的明确 429 使用友好繁忙提示，其余连接失败不猜测成限流。
 
-### 4.3 dsh_tavern / dartssh2
+### 4.3 dartssh2
 
-酒馆引擎（SillyTavern 兼容：角色卡/世界书/宏/斜杠命令/正则）纯 Dart；dartssh2 是 vendored 上游加压缩补丁。
+dartssh2 是 vendored 上游加压缩补丁；酒馆引擎已随第二刀 A 删除。
 
 ## 5. 协议与数据流
 
@@ -371,13 +367,13 @@ UI 输入 ─> ChatController.send() ─> DshClient.prompt(sessionId, text)
 | WS `/stream`、`/media/...`、`/files/{id}/upload` / `complete` | 插件流、媒体、文件选择 | `ClientNativeBridge` |
 | `/plugin-config`（含 `/{entryId}`） | 插件配置编辑（含安全字段路径 `error.path`） | `plugin_config_state.dart` |
 | `/sessions/deletion` `/sessions/delete` | 安全删除会话（须先读 `supported:true`） | `session_deletion_state.dart` |
-| `/companion/...` | 伙伴状态/事件/记忆/召回/signals | `companion/`、`dsh_client companion_*` |
+| `/companion/...` | 伙伴状态/事件/记忆/召回/signals（遗留桥路由，App 已无消费方） | — |
 
 - 错误统一 `{error:{code,message}}`；未知路由 404 `route-not-found`（旧桥降级判据）。
   完整契约：`docs/design/bridge-contract.md`。
 - 注入方式：本机 = rtbuild 生成 `/etc/dsh-app/dsh-web.patch.yml` + `dsh web --patch`；
   远程 = 插件包的 `dsh.bundle.patch`。`cordis.patch.yml` 里 `# --- shared rows ---` 是构建切分标记，改缩进会构建失败。
-- 新增路由要同时改：`bridge/lib/index.js`（分派 + `CAPABILITIES`）、`bridge-contract.md`、客户端消费端。
+- 新增路由要同时改：`runtime/bridge/dsh-go-bridge/lib/index.js`（分派 + `CAPABILITIES`）、`bridge-contract.md`、客户端消费端。
 
 ### 5.4 运行时构建与分层升级
 
@@ -439,8 +435,7 @@ DSH npm 前缀（runtime/locks）→ rtbuild 按 series 应用目标平台的补
 | 流式性能 | §2.3 | `ui/chat/chat_list.dart`、`chat_rows(_cache).dart` | `app/test/chat/chat_rows*_test.dart` |
 | 新建页面/设置项 | `docs/design/settings-ia.md`、§2.2 | `ui/features/feature_catalog.dart`、`settings/index/spots.dart` | 同上 + 截图 |
 | 文案/本地化 | §2.5 | `l10n/parts/*.arb`（中英） | `python3 app/tool/l10n_merge.py --check` |
-| 用户指南 | §8 | `docs/guide/**` | `python3 app/tool/guide_sync.py --check` |
-| 匿名使用统计 | [埋点与报表设计](design/usage-metrics.md) | `app/lib/usage/`、`services/share-worker/` | App 日账本、Worker 接收与报表测试；新来源另做端到端对账 |
+| 本地用量 | [用量设计](design/usage-metrics.md) | `app/lib/usage/` | 匿名上报已删（§4.7）；本地日账本保留；旧版上报端点仍在 share-worker |
 | 原生插件协议/座位 | `docs/design/native-plugins.md`、`plugin-seams.md` | `plugins/native/`、`plugins/seams/`、`sdk/plugin-kit` | `cd sdk/plugin-kit && npm test` |
 | 桥路由 | `docs/design/bridge-contract.md` | `runtime/bridge/**`、`dsh_client dsh_go_api.dart` | `node --test runtime/tests/*.test.mjs` |
 | 引擎补丁/升级 | §5.4/§5.5、`docs/maintenance/*-contract.md` | `runtime/patches/**`、`runtime/build-runtime.sh` | `python3 -I runtime/tests/test_patch_dsh.py`（构建需 x86_64 主机） |
@@ -448,7 +443,7 @@ DSH npm 前缀（runtime/locks）→ rtbuild 按 series 应用目标平台的补
 | 手机操控 | `docs/design/phone-*.md` | Kotlin `phone/`、`state/phone_state.dart` | 真机 |
 | iOS 引擎 / guest | §3.6、`app/ios/README.md` | `EngineChannel.swift`、`runtime/ios/`、`tooling/ios/prepare-engine.sh` | iOS compile/guest CI + 真机启动 |
 | iOS 手机操控 | §3.6、`tooling/ios/phone-self-runner/README.md` | `IOSPhoneRunner.swift`、`IOSPhoneCoreDevice.swift`、`PhoneRunner/` | CoreDevice 服务探测、真机截图/输入/返回，逐项核对 |
-| iOS 小组件 / 语音 / PiP | §3.6、`tooling/ios/CHANNEL_COVERAGE.md` | `CompanionWidget/`、`VoiceChannel.swift`、`PetOverlay/` | 对应原生/Flutter 测试 + 真机行为 |
+| iOS 小组件 / 语音 / PiP | §3.6、`tooling/ios/CHANNEL_COVERAGE.md` | `CompanionWidget/`、`VoiceChannel.swift`、`PetOverlay/`（原生遗留） | 对应原生/Flutter 测试 + 真机行为 |
 | 远程连接 | `docs/testing/remote-*.md` | `packages/dsh_remote`、`app/lib/remote/` | `cd packages/dsh_remote && dart test` |
 | 自更新 | `docs/design/self-update-installation.md` | `state/update_state.dart`、Kotlin `update/` | `dart test` + 真机 |
 | 插件 SDK | `docs/plugins/README.md`、`sdk/plugin-kit/README.md` | `sdk/plugin-kit/**` | 按序生成链（§9） |
@@ -456,17 +451,16 @@ DSH npm 前缀（runtime/locks）→ rtbuild 按 series 应用目标平台的补
 | CI/构建 | `docs/release.md`、`CONTRIBUTING.md` | `.github/workflows/**`、`tooling/**` | 看 `CI OK` |
 | 鸿蒙功能/通道 | §3B、`docs/design/harmonyos/README.md` 与对应专题 | `app/ohos/entry/src/main/ets/plugins/`、Dart 侧同名通道、`state/android_features.dart` | `tooling/ohos/check-arkts.sh`、对应 `runtime/tests/ohos/` 或 `tooling/ohos/tests/` |
 | 鸿蒙本机引擎 | `docs/design/harmonyos/README.md` §1–§2 | `runtime/ohos/**`、`app/ohos/.../ets/runtime/` | `bash tooling/ohos/run-gates.sh`（`tooling/ohos/GATES.zh.md`） |
-| 鸿蒙用户指南 | §8 | `docs/guide/harmony/**` | `python3 app/tool/guide_sync.py --check` |
 
 ## 8. 文档索引（docs/）
 
 | 目录 | 数量 | 什么时候读 |
 |---|---|---|
 | `docs/architecture.md` | 1 | 本文，全局入口 |
-| `docs/design/` | 50 | 实现规格/方案：改对应子系统前读（`bridge-contract`、`native-plugins-*`、`runtime-*`、`plugin-*`、`settings-ia`、`rendering`、`roleplay-*`、`pets`、`companion`、`phone-*`、`share-*`、`self-update-installation` 等） |
-| `docs/maintenance/` | 61 | 45 份 `*-contract` 是某行为/补丁的合同（复现+边界+测试），改对应代码前读；其余是故障/迁移记录 |
-| `docs/testing/` | 14 | 真机/专项验证记录（remote、self-update、android-shell 等） |
-| `docs/guide/` | 12+12 | 用户指南（中文/英文），App 内置技能输入；`docs/guide/harmony/` 是鸿蒙版单独一套 |
+| `docs/design/` | 60 | 实现规格/方案：改对应子系统前读（`bridge-contract`、`native-plugins-*`、`runtime-*`、`plugin-*`、`settings-ia`、`rendering`、`roleplay-*`、`pets`、`companion`、`phone-*`、`share-*`、`self-update-installation` 等） |
+| `docs/maintenance/` | 121 | 45 份 `*-contract` 是某行为/补丁的合同（复现+边界+测试），改对应代码前读；其余是故障/迁移记录 |
+| `docs/testing/` | 15 | 真机/专项验证记录（remote、self-update、android-shell 等） |
+| `docs/guide/` | — | 已删（2026-12-13 最终清理；不再打包，也不再作为仓库文档） |
 | `docs/design/harmonyos/` | — | 鸿蒙宿主与本机引擎：`README.md` 是总览和现状，其余是逐个通道/组件的协议与证据 |
 | `docs/plugins/` | 23+23 | 插件作者教程（含能力边界、发布与上架） |
 | `docs/pets/` | 2 | 宠物包作者指南（格式/导入/校验/发布） |
@@ -482,11 +476,12 @@ DSH npm 前缀（runtime/locks）→ rtbuild 按 series 应用目标平台的补
 | 改动面 | 命令 |
 |---|---|
 | Flutter 应用 | `(cd app && flutter pub get && flutter analyze && flutter test)` |
-| Dart 包 | `(cd packages/dsh_client && dart pub get && dart analyze && dart test)`；dsh_remote / dsh_tavern 同理 |
+| Dart 包 | `(cd packages/dsh_client && dart pub get && dart analyze && dart test)`；dsh_remote 同理 |
 | 桥/补丁 | `node --test runtime/tests/*.test.mjs`；`python3 -I runtime/tests/test_patch_dsh.py`；`bash runtime/tests/run-guard-tests.sh "$DSH_PREFIX"`、`bash runtime/tests/run-native-tests.sh "$DSH_PREFIX"` |
 | 插件 SDK | `(cd sdk/plugin-kit && npm install && npm test)`（含生成物过期检查） |
 | 生成链（改 SDK/bridge/schema 后按序） | `gen-types → sync-bridge → sync-messages → gen-parity → sync-skill` |
-| 文案 / 指南 / 教学技能 | `l10n_merge.py --check`、`guide_sync.py --check`、`sync-skill.mjs --check` |
+| 文案 / 教学技能 | `l10n_merge.py --check`、`sync-skill.mjs --check` |
+| 分享 / 市场服务 | `services/share-worker/` | `(cd services/share-worker && npm ci --ignore-scripts --no-audit --no-fund && npm run build && npm run typecheck && npm test)` |
 | Android JVM | `(cd app/android && gradle :app:testArm64DebugUnitTest)`（需 JDK17） |
 | 真机 | `tooling/dev-run.sh`（热重载）/ `tooling/build-apk.sh`；真机结论不能由桌面替代 |
 | 鸿蒙 ArkTS | `tooling/ohos/check-arkts.sh --sdk <OpenHarmony SDK> --hms-stubs`（严格 ArkTS 真编译，Linux 可跑） |
