@@ -241,6 +241,6 @@ App 不会为不支持的功能建 UI。`session/modelCatalog` 在没有缓存�
    `codeBuddyClientProvider`，在 `activeConnectionProvider` 的本机分支按选中引擎二选一。
    loopback 只在引擎运行时连、端口用引擎回报的（`_followPort` 的存储地址随后跟上）；
    另一台机器的地址按存的地址连。聊天页与抽屉的空态改读选中引擎，装好没跑时给「启动引擎」。
-   真机验证待复测：`simplify17b-12140126` 已出包（2026-12-14），第一次真机测试的三处已修，
+   真机验证待复测：`simplify17b-12140126` 已出包并安装（2026-12-14），第一次真机测试的三处已修，
    见交接 `docs/DSH-CodeBuddy-S3-交接-2026-12-13.md` §5.1/§5.2。
 6. 功能面（后续）：插件页/市场、统计、终端——先 REST，能复用 App 已有页面的复用，不能的再决定是否内嵌 Web UI。
