@@ -686,7 +686,7 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 #### 执行记录（2026-12-13）
 
 - 用户决定：适配表市场与宠物市场一起删；`docs/pets/` 与 `docs/testing/pet-*` 删；`WORKSHOP_*` 残留一起清；R2 市场数据也删。
-- **代码与文档已删**（commit 见下）：`src/pet-*.ts` 5 个模块 + `generated/pet-market-profile.ts`（生成物，未跟踪）、9 个测试 + 2 个 fixture、`build-pet-market-profile.mjs`、`pet-market.md`、`docs/pets/` 2 份、`docs/testing/pet-*` 2 份。
+- **代码与文档已删**（commit `57dcd6e69`）：`src/pet-*.ts` 5 个模块 + `generated/pet-market-profile.ts`（生成物，未跟踪）、9 个测试 + 2 个 fixture、`build-pet-market-profile.mjs`、`pet-market.md`、`docs/pets/` 2 份、`docs/testing/pet-*` 2 份。
 - **接线已清**：`index.ts` 的导入、`/market/pets*` 路由、cron 的 `publishPetMarket`；`build-site.mjs` 的 `writePetMarketProfile`；`env.ts` 的 `PET_MARKET_ENABLED` 与 `WORKSHOP_*`；`wrangler.jsonc` 的 `PET_MARKET_ENABLED`、`WORKSHOP_*`、`/workshop/admin`、cron 注释。
 - **验证**：`npm run build` 通过；`npm run typecheck` 通过；`npm test` 246 通过 / 29 失败，失败与退役前完全一致（`conditional-read`/`upload-conditional` 的 Miniflare R2 内存、`stats-script` 缺 `jq`/`gh`），无新增失败；活跃代码中 `pet-market`/`PET_MARKET`/`/market/pets`/`/market/adapters`/`WORKSHOP_` 为 0。
 - **未做（需凭据）**：R2 里的宠物/适配表数据未删。本机没有 Cloudflare 凭据（`~/keys` 不存在，环境无 `CF_*`），无法直接操作 R2；需在配置了 `CF_TOKEN_FILE` 的机器上删 `dshgo-dl/market/_publication-v1/{pets,adapters}.json` 与 `market/{pets,adapters}/` 前缀。代码删除不影响已有对象，也不影响插件市场。
