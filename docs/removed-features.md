@@ -563,3 +563,56 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 包内：欢迎页两句「把 DeepSeek 智能体」「开始使用」及厂商品牌文案均为 0；「系统电池优化」「保持在线」仍在。「允许后台高耗电」仍出现 1 次，来源是 onboarding 的无障碍/后台说明，不是后台指南的厂商段。
 - **安装（2026-12-13 02:29）**：`diagnostics.md` 显示 `1.4.1+12130106`。
 - **验收（2026-12-13）**：用户确认 `simplify15` 正常，§4.12 关闭。首启改动无法在现有数据上真机复现，另做四层核对：`OnboardingStep.welcome` 已不存在；`initialOnboardingStep` 在无 runtime/无 prefs 时返回 `OnboardingStep.runtime`（测试通过）；`RootGate` 在 `notInstalled` 下显示 `RuntimeSetupPage`（测试通过）；首屏 golden 为「DSH 在哪里运行？本机/远程主机」；包内 `把 DeepSeek 智能体`、`开始使用`、`WelcomePage`、`welcomeSeen` 均为 0。
+### 4.13 最终清理盘点（2026-12-13，先盘点未删）
+
+**目标**：简化线最后一刀。按「删除 / 保留 / 风险 / 验收」逐项过；本节的删除动作尚未执行。
+
+#### A. 代码与包（影响 APK）
+
+| 项 | 现状 | 处理 | 风险 / 验收 |
+|---|---|---|---|
+| 无线调试帮助 | `ui/phone/dnd_mode_page.dart` 两个 `PhoneOptionsFold`：`phone-adb-pairing-help`（5 步教程 + 手动填写 + 小米 USB 提示）与 `phone-adb-connect-help`（手动连接 + 手动配对 + 小米提示）。l10n 11 键：`phoneDndPairingHelp`、`phoneDndConnectHelp`、`phoneDndDeveloperOptionsStep`、`phoneDndWirelessDebuggingStep`、`phoneDndStartPairingStep`、`phoneDndGetPairingCodeStep`、`phoneDndEnterPairingCodeStep`、`phoneDndManualEntryHint`、`phoneDndManualEntry`、`phoneDndManualConnect`、`phoneDndXiaomiUsbHint`。测试 `app/test/phone/phone_pages_test.dart:84/213/260`。 | 删教程与两个折叠标题；**手动填写/连接建议保留为独立行**（配对通知错过时仍有回退）。若保留，删 7 个纯教程键（两标题 + 5 步 + 小米提示），保留手动键与 `_manualPair`/`_manualConnect`；若一并删，则删全部 11 键和两个方法。 | 风险：全删会让自连 ADB 失去手动回退；测试需重写（手动配对/连接、小米提示）。验收：DND 页无「配对帮助 / 连接不上？」，主按钮正常；保留的手动入口仍能配对/连接。 |
+| 主题头像白边 | `theme_role_tag.dart:26` 用 `cacheWidth: themeAvatarDecodeWidth`（96）；常量与 `ResizeImage` 淘汰在 `themes/theme_library.dart:398/405`；`.webp`/`.gif` 头像走 codec 缩放，透明区可能留白/脏 RGB。demo 包 `demo-theme-avatar-{dirty,clean}.zip` 均为 288×288 RGBA。 | 去掉 `.webp`/`.gif` 的 `cacheWidth`（PNG 可保留 96），同步改 `evictThemeImage` 只淘汰实际使用的解码键。若全去掉，需确认大图头像内存可接受（校验上限 4096）。 | 风险：全去掉会让大尺寸头像按原图解码（4096×4096≈64MB RGBA）；只对 webp/gif 去掉可保留 PNG 的优化。验收：装 dirty 包对比白边消失、clean 包正常；聊天头像与全图预览都正常。 |
+| unused imports | 6 个 `unused_import` warning：`lib/ui/settings/performance_page.dart:5,14`、`lib/ui/settings/interface_page.dart:27`、`test/remote/local_status_engine_test.dart:12`、`test/engine/engine_page_layout_test.dart:18`、`test/chat/composer_ring_rail_test.dart:16`；另有 6 个 `unnecessary_import` info（`magnify_key.dart`、`speech_voice_source.dart`、`share_panel_pages.dart`、`drawer_folder_owner_test.dart`、`terminal_page_test.dart`、`codebuddy_engine_test.dart`）。 | 一并删。 | 验收：`flutter analyze` 0 error，issues 26 → 14。 |
+| 技能资产 | `app/assets/skills/dsh-go-support/SKILL.md:62` 指向 `docs/guide/zh/03-engine-hosts.md`；指南删除后会指向不存在的路径。 | 改成 App 内路径描述（设置 › 本机引擎），不引用仓库文件。 | 包内资源，需新包；验收：包内无 `docs/guide` 字样。 |
+| 代码注释 | `app/lib/ui/phone/phone_unlock_page.dart:2` 引用 `docs/guide`。 | 改注释。 | 无。 |
+
+#### B. 文档（仓库；除技能资产外不影响 APK）
+
+| 项 | 现状 | 处理 |
+|---|---|---|
+| `docs/guide/` | 54 文件 453K：zh 15、en 15、harmony/zh 10、harmony/en 10；`docs/guide/README.md` 是入口。 | 删除。同步改：`app/test/settings/index/guide_nav_test.dart`（删，读 guide 文件）；`.github/workflows/ci.yml` 的 `docs/guide/**` 路径过滤；`README.md`/`README.en.md` 各 7 处链接与表格行；`SECURITY.md`/`SECURITY.en.md`；`AGENTS.md` 两处；`.github/PULL_REQUEST_TEMPLATE.md`；`.agents/skills/review/references/redlines.md`；`docs/release.md`；`docs/同步上游.md`；`app/ios/README.md`；`app/ohos/README.md`；`docs/工作文档.md:29`；`docs/索引.md` 的 `docs/guide/` 行与收尾清单；`docs/architecture.md`。 |
+| `docs/architecture.md` | 501 行；§0 图仍写 `pet/`、伙伴小组件/宠物 PiP、Flutter 3.47；§1/§2/§4/§7 仍写 `tavern/` `bots/` `forum/` `community/` `packages/dsh_tavern`；§8 计数过期（design 50 vs 61、maintenance 61 vs 121）；§7/§9 仍用 `guide_sync.py`。 | 整篇重写，按 `simplify/core` 当前模块；或至少重写 §0/§1/§2/§4/§7/§8/§9。 |
+| `docs/pets/` | 2 文件；仍写旧 `app/tool/pet-pack.rules.json` 与 `app/lib/pets/pet_pack_rules.g.dart`。 | 保留（share-worker 宠物市场仍服务）；路径改为 `app/tool/pack.rules.json` 与 `app/lib/packs/pack_rules.g.dart`。 |
+| `docs/design/*` | 多处历史引用 guide/宠物/伙伴/酒馆。 | 历史文档，保留；不逐篇改。 |
+
+#### C. 服务端与规则（不影响 APK）
+
+| 项 | 现状 | 处理 |
+|---|---|---|
+| `services/share-worker/scripts/build-workshop-data.mjs` | 读 `app/tool/pet-pack.rules.json`、`app/lib/pets/pet_unicode_data.g.dart`；两个文件已改名/改常量，CI `npm run build` 会失败。 | 改到 `app/tool/pack.rules.json`、`app/lib/packs/pack_unicode_data.g.dart`；`petUnicodeData`→`packUnicodeData`、`petUnicodeDataSha256`→`packUnicodeDataSha256`；保留 `commonValidation.unicodeVersion` 检查。 |
+| `app/tool/pack.rules.json` 瘦身 | 该文件是 `pet-pack.rules.json` 100% 改名（内容未变）；share-worker 用整文件 sha256 做 `PET_RULES_SHA256` / `WORKSHOP_VALIDATOR_PROFILE`。 | **建议不瘦身**，只修脚本路径。瘦成 `limits` 会改哈希/校验 profile，可能让旧 workshop 收据失效；要瘦需先确认 workshop 服务可退役。 |
+| `services/share-worker/src/workshop-png.ts` | 注释指向 `app/lib/pets/pet_png.dart`。 | 改注释到 `app/lib/packs/pack_png.dart`。 |
+
+#### D. 分支与产物
+
+| 项 | 现状 | 处理 |
+|---|---|---|
+| `test/flutter-3501-cachewidth` | worktree `/tmp/test-wt`，ahead 1/behind 31，clean；远端同名分支。 | `git worktree remove` → 删本地分支；远端分支删除需用户确认。 |
+| `workflow/pin-3501` | worktree `/tmp/main-wt`，at origin/main，clean。 | `git worktree remove` → 删本地分支。 |
+| `test3501-12070358.apk` | 222,624,562 B 对照包。 | 删（cacheWidth 头像 A/B 用 demo 主题包，不用它）。 |
+| `demo-theme-avatar-{clean,dirty}.zip` | 288×288 webp；clean 32,864 B / dirty 6,814 B。 | 保留到 A/B 完成，再决定。 |
+
+#### E. 验收门槛
+- `flutter analyze` 0 error，issues ≤14。
+- 定向测试：`test/phone/phone_pages_test.dart`、`test/themes`、`test/settings/index`（guide_nav 删除后）、`l10n_merge --check`。
+- 真机：DND 页无帮助折叠；保留的手动入口可用；dirty/clean 头像无白边；其余页面正常。
+- 出包 + 真机验收；更新台账/交接/索引。
+
+#### 开放决策
+1. DND 手动填写/连接：保留为独立行，还是随折叠一起删？
+2. cacheWidth：只对 webp/gif 去掉，还是所有头像都去掉？
+3. `pack.rules.json`：保留全文（建议）还是瘦成 limits？
+4. `architecture.md`：整篇重写还是只改过期段？
+5. 远端 `origin/test/flutter-3501-cachewidth` 删除？
+
