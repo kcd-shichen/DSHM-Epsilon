@@ -8,7 +8,9 @@
 
 S1 本机引擎和 R7 已完成并真机验收；简化线 2026-12-13 收口（`simplify16` 验收）；
 **双引擎设置框架 2026-12-13 已完成三片**（作用域、hub、全部功能）；**端点枚举已产出**
-（`docs/DSH-端点枚举.md`：Tier 0 八端点 + `$events`，及 S3 的缺口清单），下一段是 **S3 垫片**。
+（`docs/DSH-端点枚举.md`：Tier 0 八端点 + `$events`，及 S3 的缺口清单）；**S3 的设计已写**
+（`docs/DSH-S3-垫片.md`），协议已本机实测。下一段是 **S3 垫片的实现**；当前账号限流到
+2026-12-14 13:22（UTC+8），真实对话的端到端验证等解除后用假服务器先测。
 
 ## 1. 已定顺序（不再反复）
 
@@ -134,6 +136,11 @@ if (!canDeliverFollowReply(liveSession, id)) return 409 SESSION_FOLLOW_NOT_LIVE
 
 **本机实测（2026-12-13，CodeBuddy 2.189.0）**：
 
+> 追加（同日，`--auth none`）：`auth/status` 返回 `authEnabled:false` 但 ACP 照常可用，
+> **不需要改启动参数、不需要密码**；`POST /api/v1/acp` 的响应是 SSE（`:ok` + `event: message`）；
+> `session/load` 有 `historyReplay` 回放；当前账号限流到 **2026-12-14 13:22（UTC+8）**。
+> 详见 `docs/DSH-S3-垫片.md` §2。
+
 - `GET /api/v1/auth/status` → `{"authEnabled":true,"authenticated":true}`
 - `POST /api/v1/acp/connect` → `{"connectionId":"…","sessionToken":"…"}`
 - `POST /api/v1/acp` 的 `initialize` 必须带 `Accept: application/json, text/event-stream`，否则
@@ -169,6 +176,7 @@ if (!canDeliverFollowReply(liveSession, id)) return 409 SESSION_FOLLOW_NOT_LIVE
   `modelCatalog`、`selectModel`）**+ `$events` / `$events/result`**；其余分 Tier 1（聊天周边）
   与 Tier 2（设置/插件/终端等功能面）。
 - 缺口清单见该文档 §6：会话列表、seq、事件翻译、审批 optionId、configOptions、附件、标题。
+- **S3 的设计**：`docs/DSH-S3-垫片.md`（载体、两条流、事件翻译表、切片顺序）。
 - S3 的垫片映射：
 - 垫片优先接 **5.2 的 `/api/v1/acp`**：`session/create` → `session/new`，`session/prompt` → `session/prompt`，
   `session/cancel` → `session/cancel`，`$events` → `session/update`。
