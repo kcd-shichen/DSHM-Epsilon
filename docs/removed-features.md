@@ -596,7 +596,7 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 
 **服务端创意工坊删除（用户 2026-12-13 决定）**
 
-- 范围：`services/share-worker/src/workshop*.ts`（17 文件，约 2.9k 行）、`test/workshop*.test.ts`（22 文件）、`scripts/workshop-e2e*.mjs`（3 个）、`services/share-worker/docs/workshop-*.md`、`docs/ops/workshop-deploy.md`、`src/generated/workshop-data.ts`、`scripts/build-workshop-data.mjs`、`src/index.ts` 的 workshop 路由、`scripts/build-site.mjs` 的 `writeWorkshopData` 调用、`docs/release.md` 的 `DSH_WORKSHOP_ORIGIN`。
+- 范围：`services/share-worker/src/workshop*.ts`（12 文件，约 2.9k 行）、`test/workshop*.ts`（23 文件）、`scripts/workshop-e2e*.mjs`（3 个）、`services/share-worker/docs/workshop-*.md`、`docs/ops/workshop-deploy.md`、`src/generated/workshop-data.ts`、`scripts/build-workshop-data.mjs`、`src/index.ts` 的 workshop 路由、`scripts/build-site.mjs` 的 `writeWorkshopData` 调用、`docs/release.md` 的 `DSH_WORKSHOP_ORIGIN`。
 - 保留：插件市场、托管分享链接、宠物市场；不删整个 share-worker，不删 R2 桶（旧工坊对象可留档）。
 - 删除后：`pack.rules.json` 可只留 `limits` + 元数据；更新 `generate_pack_validation_data.py` 的 EXPECTED 与 `pack_rules.g.dart`。
 - 风险：旧客户端/外部调用 `/api/workshop/*` 会 404；部署需重新发布 Worker；宠物市场是否也退役另议。
@@ -616,11 +616,22 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 真机：DND 页无帮助折叠；保留的手动入口可用；dirty/clean 头像无白边；其余页面正常。
 - 出包 + 真机验收；更新台账/交接/索引。
 
+#### 执行结果（2026-12-13）
+
+- **服务端创意工坊已删**（commit `e099d8c06`，47 文件 / 7,528 行删除）：12 个 `workshop*.ts`、23 个 `workshop*` 测试、3 个 e2e 脚本、2 个 workshop docs、`docs/ops/workshop-deploy.md`、`market/schema/workshop.schema.json`、`build-workshop-data.mjs`、`index.ts` 路由、`build-site.mjs` 的 `writeWorkshopData` 调用、`release.md` 的 `DSH_WORKSHOP_ORIGIN`。保留插件市场、托管分享、宠物市场。`pet-adapter-current.test.ts` 只删了读取已删 companion 契约的那一条，其余 4 条保留并通过。
+- **share-worker 验证**：`npm run typecheck` 通过；本地 `npm test` 397 通过 / 29 失败，失败全是环境（Miniflare R2 内存、缺 `jq`/`gh`），不是工坊删除；CI 的 x86_64 环境另核。
+- **`pack.rules.json` 已瘦身**（commit `d4c2074d7`）：只留 `ruleSet/revision/schema/baseline/limits`；新 sha256 `a7054b5da185def0ab19c5d88638bfc2b6223a8f2f53f22beac10b1fc4eb24e1`；`generate_pack_validation_data.py`、`pack_rules.g.dart`、`docs/pets` 路径与 `pet-market.md` 哈希已同步。
+- **`docs/guide/` 已删**（commit `38c30ef68`，73 文件 / 3,826 行删除）：`guide_nav_test`、CI 路径过滤、README/SECURITY/AGENTS/PR 模板/review/release/同步上游/ios/ohos/技能资产/工作文档/索引均已改；`docs/design` 历史引用保留。
+- **`docs/architecture.md` 已刷新**（commit `0166d05ea`）：删 tavern/bots/companion/pets/workshop/forum/community/share_hosted 残留与 `guide_sync`；iOS 伙伴/宠物原生与 bridge companion 标为遗留。
+- **imports 已清**（commit `a63a3f59b`）：6 个 `unused_import` + 6 个 `unnecessary_import`；`flutter analyze` 0 error / 14 issues（原 26）。`composer_ring_rail`/`terminal_page` 的 12 条失败在清理前后都存在（本机字体/几何基线），非本刀回归。
+- **未做**：DND 帮助（保留）、头像 `cacheWidth`（等上游）、宠物市场（下一轮）。
+- **待办**：出收尾包 + 真机验收；更新交接/索引；宠物市场退役另开一轮。
+
 #### 决策记录（2026-12-13）
 - DND 帮助：**先不动**（保留两个折叠与手动入口）。
 - cacheWidth：**上游问题**（`themeAvatarDecodeWidth` 由上游提交 `ae7b197b8`（chimney，2026-11-23）引入，非简化改动）；倾向等上游，不再改；demo A/B 留作以后。
-- `pack.rules.json`：用户未决定保留全文；**改为删除服务端创意工坊后再评估瘦身**（工坊删除后仅 App 的 `limits` 仍被使用）。
-- 服务端创意工坊：**用户决定删除**（App 已无此功能）；范围与风险见上，实施前先盘点。
+- `pack.rules.json`：**已随服务端创意工坊删除瘦身**（只留 `ruleSet/revision/schema/baseline/limits`；新哈希见执行结果）。
+- 服务端创意工坊：**已删除**（2026-12-13，commit `e099d8c06`）；宠物市场保留到下一轮。
 - `test3501`：**已删本地+远端分支和 worktree**（2026-12-13）；`test3501-12070358.apk` 暂留。
 - `architecture.md`：按交接整篇重写。
 
