@@ -106,7 +106,7 @@
 - [x] 组 7 “问 AI”设置入口（只删入口，保留风险提示里的内联；`simplify13-12121643`，2026-12-12 真机验收；见 §4.10）
 - [x] §4.11 整套「问 AI」与 guide 技能（`simplify14-12121829`，2026-12-13 真机验收；见 §4.11）
 - [x] §4.12 向导清理：欢迎页 + 后台厂商路径（`simplify15-12130106`，2026-12-13 真机验收；见 §4.12）
-- [ ] §4.13 最终清理（服务端工坊、`docs/guide`、pack rules、architecture、imports；`simplify16-12131224` 已出包，待真机验收；见 §4.13）
+- [ ] §4.13 最终清理（服务端工坊、`docs/guide`、pack rules、architecture、imports；`simplify16-12131224` 已安装 2026-12-13 14:13，待确认验收；见 §4.13）
 
 ### 4.1 宠物耦合图（删宠物前必须一起处理）
 
@@ -627,7 +627,8 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - **imports 已清**（commit `a63a3f59b`）：6 个 `unused_import` + 6 个 `unnecessary_import`；`flutter analyze` 0 error / 14 issues（原 26）。`composer_ring_rail`/`terminal_page` 的 12 条失败在清理前后都存在（本机字体/几何基线），非本刀回归。
 - **未做**：DND 帮助（保留）、头像 `cacheWidth`（等上游）、宠物市场（下一轮）。
 - **出包（2026-12-13）**：CI run `49066281889` 成功，artifact `16656921272`，编自 `0cf414512`；包 `simplify16-12131224`，versionCode `12131224`，sha256 `90cc1fd9acdd407838899c694df5ed6eb49f7067b6dfaee89c2a62db44f93007`，222,281,086 B；runtime 与已装同身份（`5b876309ea7c` / `4e5b05…`）；包内 `docs/guide`、`用户指南`、`dsh-go-guide`、`使用指南` 均为 0；`dsh-go-support` 技能已改为「App 内 设置 › 本机引擎」。
-- **待办**：真机验收；更新交接/索引；宠物市场退役另开一轮。
+- **安装（2026-12-13 14:13）**：`diagnostics.md` 显示 `1.4.1+12131224`，App 正在该包上运行。
+- **待办**：确认验收；更新交接/索引；宠物市场退役另开一轮。
 
 #### 决策记录（2026-12-13）
 - DND 帮助：**先不动**（保留两个折叠与手动入口）。
