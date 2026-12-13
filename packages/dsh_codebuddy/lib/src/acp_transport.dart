@@ -88,6 +88,7 @@ class AcpTransport {
   final HttpClient _client;
 
   String? _connectionId;
+  Future<Map<String, Object?>>? _initialized;
   int _nextId = 1;
 
   String? get connectionId => _connectionId;
@@ -119,6 +120,44 @@ class AcpTransport {
     return id;
   }
 
+  /// `initialize` once per connection (the server refuses anything else
+  /// before it: `-32000 Bad Request: Server not initialized`).
+  ///
+  /// Cached, so every caller may ask; a failure clears the cache so a retry
+  /// can try again.
+  Future<Map<String, Object?>> initialize({
+    Map<String, Object?>? clientInfo,
+    Map<String, Object?>? clientCapabilities,
+  }) {
+    return _initialized ??= _initialize(clientInfo, clientCapabilities).then(
+      (value) => value,
+      onError: (Object error, StackTrace stack) {
+        _initialized = null;
+        throw error;
+      },
+    );
+  }
+
+  Future<Map<String, Object?>> _initialize(
+    Map<String, Object?>? clientInfo,
+    Map<String, Object?>? clientCapabilities,
+  ) async {
+    final answer = await request(
+      'initialize',
+      {
+        'protocolVersion': 1,
+        'clientInfo': clientInfo ?? {'name': 'dsh_app', 'version': '1'},
+        'clientCapabilities':
+            clientCapabilities ??
+            {
+              'fs': {'readTextFile': false, 'writeTextFile': false},
+              'terminal': false,
+            },
+      },
+    );
+    return answer.value;
+  }
+
   /// Sends one JSON-RPC request and reads its SSE stream to the response.
   ///
   /// Every frame that is not the response — notifications, permission
@@ -132,6 +171,7 @@ class AcpTransport {
     Duration timeout = const Duration(minutes: 10),
   }) async {
     await connect();
+    if (method != 'initialize') await initialize();
     final id = _nextId++;
     final response = await _post(
       '/api/v1/acp',
@@ -210,6 +250,24 @@ class AcpTransport {
     }
   }
 
+  /// Sends a JSON-RPC **notification** (no id, no response body). The server
+  /// acks with 202.
+  ///
+  /// `session/cancel` is a notification: sent as a request it answers
+  /// `-32601 Method not found`, yet still cancels the turn — the id is simply
+  /// not part of its shape.
+  Future<void> notify(String method, Map<String, Object?> params) async {
+    final response = await _post(
+      '/api/v1/acp',
+      {'jsonrpc': '2.0', 'method': method, 'params': params},
+      accept: 'application/json, text/event-stream',
+    );
+    await response.drain<void>();
+    if (response.statusCode >= 400) {
+      throw CodeBuddyAcpException('notify-failed', '$method: HTTP ${response.statusCode}', statusCode: response.statusCode);
+    }
+  }
+
   /// `session/request_permission`'s answer for one of its `optionId`s.
   Future<void> selectOption(Object? requestId, String optionId) =>
       respond(requestId, {'outcome': {'outcome': 'selected', 'optionId': optionId}});
@@ -228,6 +286,7 @@ class AcpTransport {
       }
       _connectionId = null;
     }
+    _initialized = null;
     _client.close(force: true);
   }
 

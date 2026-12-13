@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dsh_codebuddy/dsh_codebuddy.dart';
 
-/// Talks to a real `codebuddy --serve`: initialize → session/new → set model →
-/// prompt (with one approval), then replay and the session list.
+/// Talks to a real `codebuddy --serve`: create → set model/mode → prompt (one
+/// approval) → cancel a second turn → load the session on a fresh connection
+/// (history replay) → replay and the session list.
 ///
 /// ```sh
 /// codebuddy --serve --host 127.0.0.1 --port 4613 --auth none &
@@ -12,53 +14,29 @@ import 'package:dsh_codebuddy/dsh_codebuddy.dart';
 Future<void> main(List<String> args) async {
   final port = args.isEmpty ? 4613 : int.parse(args.first);
   final base = Uri.parse('http://127.0.0.1:$port');
-  final transport = AcpTransport(baseUrl: base);
   final gateway = CodeBuddyGateway(baseUrl: base);
+  final transport = AcpTransport(baseUrl: base);
 
   final info = await gateway.info();
   stdout.writeln('info: ${info['version']}');
 
-  final init = await transport.request('initialize', {
-    'protocolVersion': 1,
-    'clientInfo': {'name': 'dsh_codebuddy', 'version': '0.1.0'},
-    'clientCapabilities': {
-      'fs': {'readTextFile': false, 'writeTextFile': false},
-      'terminal': false,
-    },
-  });
-  stdout.writeln('initialize: ${init.value['protocolVersion']}');
+  final session = await CodeBuddySession.create(transport: transport, cwd: '/tmp/cbtest');
+  stdout.writeln('session: ${session.sessionId} models=${session.models.length}');
 
-  final created = await transport.request('session/new', {'cwd': '/tmp/cbtest', 'mcpServers': <Object?>[]});
-  final sessionId = created.value['sessionId'] as String;
-  stdout.writeln('session: $sessionId');
-
-  await transport.request('session/set_config_option', {
-    'sessionId': sessionId,
-    'configId': 'model',
-    'value': 'fast-model',
-  });
-  await transport.request('session/set_config_option', {
-    'sessionId': sessionId,
-    'configId': 'mode',
-    'value': 'default',
-  });
+  await session.setModel('fast-model');
+  await session.setMode('default');
+  stdout.writeln('model=${session.model} mode=${session.mode}');
 
   final text = StringBuffer();
-  final answer = await transport.request(
-    'session/prompt',
-    {
-      'sessionId': sessionId,
-      'prompt': [
-        {'type': 'text', 'text': '用 Bash 运行 echo hello，然后只回复输出'},
-      ],
-    },
+  final first = await session.prompt(
+    text: '用 Bash 运行 echo hello，然后只回复输出',
     onMessage: (message) {
       if (message.isServerRequest && message.method == 'session/request_permission') {
-        stdout.writeln('permission: ${message.params['options']}');
         final options = (message.params['options'] as List).cast<Map<String, Object?>>();
         final allow = options.firstWhere((o) => o['optionId'] == 'allow', orElse: () => options.first);
-        transport.selectOption(message.id, allow['optionId'] as String);
-      } else if (message.isNotification) {
+        stdout.writeln('permission: ${options.map((o) => o['optionId']).join(', ')}');
+        unawaited(session.selectPermissionOption(message.id, allow['optionId'] as String));
+      } else if (message.method == 'session/update') {
         final update = message.params['update'];
         if (update is Map && update['sessionUpdate'] == 'agent_message_chunk') {
           final content = update['content'];
@@ -67,13 +45,40 @@ Future<void> main(List<String> args) async {
       }
     },
   );
-  stdout.writeln('answer: ${answer.ok} stop=${answer.value['stopReason']} text=${text.toString().trim()}');
+  stdout.writeln('turn 1: stop=${first.value['stopReason']} text=${text.toString().trim()}');
 
-  final replay = await gateway.replay(sessionId);
+  final second = session.prompt(text: '用 Bash 运行 sleep 30，然后只回复 done');
+  await Future<void>.delayed(const Duration(seconds: 4));
+  await session.cancel();
+  final cancelled = await second;
+  stdout.writeln('turn 2: stop=${cancelled.value['stopReason']}');
+
+  // A new connection, as after an app restart: session/load replays history.
+  final reopened = AcpTransport(baseUrl: base);
+  final chunks = <String>{};
+  var replayed = 0;
+  final loaded = await CodeBuddySession.load(
+    transport: reopened,
+    sessionId: session.sessionId,
+    cwd: '/tmp/cbtest',
+    onMessage: (message) {
+      if (message.method != 'session/update') return;
+      final update = message.params['update'];
+      if (update is! Map) return;
+      final kind = update['sessionUpdate'];
+      if (kind is String && kind.endsWith('_chunk')) {
+        replayed++;
+        chunks.add(kind);
+      }
+    },
+  );
+  stdout.writeln('reloaded: models=${loaded.models.length} chunks=$replayed kinds=${chunks.join(',')}');
+
+  final replay = await gateway.replay(session.sessionId);
   stdout.writeln('replay events: ${(replay['events'] as List).length}');
-  final sessions = await gateway.sessions();
-  stdout.writeln('sessions: ${sessions.length}');
+  stdout.writeln('sessions: ${(await gateway.sessions()).length}');
 
+  await reopened.close();
   await transport.close();
   gateway.close();
 }

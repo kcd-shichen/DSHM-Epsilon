@@ -59,6 +59,10 @@
 | 自带 Web UI | `GET /` → 200 `text/html`（SPA，bundle 里就是 `use-acp-*.js`） |
 | 审批回包 | 必须带 `Accept: application/json, text/event-stream`，否则 **406**；成功是 202 + 空 body |
 | 非 ASCII | 请求体要按 UTF-8 写（Dart 的 `request.write` 默认 Latin-1，中文 prompt 直接抛 `Invalid argument`） |
+| initialize | 每连接一次，且必须先于其它方法：不调就 `-32000 Bad Request: Server not initialized`；transport 已按连接缓存 |
+| `session/cancel` | **是通知**（无 id，202 空 body）；当请求发会 `-32601 Method not found`，但那一轮仍会被取消。取消后 prompt 回 `stopReason: "cancelled"`（`_meta` 里 `outcome: CANCELLED`） |
+| `session/load` | 结果带 `models` / `modes` / `configOptions` / `multitaskOn`；历史回放是 `historyReplay start` → `user_message_chunk` / `tool_call` / `agent_message_chunk` → `historyReplay end` |
+| 配置优先级 | `session/new` 流里的 `config_option_update` 比结果里的 `configOptions` 新，以流为准 |
 | 自动更新 | `/api/v1/info` 的 `autoUpdate.state` 实测是 `installing`（`availableVersion 2.191.0`）——**必须设 `DISABLE_AUTOUPDATER=1`**，否则 App 里的引擎会被它自己换掉 |
 
 ## 3. 包结构
@@ -191,7 +195,10 @@ CLI 方案需要的 `cbChat*` 进程管道**不再需要**。
    10 条单测（假网关）+ `tool/smoke.dart` 对真实 `--serve` 跑通
    `initialize → session/new → set model/mode → prompt（中文，带一次审批）→ answer/end_turn`，
    并读回 `replay` 7 个事件与 31 条会话。
-2. `acp_session`：new / load / prompt / cancel / setConfigOption（transport 已具备，这层只是会话级封装）。
+2. **`acp_session`：已完成（2026-12-13）**——`CodeBuddySession.create/load/prompt/cancel/setModel/setMode`，
+   配置与运行态在会话内折叠；15 条单测；`tool/smoke.dart` 对真实 `--serve` 跑通
+   `create（26 个模型）→ setModel/setMode → 带审批的一轮（hello / end_turn）→ 第二轮 cancel（cancelled）
+   → 新连接 load（4 个历史 chunk）→ replay 11 事件`。
 3. `translate`：sessionUpdate → DSH 事件（单测，历史与实时共用）。
 4. `carrier` + `link`：`$events`、`session/follow`、Tier 0 一元调用、审批回包。
 5. App 接线：`activeConnectionProvider` 一条分支；CodeBuddy 模式下设置页启停已可用。

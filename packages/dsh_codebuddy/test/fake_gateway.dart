@@ -86,6 +86,18 @@ class FakeGateway {
         await request.response.close();
         return;
       }
+      // initialize is infrastructure: answer it here so a test's handler only
+      // sees the method it cares about.
+      if (body['method'] == 'initialize') {
+        await _sse(request.response, [
+          _frame({
+            'jsonrpc': '2.0',
+            'id': body['id'],
+            'result': {'protocolVersion': 1},
+          }),
+        ]);
+        return;
+      }
       final handler = onAcp;
       if (handler != null) {
         await handler(this, request.response, body);

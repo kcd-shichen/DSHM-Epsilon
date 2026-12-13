@@ -4,3 +4,4 @@ library;
 
 export 'src/acp_transport.dart';
 export 'src/gateway.dart';
+export 'src/session.dart';
