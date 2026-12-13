@@ -158,6 +158,17 @@ App 的 `pubspec.yaml` 加一行 path 依赖。
 `turn/start` / `turn/end` / `step/*` ACP 没有，由载体按 prompt 生命周期补：
 `session/prompt` 发出时 `turn/start`，JSON-RPC result 到达时 `turn/end`（`stopReason: cancelled` → `aborted`）。
 
+实测后定下的四条规则（`packages/dsh_codebuddy/lib/src/translate.dart`）：
+
+- **一个 `messageId` = 一个 step**。ACP 每个模型调用有自己的消息 id（thought 的在
+  `_meta["codebuddy.ai/messageId"]`，text 的在顶层 `messageId`），换 id 就换 step。
+- **`tool_call` 会来两次**：先一条 `status: in_progress`、`rawInput: {}` 的公告，再来一条带参数的。
+  只在「有参数或已终态」时发一次 `tool/call`，避免 UI 出现空调用。
+- **`usage_update` 按 `_meta["codebuddy.ai/messageId"]` 挂到对应 assistant 消息**；
+  已经在工具调用处 flush 掉的中间消息可能拿不到 usage（可接受）。
+- **回放里的 `user_message_chunk` 开新回合**：一条用户消息 = 一个 turn；同一条消息的后续 chunk
+  按 `messageId` 续写。实时没有回显，由 App 自己用 `beginTurn(text:)` 补 `user/message`。
+
 ## 7. 会话列表与 seq
 
 - **列表**：`GET /api/v1/sessions?cwd=*`；`updatedAt` 浮点毫秒取整。字段不够时退回本地注册表。
@@ -199,7 +210,10 @@ CLI 方案需要的 `cbChat*` 进程管道**不再需要**。
    配置与运行态在会话内折叠；15 条单测；`tool/smoke.dart` 对真实 `--serve` 跑通
    `create（26 个模型）→ setModel/setMode → 带审批的一轮（hello / end_turn）→ 第二轮 cancel（cancelled）
    → 新连接 load（4 个历史 chunk）→ replay 11 事件`。
-3. `translate`：sessionUpdate → DSH 事件（单测，历史与实时共用）。
+3. **`translate`：已完成（2026-12-13）**——`SessionTranslator`，历史与实时共用；
+   25 条单测；真机把一段 11 个 `sessionUpdate` 的回放折成 17 个 DSH 事件
+   （`turn/start` 2、`user/message` 2、`assistant/message` 2、`tool/call` 2、`tool/result` 2、`turn/end` 2），
+   `SessionLogEvent.fromJson` 全部认得出（unknown=0），`ChatTranscript` 折出 6 条聊天项。
 4. `carrier` + `link`：`$events`、`session/follow`、Tier 0 一元调用、审批回包。
 5. App 接线：`activeConnectionProvider` 一条分支；CodeBuddy 模式下设置页启停已可用。
 6. 功能面（后续）：插件页/市场、统计、终端——先 REST，能复用 App 已有页面的复用，不能的再决定是否内嵌 Web UI。

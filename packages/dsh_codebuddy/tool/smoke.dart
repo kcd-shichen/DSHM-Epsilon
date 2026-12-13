@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dsh_codebuddy/dsh_codebuddy.dart';
+import 'package:dsh_client/dsh_client.dart' show ChatTranscript, SessionLogEvent, UnknownEvent;
 
 /// Talks to a real `codebuddy --serve`: create → set model/mode → prompt (one
 /// approval) → cancel a second turn → load the session on a fresh connection
@@ -76,6 +77,29 @@ Future<void> main(List<String> args) async {
 
   final replay = await gateway.replay(session.sessionId);
   stdout.writeln('replay events: ${(replay['events'] as List).length}');
+
+  // History and live share one translator; feed the app's own reducer.
+  final translator = SessionTranslator();
+  final translated = <Map<String, Object?>>[];
+  for (final raw in replay['events'] as List) {
+    final update = raw is Map ? raw['update'] : null;
+    if (update is Map) {
+      translated.addAll(translator.add({for (final entry in update.entries) '${entry.key}': entry.value}));
+    }
+  }
+  translated.addAll(translator.finish());
+
+  final transcript = ChatTranscript();
+  var unknown = 0;
+  final counts = <String, int>{};
+  for (final event in translated) {
+    final parsed = SessionLogEvent.fromJson(event);
+    if (parsed is UnknownEvent) unknown++;
+    counts[parsed.type] = (counts[parsed.type] ?? 0) + 1;
+    transcript.apply(parsed);
+  }
+  stdout.writeln('translated: ${translated.length} events, unknown=$unknown, counts=$counts');
+  stdout.writeln('chat items: ${transcript.items.length}');
   stdout.writeln('sessions: ${(await gateway.sessions()).length}');
 
   await reopened.close();
