@@ -27,6 +27,7 @@
 | `session/new` | 返回 `{sessionId, models:{availableModels}}`，同时推 `session_info_update` 与 `config_option_update`（`mode`、`model` 的完整目录） |
 | `session/load` | 历史回放：`session_info_update`（`historyReplay: start/end`）→ `user_message_chunk` / `agent_message_chunk` → `available_commands_update`；结果里也带 `models` |
 | `session/prompt` | 通知：`session_info_update`（agentPhase：idle/preparing/model_requesting）、`usage_update`；结束给 JSON-RPC result 或 error |
+| `GET /api/v1/sessions/across-projects` | 返回 `{sessions:[{id,name,createdAt,updatedAt,messageCount,isCurrent,projectId,cwd,status,isPlayground,isUserDefinedTitle}]}`；`updatedAt` 是浮点毫秒，`status` 如 `pending` |
 | 错误形状 | `{"jsonrpc":"2.0","id":3,"error":{"code":-32003,"message":"Quota exceeded: 429 …","data":{"statusCode":429,"category":"quota",…}}}` |
 
 **当前阻塞**：本机账号被限流到 **2026-12-14 13:22（UTC+8）**，`session/prompt` 只能拿到 429，
@@ -127,8 +128,9 @@ packages/dsh_codebuddy/
 
 ## 7. 会话列表与 seq
 
-- **列表**：优先 REST `GET /api/v1/sessions/across-projects`；字段不够就维护
-  `CodeBuddy sessionId ↔ DSH sessionId` 的注册表（落盘，重启恢复）。注册表是兜底，不是首选。
+- **列表**：`GET /api/v1/sessions/across-projects` **已实测可用**（2026-12-13），返回
+  `id / name / createdAt / updatedAt / messageCount / projectId / cwd / status`，够拼
+  `SessionSummary`；`updatedAt` 是浮点毫秒，要取整。字段不够时再退回本地注册表。
 - **seq**：载体自己发号，从 0 开始；`session/page` 的 `throughSeq` / `beforeSeq` 按本地号解释。
   历史回放与实时增量共用一套号，保证 `session/follow` 的连续性检查不报 gap。
 - **projections**：`title` 来自 `session_info_update`；`model` 来自 `configOptions`；

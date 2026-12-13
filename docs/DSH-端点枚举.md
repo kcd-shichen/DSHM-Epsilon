@@ -28,7 +28,7 @@
 
 | # | 端点 | App 用在哪 | 作用 | ACP 对应 | 缺口 |
 |---|---|---|---|---|---|
-| 1 | `session/list` | `app/lib/state/sessions_state.dart:279` | 会话列表 | ACP 没有 list；REST `GET /api/v1/sessions/across-projects`（路线文档 §5.1）或自建注册表 | 摘要要映射成 `SessionSummary`：`sessionId`、`updatedAt`、`cwd`、`projections.title` |
+| 1 | `session/list` | `app/lib/state/sessions_state.dart:279` | 会话列表 | REST `GET /api/v1/sessions/across-projects`（2026-12-13 实测返回 `id / name / createdAt / updatedAt / messageCount / projectId / cwd / status`） | 摘要映射成 `SessionSummary`；`updatedAt` 是浮点毫秒，要取整 |
 | 2 | `session/create` | `sessions_state.dart:618` → `workspaces_state.dart:554` | 新建会话 | `session/new` | `workspaceId` / `cwd` / `agentPreset` 无对应字段；用 CodeBuddy 自己的工作目录 |
 | 3 | `session/page` | `app/lib/state/chat_state.dart:2099` | 历史窗口 | `session/load` / `session/resume` 返回的历史 + `session/update` | ACP 是消息，DSH 要 `SessionLogEvent` 且带 `seq`；`seq` 只能本地编号，`throughSeq` / `beforeSeq` 的语义要自洽 |
 | 4 | `session/follow` | `chat_state.dart:806` | 实时流（先 snapshot，再增量） | SSE `session/update` | **最大的一块**：把 `agent_message_chunk` 等折成 `turn/start`、`step/start`、`assistant/message`、`tool/call`、`tool/result`、`turn/end` |
