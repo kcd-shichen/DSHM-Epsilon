@@ -14,7 +14,9 @@ import '../runtime/runtime_bridge.dart';
 import '../runtime/container_paths.dart';
 import 'workspaces_state.dart';
 import '../runtime/runtime_state.dart';
+import 'codebuddy_client.dart';
 import 'hosts_state.dart';
+import 'local_engine_state.dart';
 import 'permission_default_repair.dart';
 import 'provider_backend.dart';
 import 'provider_keys.dart';
@@ -556,6 +558,12 @@ final activeConnectionProvider = Provider<AsyncValue<HostConnection?>>((ref) {
 AsyncValue<HostConnection?> _connectionForHost(Ref ref, HostRef host) {
   switch (host.kind) {
     case HostKind.local:
+      // 本机 is whichever engine was chosen: only one of the two links exists.
+      if (ref.watch(localEngineProvider.select((s) => s.codebuddy))) {
+        return ref
+            .watch(codeBuddyClientProvider)
+            .whenData((client) => client == null ? null : HostConnection(client: client, isLocal: true));
+      }
       return ref.watch(localConnectionProvider);
     case HostKind.ssh:
       final known = ref.watch(hostsProvider.select((s) => !s.loaded || s.sshById(host.id) != null));

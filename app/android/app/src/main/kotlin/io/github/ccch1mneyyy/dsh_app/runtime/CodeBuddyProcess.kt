@@ -186,9 +186,16 @@ class CodeBuddyProcess(
         return built.argv
     }
 
-    /** `exec` keeps one process; the pid file lets a later app process clean up. */
+    /**
+     * `exec` keeps one process; the pid file lets a later app process clean up.
+     *
+     * `DISABLE_AUTOUPDATER` is the engine's own switch: without it the server
+     * installs a newer CLI under us (2.191.0) while the image still carries
+     * 2.189.0, and the running server no longer matches the packaged one.
+     */
     private fun script(): String =
-        "echo \"[app] guest pid \$\$\" ; echo \$\$ > /tmp/codebuddy.pid; exec /usr/local/bin/codebuddy --serve " +
+        "echo \"[app] guest pid \$\$\" ; echo \$\$ > /tmp/codebuddy.pid; " +
+            "DISABLE_AUTOUPDATER=1 exec /usr/local/bin/codebuddy --serve " +
             "--host 127.0.0.1 --port $port --auth none"
 
     private fun expand(value: String): String = value

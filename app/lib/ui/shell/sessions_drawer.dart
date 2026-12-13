@@ -15,6 +15,7 @@ import '../../l10n/l10n.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
 import '../../runtime/local_footprint.dart';
+import '../../state/codebuddy_engine.dart';
 import '../../state/connection_state.dart';
 import '../../state/engine_control.dart';
 import '../../state/hosts_state.dart';
@@ -781,6 +782,9 @@ class _EmptyState extends ConsumerWidget {
     final l10n = context.l10n;
     final host = ref.watch(activeHostProvider);
     if (!host.isLocal) return _RemoteEmptyState(host: host);
+    if (ref.watch(localEngineProvider.select((s) => s.codebuddy))) {
+      return _Centered(child: _codeBuddyEmpty(context, ref));
+    }
     final status = ref.watch(localRuntimeProvider.select((s) => s.status));
     if (EngineFailureCard.visibleFor(status)) {
       return const SingleChildScrollView(padding: EdgeInsets.fromLTRB(10, 8, 10, 16), child: EngineFailureCard());
@@ -797,13 +801,6 @@ class _EmptyState extends ConsumerWidget {
         icon: AppIcons.loading,
         title: l10n.shellEngineStarting,
         message: l10n.shellChatsAfterStarting,
-      ),
-      // Same rule as the chat page's empty state: until S3 there is nothing the
-      // native list can talk to, so it says so and offers nothing to press.
-      (RuntimePhase.installed || RuntimePhase.error) when ref.watch(localEngineProvider).codebuddy => EmptyView(
-        compact: true,
-        icon: AppIcons.power,
-        title: l10n.shellEngineNotRunning,
       ),
       RuntimePhase.installed || RuntimePhase.error => EmptyView(
         compact: true,
@@ -833,6 +830,42 @@ class _EmptyState extends ConsumerWidget {
       ),
     };
     return _Centered(child: view);
+  }
+
+  /// The same four answers for CodeBuddy: the DSH runtime only knows DSH.
+  Widget _codeBuddyEmpty(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final cb = ref.watch(codeBuddyEngineProvider);
+    if (!cb.installed) {
+      return EmptyView(
+        compact: true,
+        icon: AppIcons.thisPhone,
+        title: l10n.phoneEngineNotInstalled,
+        message: l10n.shellEngineStatusHint,
+      );
+    }
+    return switch (cb.phase) {
+      CodeBuddyPhase.running => EmptyView(
+        compact: true,
+        icon: AppIcons.chat,
+        title: l10n.shellNoChatsYet,
+        message: l10n.shellNewChatsHint,
+      ),
+      CodeBuddyPhase.starting || CodeBuddyPhase.stopping => EmptyView(
+        compact: true,
+        icon: AppIcons.loading,
+        title: l10n.shellEngineStarting,
+        message: l10n.shellChatsAfterStarting,
+      ),
+      CodeBuddyPhase.stopped || CodeBuddyPhase.error => EmptyView(
+        compact: true,
+        icon: AppIcons.power,
+        title: l10n.shellEngineNotRunning,
+        message: l10n.shellChatsAfterStarting,
+        actionLabel: l10n.shellStartEngine,
+        onAction: () => unawaited(EngineControl.ensureStarted(ProviderScope.containerOf(context))),
+      ),
+    };
   }
 }
 

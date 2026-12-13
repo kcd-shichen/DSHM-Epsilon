@@ -33,6 +33,7 @@ import '../../state/attachments.dart';
 import '../../state/balance_state.dart';
 import '../../state/chat_error_text.dart';
 import '../../state/chat_state.dart';
+import '../../state/codebuddy_engine.dart';
 import '../../state/composer_voice_off.dart';
 import '../../state/commands_state.dart';
 import '../../state/compose_inbox.dart';
@@ -1592,23 +1593,38 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final connected = conn != null;
     final host = ref.watch(activeHostProvider);
     final local = host.isLocal;
-    final starting = local && ref.watch(localRuntimeProvider.select((s) => s.status.phase == RuntimePhase.starting));
-    final tidying = starting && ref.watch(localRuntimeProvider.select((s) => s.status.tidyingFiles));
+    // 本机 is one of two engines (local_engine_state.dart); the DSH runtime
+    // only answers for DSH, so every idle signal below asks the chosen one.
+    final codebuddy = local && ref.watch(localEngineProvider.select((s) => s.codebuddy));
+    final cb = codebuddy ? ref.watch(codeBuddyEngineProvider) : null;
+    final starting = local &&
+        (codebuddy
+            ? cb!.phase == CodeBuddyPhase.starting
+            : ref.watch(localRuntimeProvider.select((s) => s.status.phase == RuntimePhase.starting)));
+    final tidying =
+        !codebuddy && starting && ref.watch(localRuntimeProvider.select((s) => s.status.tidyingFiles));
     // The engine stopped on its own: the failure card above the empty state
     // carries the recovery, so the empty state offers no second one.
-    final failureCard = local && ref.watch(localRuntimeProvider.select((s) => EngineFailureCard.visibleFor(s.status)));
+    final failureCard =
+        local && !codebuddy && ref.watch(localRuntimeProvider.select((s) => EngineFailureCard.visibleFor(s.status)));
     // 本机 down for good: no runtime (notInstalled), or stopped with auto
     // start off (installed). Null otherwise.
     final localIdle = local && !failureCard
-        ? ref.watch(
-            localRuntimeProvider.select(
-              (s) => s.status.runtimeMissing
-                  ? RuntimePhase.notInstalled
-                  : s.status.phase == RuntimePhase.installed
-                  ? RuntimePhase.installed
-                  : null,
-            ),
-          )
+        ? codebuddy
+            ? !cb!.installed
+                ? RuntimePhase.notInstalled
+                : cb.phase == CodeBuddyPhase.stopped || cb.phase == CodeBuddyPhase.error
+                ? RuntimePhase.installed
+                : null
+            : ref.watch(
+                localRuntimeProvider.select(
+                  (s) => s.status.runtimeMissing
+                      ? RuntimePhase.notInstalled
+                      : s.status.phase == RuntimePhase.installed
+                      ? RuntimePhase.installed
+                      : null,
+                ),
+              )
         : null;
     final idle = switch (localIdle) {
       RuntimePhase.notInstalled => switch (localMissingCopy(
@@ -1621,10 +1637,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
           onTap: () => unawaited(openLocalInstall(context)),
         ),
       },
-      // 选的是 CodeBuddy 时，原生界面还没有引擎可连（S3 的垫片才接上）。
-      // 只说「引擎未运行」，不给按钮：按下去也到不了能用的地方（He 2026-12-01）。
-      RuntimePhase.installed when ref.watch(localEngineProvider).codebuddy =>
-        ChatIdleAction(message: l10n.shellEngineNotRunning),
       RuntimePhase.installed => ChatIdleAction(
         message: l10n.shellEngineNotRunning,
         label: l10n.shellStartEngine,

@@ -58,6 +58,9 @@ dependencies:
   url_launcher: ^6.3.3
   dsh_client:
     path: ../packages/dsh_client
+  # CodeBuddy's carrier: the same Tier 0 chat surface over `codebuddy --serve`.
+  dsh_codebuddy:
+    path: ../packages/dsh_codebuddy
   dsh_remote:
     path: ../packages/dsh_remote
   scrollable_positioned_list: ^0.3.8
