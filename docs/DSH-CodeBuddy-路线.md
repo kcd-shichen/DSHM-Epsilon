@@ -58,9 +58,10 @@ S1 本机引擎和 R7 已完成并真机验收；简化线 2026-12-13 收口（`
 
 ## 5. 预研记录（端点枚举与 S3 用，不是现在的任务）
 
-> 2026-12-13 读过 CodeBuddy 2.189.0 包内实现，结论留档，省得下次重查。
+> 2026-12-13 先读了 CodeBuddy 2.189.0 包内实现；同日用户给了 **Luma**（一个在 Android 上跑 CodeBuddy 的 App）作参照，
+> 纠正了前一版「stream-json 是唯一入口」的结论。**以本节为准。**
 
-### 5.1 `/api/v1/*` 不能跑对话
+### 5.1 REST 会话 API 不能跑对话
 
 `dist-server/codebuddy.js` 的 `SessionController`（前缀 `api/v1/sessions`）只有：
 
@@ -80,35 +81,78 @@ if (!canDeliverFollowReply(liveSession, id)) return 409 SESSION_FOLLOW_NOT_LIVE
 ```
 
 它只给「当前正在网页里跑的那一个会话」补一句话。`/api/v1/tasks` 是定时任务模板。
-**把 DSH 八端点映射到 `/api/v1/*` 走不通。**
+**这一层不能当对话协议用。**
 
-### 5.2 真正的无头接口是 stream-json
+### 5.2 真正的入口：同一进程上的 ACP over HTTP（Luma 证实）
 
-```
-codebuddy -p --input-format stream-json --output-format stream-json \
-  --session-id <uuid> [--resume <id>] [--include-partial-messages]
-```
+不用另起子进程，也不用 stream-json。`codebuddy --serve` 自己就带 ACP：
 
-控制协议（`dist-server/types/node/control-signal/control-signal-protocol.d.ts`）：
+- 启动（Luma 的 `codebuddy_owner.py`）：
+  ```
+  codebuddy --serve --host 127.0.0.1 --port <free> --auth password
+  env: CODEBUDDY_GATEWAY_AUTH=password
+       CODEBUDDY_GATEWAY_PASSWORD=<随机 token>
+       SERVER__HOST=127.0.0.1
+       DISABLE_AUTOUPDATER=1
+  ```
+- 请求头：`Authorization: Bearer <token>`、`X-CodeBuddy-Request: 1`、`X-CodeBuddy-Web-Ui: 1`、
+  以及连接建立后的 `acp-connection-id: <id>`
+- 路由（Luma 的 `codebuddy_http.py`）：
+  | 方法 | 路径 | 用途 |
+  |---|---|---|
+  | GET | `/api/v1/auth/status` | 确认 `authEnabled: true`，否则拒绝连接 |
+  | POST | `/api/v1/acp/connect` | 取 `connectionId` |
+  | GET | `/api/v1/acp` | SSE 通知流（`session/update` 等） |
+  | POST | `/api/v1/acp` | JSON-RPC 请求/响应 |
+  | DELETE | `/api/v1/acp` | 关闭观察连接 |
+- ACP 方法（Luma 的 `acp.py`）：
+  `initialize`（`protocolVersion: 1`）、`session/new`、`session/load`（没有 loadSession 时用 `session/resume`）、
+  `session/prompt`（`prompt` 是 text/image block 数组）、`session/cancel`、`session/set_config_option`
+- 通知：`session/update`，含 `agent_message_chunk` / `agent_thought_chunk` / `user_message_chunk`、
+  工具调用更新、`config_option_update` 等
+- 审批：Agent 发 `session/request_permission` 请求，客户端回 JSON-RPC response，带 `optionId`
+  （选项来自请求里的 `options`，Luma 另加一个「取消」）
+- 会话恢复：`session/load` 带 `sessionId`；`session/new` 返回 `sessionId` 与 `configOptions`
+- 模型 / 思考强度 / 权限模式：`configOptions` 目录 + `session/set_config_option`；启动参数 `--permission-mode` / `--effort` 只是初值
+- 最低版本：Luma 要求 **2.180.0**（本机 2.189.0 满足）
 
-| CodeBuddy | 对应 App |
-|---|---|
-| stdin `{type:'user'}` | 发消息 |
-| `control_request: interrupt` | 停止 |
-| `control_request: steer` | 插话 |
-| `can_use_tool` ↔ `control_response` | 审批卡 |
-| `elicitation_create` ↔ response | 提问卡 |
-| `set_permission_mode` / `get_available_modes` | 自动批准 / plan |
-| `get_available_models` | 模型选择 |
-| `initialize` | 斜杠命令、模型表、账号 |
+**本机实测（2026-12-13，CodeBuddy 2.189.0）**：
 
-输出（`cli/stream-json-protocol.d.ts`）：`system/init`、`system/compact_boundary`、`assistant`、`user`（工具结果）、`result`、`stream_event`（增量）。
+- `GET /api/v1/auth/status` → `{"authEnabled":true,"authenticated":true}`
+- `POST /api/v1/acp/connect` → `{"connectionId":"…","sessionToken":"…"}`
+- `POST /api/v1/acp` 的 `initialize` 必须带 `Accept: application/json, text/event-stream`，否则
+  `-32000 Not Acceptable: Client must accept both application/json and text/event-stream`
+- `session/new` 必须在**同一条 connection** 上先 `initialize`，否则 `-32000 Bad Request: Server not initialized`
+- `session/new` 返回 `{sessionId, models:{availableModels:[…]}}`，同时推 `session/update`：
+  `session_info_update`、`config_option_update`（`mode` 与 `model` 的完整目录）、`available_commands_update`
+- 也就是说：**不用另起进程、不用 stream-json，现有 `--serve` 就能跑完整对话**
 
-### 5.3 到 S3 那一步再展开
+### 5.3 stream-json 是另一条路（不必用）
+
+`codebuddy -p --input-format stream-json --output-format stream-json --session-id <uuid>` 也能跑，
+控制协议完整（`interrupt` / `steer` / `can_use_tool` / `elicitation_create` / `set_permission_mode` / `get_available_models`）。
+但它要自己管子进程和 stdin，**不如 5.2 直接**。留作备选。
+
+### 5.4 Luma 参照
+
+- 仓库：<https://github.com/modao7067/luma>（GPL-3.0，Android + Kotlin + PRoot Debian，支持 CodeBuddy 等多家 CLI）
+- 最值得照抄的四份（`apps/gui/app/src/main/assets/cli_bridge/luma_cli/`）：
+  | 文件 | 内容 |
+  |---|---|
+  | `codebuddy_http.py` | HTTP/SSE 传输、认证头、连接恢复 |
+  | `codebuddy_owner.py` | 启动 `--serve`、随机端口与密码、进程回收 |
+  | `acp.py` | ACP 通用层：new/load/prompt/cancel、request_permission、set_config_option |
+  | `codebuddy.py` | CodeBuddy 适配：事件 → 对话行、子代理、用量、命令 |
+- 会话入口：`apps/gui/app/src/main/java/io/github/modao7067/luma/gui/session/SessionController.kt`
+- 它把 ACP 的 `agent_message_chunk` 等事件折成 UI 行；审批用 `optionId` 回包；这与我们原生聊天页要的东西一一对应。
+
+### 5.5 到 S3 那一步再展开
 
 - 枚举 App 真调的 DSH 端点（`session/*` 十几条、`workspace/*` 十条）。
 - 定 Tier 0 的八端点 + `$events` 流（文档从没写死是哪八个，这是那一步的产出）。
-- 定子进程放 guest 还是宿主（S1 的对称性倾向 guest）。
+- 垫片优先接 **5.2 的 `/api/v1/acp`**：`session/create` → `session/new`，`session/prompt` → `session/prompt`，
+  `session/cancel` → `session/cancel`，`$events` → `session/update`。
+- 子进程放 guest（与 `--serve` 同一环境，路径和挂载一致）。
 
 ## 6. 原始材料在哪
 
