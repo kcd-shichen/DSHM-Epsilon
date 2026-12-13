@@ -235,5 +235,7 @@ App 不会为不支持的功能建 UI。`session/modelCatalog` 在没有缓存�
    - **新会话权限模式**：`--serve` 给新会话的初值是 `bypassPermissions`，载体在 `session/create`
      后显式设成 `default`（`CodeBuddyCarrier.permissionMode`），否则审批永远不出现。
      已存在的会话保留它自己存的模式。
-5. App 接线：`activeConnectionProvider` 一条分支；CodeBuddy 模式下设置页启停已可用。
+5. **App 接线（下一片）**：原生启动脚本加 `DISABLE_AUTOUPDATER=1`、`cbStatus` 回传端口；
+   `app/pubspec.yaml` 加 path 依赖；`activeConnectionProvider` 一条分支。步骤见
+   `/sdcard/DSHAE/docs/DSH-CodeBuddy-S3-交接-2026-12-13.md` §5。
 6. 功能面（后续）：插件页/市场、统计、终端——先 REST，能复用 App 已有页面的复用，不能的再决定是否内嵌 Web UI。
