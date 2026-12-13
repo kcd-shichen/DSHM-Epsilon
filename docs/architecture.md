@@ -67,7 +67,7 @@ Flutter Dart ── MethodChannel ──> Swift（DshPlugin / EngineChannel）
 | `runtime/` | 引擎运行时：构建脚本、锁定补丁、桥、boot/direct 启动、iOS 特化与测试 | `build-runtime.sh`、`patches/series`、`bridge/`、`ios/` | Android 产物在 `runtime/out/<abi>/`；iOS 构建输出不入库 |
 | `sdk/plugin-kit/` | 原生插件作者 SDK（schema、checker、视图解析 JS 孪生、技能） | `bin/check.mjs`、`schema/` | private 包，不发 npm |
 | `examples/plugins/` | 10 个插件示例 + e2e（只覆盖 weather/usage/quick） | 各 `package.json` `scripts.check` | |
-| `services/share-worker/` | Cloudflare Worker：分享链接、下载、插件市场、宠物市场、统计（工坊已退役） | `src/index.ts` | sparse-checkout 外 |
+| `services/share-worker/` | Cloudflare Worker：分享链接、下载、插件市场、统计（工坊与宠物市场已退役） | `src/index.ts` | sparse-checkout 外 |
 | `market/` | 插件市场目录源码（schema/审核/构建） | `scripts/check.mjs` | sparse-checkout 外 |
 | `infra/forum/` | Discourse 部署配置（论坛功能已删，配置遗留） | `containers/app.yml` | sparse-checkout 外 |
 | `site/` | 官网与分享页静态站 | `home/`、`share/` | sparse-checkout 外 |
@@ -75,7 +75,7 @@ Flutter Dart ── MethodChannel ──> Swift（DshPlugin / EngineChannel）
 | `app/ohos/` | 鸿蒙 ArkTS 宿主工程（Ability、通道插件、运行时、桌面卡片） | `entry/src/main/ets/entryability/EntryAbility.ets` | Android 不读；§3B |
 | `runtime/ohos/` | 鸿蒙本机引擎：Node 宿主、虚拟进程、生命周期、组成器、Linux 客体 | `package/compose-runtime.py`、`preload.mjs` | 只进 OH 组成物 |
 | `tooling/ohos/` | 鸿蒙构建、ArkTS 检查、门禁、真机脚本 | `check-arkts.sh`、`run-gates.sh`、`device.sh` | `research/` 是一次性实验记录 |
-| `docs/` | 设计（60）、维护合同（121）、测试（15）、插件/宠物/Live2D 指南 | `architecture.md`（本文） | §8 有索引 |
+| `docs/` | 设计（60）、维护合同（121）、测试（13）、插件/Live2D 指南 | `architecture.md`（本文） | §8 有索引 |
 | `.github/workflows/` | CI（ci/goldens/pr-gate/runtime/ohos-compile） | `ci.yml` | §9 |
 | `.agents/skills/` | 内部流程技能：pr/review/audit/bug/vuln-check | `SKILL.md` | |
 
@@ -459,11 +459,11 @@ DSH npm 前缀（runtime/locks）→ rtbuild 按 series 应用目标平台的补
 | `docs/architecture.md` | 1 | 本文，全局入口 |
 | `docs/design/` | 60 | 实现规格/方案：改对应子系统前读（`bridge-contract`、`native-plugins-*`、`runtime-*`、`plugin-*`、`settings-ia`、`rendering`、`roleplay-*`、`pets`、`companion`、`phone-*`、`share-*`、`self-update-installation` 等） |
 | `docs/maintenance/` | 121 | 45 份 `*-contract` 是某行为/补丁的合同（复现+边界+测试），改对应代码前读；其余是故障/迁移记录 |
-| `docs/testing/` | 15 | 真机/专项验证记录（remote、self-update、android-shell 等） |
+| `docs/testing/` | 13 | 真机/专项验证记录（remote、self-update、android-shell 等） |
 | `docs/guide/` | — | 已删（2026-12-13 最终清理；不再打包，也不再作为仓库文档） |
 | `docs/design/harmonyos/` | — | 鸿蒙宿主与本机引擎：`README.md` 是总览和现状，其余是逐个通道/组件的协议与证据 |
 | `docs/plugins/` | 23+23 | 插件作者教程（含能力边界、发布与上架） |
-| `docs/pets/` | 2 | 宠物包作者指南（格式/导入/校验/发布） |
+| `docs/pets/` | — | 已删（2026-12-13 宠物市场退役；宠物功能已不存在） |
 | `docs/live2d/` | 2 | Live2D 伙伴作者指南（素材包/适配/限制/许可） |
 | `docs/release.md` | 1 | 发版、构建号、签名、渠道 |
 | `docs/roadmap.md` / `official-parity.md` / `changelog.md` | 3 | 方向、与官方客户端对照、变更记录 |

@@ -107,6 +107,7 @@
 - [x] §4.11 整套「问 AI」与 guide 技能（`simplify14-12121829`，2026-12-13 真机验收；见 §4.11）
 - [x] §4.12 向导清理：欢迎页 + 后台厂商路径（`simplify15-12130106`，2026-12-13 真机验收；见 §4.12）
 - [ ] §4.13 最终清理（服务端工坊、`docs/guide`、pack rules、architecture、imports；`simplify16-12131224` 已安装 2026-12-13 14:13，待确认验收；见 §4.13）
+- [x] §4.14 宠物市场退役（服务端宠物+适配表市场、`docs/pets`、workshop 残留；2026-12-13 执行；见 §4.14）
 
 ### 4.1 宠物耦合图（删宠物前必须一起处理）
 
@@ -625,7 +626,7 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - **`docs/guide/` 已删**（commit `38c30ef68`，73 文件 / 3,826 行删除）：`guide_nav_test`、CI 路径过滤、README/SECURITY/AGENTS/PR 模板/review/release/同步上游/ios/ohos/技能资产/工作文档/索引均已改；`docs/design` 历史引用保留。
 - **`docs/architecture.md` 已刷新**（commit `0166d05ea`）：删 tavern/bots/companion/pets/workshop/forum/community/share_hosted 残留与 `guide_sync`；iOS 伙伴/宠物原生与 bridge companion 标为遗留。
 - **imports 已清**（commit `a63a3f59b`）：6 个 `unused_import` + 6 个 `unnecessary_import`；`flutter analyze` 0 error / 14 issues（原 26）。`composer_ring_rail`/`terminal_page` 的 12 条失败在清理前后都存在（本机字体/几何基线），非本刀回归。
-- **未做**：DND 帮助（保留）、头像 `cacheWidth`（等上游）、宠物市场（下一轮）。
+- **未做**：DND 帮助（保留）、头像 `cacheWidth`（等上游）；宠物市场见 §4.14（已退役）。
 - **出包（2026-12-13）**：CI run `49066281889` 成功，artifact `16656921272`，编自 `0cf414512`；包 `simplify16-12131224`，versionCode `12131224`，sha256 `90cc1fd9acdd407838899c694df5ed6eb49f7067b6dfaee89c2a62db44f93007`，222,281,086 B；runtime 与已装同身份（`5b876309ea7c` / `4e5b05…`）；包内 `docs/guide`、`用户指南`、`dsh-go-guide`、`使用指南` 均为 0；`dsh-go-support` 技能已改为「App 内 设置 › 本机引擎」。
 - **安装（2026-12-13 14:13）**：`diagnostics.md` 显示 `1.4.1+12131224`，App 正在该包上运行。
 - **待办**：确认验收；更新交接/索引；宠物市场退役另开一轮。
@@ -634,11 +635,11 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - DND 帮助：**先不动**（保留两个折叠与手动入口）。
 - cacheWidth：**上游问题**（`themeAvatarDecodeWidth` 由上游提交 `ae7b197b8`（chimney，2026-11-23）引入，非简化改动）；倾向等上游，不再改；demo A/B 留作以后。
 - `pack.rules.json`：**已随服务端创意工坊删除瘦身**（只留 `ruleSet/revision/schema/baseline/limits`；新哈希见执行结果）。
-- 服务端创意工坊：**已删除**（2026-12-13，commit `e099d8c06`）；宠物市场保留到下一轮。
+- 服务端创意工坊：**已删除**（2026-12-13，commit `e099d8c06`）；宠物市场已退役（§4.14）。
 - `test3501`：**已删本地+远端分支和 worktree**（2026-12-13）；`test3501-12070358.apk` 暂留。
 - `architecture.md`：按交接整篇重写。
 
-### 4.14 宠物市场退役盘点（2026-12-13，未删）
+### 4.14 宠物市场退役（2026-12-13，已执行）
 
 **目标**：App 已无宠物/伙伴功能，服务端宠物与适配表市场一并退役；插件市场、托管分享、下载、统计不动。
 
@@ -682,9 +683,11 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - 全仓无 `pet-market`/`PET_MARKET`/`/market/pets`/`/market/adapters` 活跃引用（历史台账/设计文档除外）。
 - 插件市场 `/market/index.json`、`/market/dsh-go.json`、`/p/*` 不受影响。
 
-#### 开放决策
+#### 执行记录（2026-12-13）
 
-1. 适配表市场与宠物市场一起删？（建议一起；当前 App 无消费方）
-2. `docs/pets/` 与 `docs/testing/pet-*` 删还是留？（建议删）
-3. `WORKSHOP_*` 残留一起清？（建议一起）
-4. R2 数据留档还是清空？（建议留档）
+- 用户决定：适配表市场与宠物市场一起删；`docs/pets/` 与 `docs/testing/pet-*` 删；`WORKSHOP_*` 残留一起清；R2 市场数据也删。
+- **代码与文档已删**（commit 见下）：`src/pet-*.ts` 5 个模块 + `generated/pet-market-profile.ts`（生成物，未跟踪）、9 个测试 + 2 个 fixture、`build-pet-market-profile.mjs`、`pet-market.md`、`docs/pets/` 2 份、`docs/testing/pet-*` 2 份。
+- **接线已清**：`index.ts` 的导入、`/market/pets*` 路由、cron 的 `publishPetMarket`；`build-site.mjs` 的 `writePetMarketProfile`；`env.ts` 的 `PET_MARKET_ENABLED` 与 `WORKSHOP_*`；`wrangler.jsonc` 的 `PET_MARKET_ENABLED`、`WORKSHOP_*`、`/workshop/admin`、cron 注释。
+- **验证**：`npm run build` 通过；`npm run typecheck` 通过；`npm test` 246 通过 / 29 失败，失败与退役前完全一致（`conditional-read`/`upload-conditional` 的 Miniflare R2 内存、`stats-script` 缺 `jq`/`gh`），无新增失败；活跃代码中 `pet-market`/`PET_MARKET`/`/market/pets`/`/market/adapters`/`WORKSHOP_` 为 0。
+- **未做（需凭据）**：R2 里的宠物/适配表数据未删。本机没有 Cloudflare 凭据（`~/keys` 不存在，环境无 `CF_*`），无法直接操作 R2；需在配置了 `CF_TOKEN_FILE` 的机器上删 `dshgo-dl/market/_publication-v1/{pets,adapters}.json` 与 `market/{pets,adapters}/` 前缀。代码删除不影响已有对象，也不影响插件市场。
+- **影响**：不影响 APK，不需要新包；需要重新部署 Worker 后 `/market/pets*`、`/market/adapters*` 才会 404。旧版 App 的宠物市场会失效，当前 `simplify/core` 无消费方。
