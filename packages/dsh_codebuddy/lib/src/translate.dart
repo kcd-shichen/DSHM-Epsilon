@@ -55,7 +55,7 @@ class SessionTranslator {
   /// Starts a turn. [text] is the prompt the app just sent — ACP does not echo
   /// it, so live turns pass it; replay passes null and gets the text from
   /// `user_message_chunk`.
-  List<Map<String, Object?>> beginTurn({String? text, String? id, DateTime? time}) {
+  List<Map<String, Object?>> beginTurn({String? text, String? id, String? rpcId, DateTime? time}) {
     final at = time ?? DateTime.now();
     final out = <Map<String, Object?>>[];
     if (_open) out.addAll(endTurn(time: at));
@@ -70,7 +70,7 @@ class SessionTranslator {
           'content': [
             {'type': 'text', 'text': text},
           ],
-          'source': {'kind': 'user'},
+          'source': {'kind': 'user', 'rpcId': ?rpcId},
           'role': 'user',
           'id': id ?? 'user-$turn',
         }, at, extra: {'surfaceOp': 'append'}),

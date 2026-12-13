@@ -181,7 +181,7 @@ void main() {
       await response.close();
     };
 
-    await client.prompt('s1', 'run it');
+    final requestId = await client.prompt('s1', 'run it');
     await turnEnded.future.timeout(const Duration(seconds: 10));
 
     final log = events.whereType<SessionLogEvent>().toList();
@@ -202,6 +202,9 @@ void main() {
     expect(log.whereType<ToolResultEvent>().single.message.text, 'Stdout: hello\n');
     expect(log.whereType<AssistantMessageEvent>().last.message.text, 'hello');
     expect(events.whereType<ApprovalRequestedEvent>().single.request.toolName, 'Bash');
+    // The app settles its optimistic row by `source.rpcId`; ACP never echoes
+    // the prompt id, so the carrier must put it on the user message.
+    expect(log.whereType<UserMessageEvent>().single.message.source.requestId, requestId);
   });
 
   test('session/page: a stored session replays through the translator', () async {

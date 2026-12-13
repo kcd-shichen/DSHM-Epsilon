@@ -255,7 +255,10 @@ class CodeBuddyCarrier extends DshCarrier {
           });
       }
     }
-    unawaited(_runTurn(state, text.toString(), images));
+    // The prompt's requestId is what the app matches its optimistic row by
+    // (`source.rpcId`); ACP does not echo it, so the live turn carries it.
+    final requestId = request['requestId'] as String?;
+    unawaited(_runTurn(state, text.toString(), images, requestId));
     return null;
   }
 
@@ -291,8 +294,13 @@ class CodeBuddyCarrier extends DshCarrier {
     }
   }
 
-  Future<void> _runTurn(_LiveSession state, String text, List<Map<String, Object?>> images) async {
-    _append(state, state.translator.beginTurn(text: text));
+  Future<void> _runTurn(
+    _LiveSession state,
+    String text,
+    List<Map<String, Object?>> images,
+    String? requestId,
+  ) async {
+    _append(state, state.translator.beginTurn(text: text, id: requestId, rpcId: requestId));
     state.running = true;
     _emitStatus(state, true);
     try {
