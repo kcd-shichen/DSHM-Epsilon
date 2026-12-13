@@ -1,0 +1,19 @@
+name: dsh_codebuddy
+description: >-
+  Pure-Dart client for the CodeBuddy CLI gateway (`codebuddy --serve`): the
+  REST half (`/api/v1/*` envelope) and the ACP half (JSON-RPC over SSE) that
+  carry a conversation, shaped as a `dsh_client` carrier so the app's chat
+  pages run unchanged.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  dsh_client:
+    path: ../dsh_client
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.0
