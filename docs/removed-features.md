@@ -638,3 +638,53 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 - `test3501`：**已删本地+远端分支和 worktree**（2026-12-13）；`test3501-12070358.apk` 暂留。
 - `architecture.md`：按交接整篇重写。
 
+### 4.14 宠物市场退役盘点（2026-12-13，未删）
+
+**目标**：App 已无宠物/伙伴功能，服务端宠物与适配表市场一并退役；插件市场、托管分享、下载、统计不动。
+
+#### A. 代码与服务（影响 share-worker，不影响 APK）
+
+| 项 | 现状 | 处理 |
+|---|---|---|
+| `src/pet-market*.ts`、`pet-catalog.ts`、`generated/pet-market-profile.ts` | 5 个模块 + 1 个生成文件，783 行；负责 `/market/pets*`、`/market/adapters*` 的发布、读取与校验 | 删 |
+| `src/index.ts` | 导入 `isPetMarketPath`/`petMarket`/`publishPetMarket`；路由 `/market/pets*`；cron 里 `publishPetMarket` | 删导入、路由、cron 调用 |
+| `scripts/build-pet-market-profile.mjs`、`build-site.mjs` 的 `writePetMarketProfile` | 构建时生成 profile；`npm run build` 会跑 | 删脚本与接线 |
+| `wrangler.jsonc` | `PET_MARKET_ENABLED=1`；cron 注释「plugins plus verified pet/adapter artifacts」；`run_worker_first` 的 `/market/*`（插件市场也用，保留） | 删 `PET_MARKET_ENABLED`、改 cron 注释；`/market/*` 保留 |
+| 测试 | `test/pet-*.ts` 9 文件 1,597 行 / 62 用例 + fixtures + fakes | 删 |
+| 文档 | `services/share-worker/docs/pet-market.md`（177 行） | 删 |
+
+#### B. 文档与历史
+
+| 项 | 现状 | 处理 |
+|---|---|---|
+| `docs/pets/` | 2 文件 604 行，作者指南；仍写「创意工坊投稿」等已删入口 | 删（功能已不存在） |
+| `docs/testing/pet-actions-probe.md`、`pet-screenshot-wheel.md` | 宠物功能测试步骤；引用已删的 `pet_actions_probe_main.dart` 与 `guide_sync.py` | 删 |
+| `docs/design/pets.md` | 设计历史 | 保留（历史） |
+
+#### C. 上一刀残留（同一文件，建议一起清）
+
+| 项 | 现状 | 处理 |
+|---|---|---|
+| `WORKSHOP_*` 环境变量 | `env.ts` 4 个声明 + `wrangler.jsonc` 4 个 var；工坊代码已删，无人读取 | 删 |
+| `run_worker_first` 的 `/workshop/admin` | 工坊已删 | 删 |
+
+#### D. 风险与边界
+
+- 部署后 `/market/pets*`、`/market/adapters*` 会 404；旧版 App（含宠物/伙伴的包）会失去市场，当前 `simplify/core` 无任何引用。
+- 适配表市场服务的是 `companion_adapt.dart` / Live2D 伙伴模型，随伙伴/宠物一起退役；不是 LLM 模型适配。
+- R2 里的 `market/_publication-v1/pets.json`、`adapters.json` 与制品不删，留档；代码删除不会清数据。
+- 不影响 APK，不需要新包；需要重新部署 Worker 才生效（部署另行确认）。
+- 站点首页仍有宠物功能卡片（`site/home/dist/index.html`），是营销文案，另开清理，不在本刀。
+
+#### E. 验收门槛
+
+- `npm run build`、`npm run typecheck` 通过；`npm test` 与基线一致（环境失败除外）。
+- 全仓无 `pet-market`/`PET_MARKET`/`/market/pets`/`/market/adapters` 活跃引用（历史台账/设计文档除外）。
+- 插件市场 `/market/index.json`、`/market/dsh-go.json`、`/p/*` 不受影响。
+
+#### 开放决策
+
+1. 适配表市场与宠物市场一起删？（建议一起；当前 App 无消费方）
+2. `docs/pets/` 与 `docs/testing/pet-*` 删还是留？（建议删）
+3. `WORKSHOP_*` 残留一起清？（建议一起）
+4. R2 数据留档还是清空？（建议留档）
