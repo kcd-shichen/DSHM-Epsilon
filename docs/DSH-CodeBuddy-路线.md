@@ -161,10 +161,11 @@ if (!canDeliverFollowReply(liveSession, id)) return 409 SESSION_FOLLOW_NOT_LIVE
 - 会话入口：`apps/gui/app/src/main/java/io/github/modao7067/luma/gui/session/SessionController.kt`
 - 它把 ACP 的 `agent_message_chunk` 等事件折成 UI 行；审批用 `optionId` 回包；这与我们原生聊天页要的东西一一对应。
 
-### 5.5 到 S3 那一步再展开
+### 5.5 端点枚举（下一步）与 S3
 
-- 枚举 App 真调的 DSH 端点（`session/*` 十几条、`workspace/*` 十条）。
-- 定 Tier 0 的八端点 + `$events` 流（文档从没写死是哪八个，这是那一步的产出）。
+- **端点枚举（下一步的产出）**：App 真调的 DSH 端点（`session/*` 十几条、`workspace/*` 十条），
+  按会话、消息与流、文件、审批分组；同时定 Tier 0 的八端点 + `$events` 流（文档从没写死是哪八个）。
+- 枚举完成后才展开 S3 的垫片映射：
 - 垫片优先接 **5.2 的 `/api/v1/acp`**：`session/create` → `session/new`，`session/prompt` → `session/prompt`，
   `session/cancel` → `session/cancel`，`$events` → `session/update`。
 - 子进程放 guest（与 `--serve` 同一环境，路径和挂载一致）。
