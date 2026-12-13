@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../l10n/l10n.dart';
 import '../../../performance/performance_state.dart';
 import '../../../state/android_features.dart';
+import '../../../state/local_engine_state.dart';
 import '../../../state/engine_settings_state.dart';
 import '../../../state/hosts_state.dart';
 import '../../../state/phone_state.dart';
@@ -153,8 +154,13 @@ class _SettingsSearchPageState extends ConsumerState<SettingsSearchPage> {
     final query = _field.text;
     ref.watch(_pluginSpotsProvider); // alive between searches, as before the index
     final androidFeatures = ref.watch(androidSystemFeaturesProvider);
+    final codebuddy = ref.watch(localEngineProvider.select((s) => s.engine == LocalEngine.codebuddy));
     List<SearchHit> search({required bool androidFeatures}) =>
-        ref.watch(_searchIndexProvider((androidFeatures: androidFeatures, locale: l10n.localeName))).search(query);
+        ref.watch(_searchIndexProvider((
+          androidFeatures: androidFeatures,
+          locale: l10n.localeName,
+          codebuddy: codebuddy,
+        ))).search(query);
     final hits = query.trim().isEmpty ? const <SearchHit>[] : search(androidFeatures: androidFeatures);
     final session = ref.watch(currentSessionProvider);
     return AppPage(
@@ -241,7 +247,7 @@ class _SettingsSearchPageState extends ConsumerState<SettingsSearchPage> {
   }
 }
 
-typedef _IndexKey = ({bool androidFeatures, String locale});
+typedef _IndexKey = ({bool androidFeatures, String locale, bool codebuddy});
 
 /// Catalog or language changes rebuild the index; query edits do not.
 /// Older plugin titles use AppLocale.current even when passed a locale.
@@ -253,6 +259,7 @@ final _searchIndexProvider = Provider.autoDispose.family<SettingsSearchIndex, _I
     en: lookupL10n(AppLocale.en),
     androidFeatures: key.androidFeatures,
     ios: ref.watch(operatingSystemProvider) == 'ios',
+    codebuddy: key.codebuddy,
   ),
 );
 

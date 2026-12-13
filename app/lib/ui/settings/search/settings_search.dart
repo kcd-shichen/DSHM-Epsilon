@@ -120,6 +120,7 @@ List<SearchHit> searchSettings(
   required L10n en,
   bool androidFeatures = true,
   bool ios = false,
+  bool codebuddy = false,
 }) {
   if (normalizeQuery(query).isEmpty) return const [];
   return SettingsSearchIndex(
@@ -129,6 +130,7 @@ List<SearchHit> searchSettings(
     en: en,
     androidFeatures: androidFeatures,
     ios: ios,
+    codebuddy: codebuddy,
   ).search(query);
 }
 
@@ -143,12 +145,14 @@ class SettingsSearchIndex {
     required L10n en,
     bool androidFeatures = true,
     bool ios = false,
+    bool codebuddy = false,
   }) {
     final harmony = !androidFeatures && !ios;
     for (final spot in spots) {
       if (!androidFeatures && SettingsIndex.androidOnly(spot) && !(ios && spot.iosToo)) continue;
       if ((androidFeatures || ios) && spot.ohosOnly) continue;
       if (ios && spot.iosLacks) continue;
+      if (!SettingsIndex.inEngine(spot, codebuddy: codebuddy)) continue;
       _spots.add((
         spot: spot,
         langs: [

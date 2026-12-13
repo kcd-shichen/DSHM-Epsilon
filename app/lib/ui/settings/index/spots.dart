@@ -51,6 +51,11 @@ enum SpotCondition {
   };
 }
 
+/// Which engine a page or row belongs to. [common] stays for both; the other
+/// two are the engine layer, replaced as a block when the engine changes
+/// (2026-12-04: 整块替换，不做逐项开关).
+enum EngineScope { common, dsh, codebuddy }
+
 /// The settings pages, each with one home: its [SettingsPageMeta.parent].
 enum SettingsPageId {
   hub,
@@ -117,6 +122,7 @@ class SettingsPageMeta {
     this.freq = Freq.low,
     this.links = const [],
     this.condition,
+    this.engineScope = EngineScope.common,
     this.row = true,
     this.androidOnly = false,
     this.ohosOnly = false,
@@ -143,6 +149,9 @@ class SettingsPageMeta {
   final List<String> links;
   final SpotCondition? condition;
 
+  /// Which engine the page belongs to; its entry row inherits it.
+  final EngineScope engineScope;
+
   /// Whether [parent] draws a row for it. 全部功能 has none: the drawer opens
   /// it, and search still finds it.
   final bool row;
@@ -166,6 +175,7 @@ class SettingsPageMeta {
     freq: freq,
     opens: id,
     condition: condition,
+    engineScope: engineScope,
     androidOnly: androidOnly,
     ohosOnly: ohosOnly,
     iosToo: iosToo,
@@ -184,6 +194,7 @@ class SettingSpot {
     this.freq = Freq.low,
     this.link,
     this.condition,
+    this.engineScope = EngineScope.common,
     this.opens,
     this.field,
     this.altTitle,
@@ -214,6 +225,9 @@ class SettingSpot {
   /// `dshgo://open/<link>` opens [page] at this row.
   final String? link;
   final SpotCondition? condition;
+
+  /// Which engine the row belongs to; [EngineScope.common] follows its page.
+  final EngineScope engineScope;
 
   /// The page this row opens: an entry row.
   final SettingsPageId? opens;
@@ -281,6 +295,23 @@ abstract final class SettingsIndex {
   /// The row showing the engine setting [path] of namespace [ns].
   static SettingSpot? forField(String ns, List<String> path) =>
       _rows.where((s) => s.field?.matches(ns, path) ?? false).firstOrNull;
+
+  /// The engine layer [spot] belongs to: its own, or the nearest page's.
+  static EngineScope engineScope(SettingSpot spot) {
+    if (spot.engineScope != EngineScope.common) return spot.engineScope;
+    for (final id in chain(spot.isEntry ? spot.opens! : spot.page).reversed) {
+      final scope = page(id).engineScope;
+      if (scope != EngineScope.common) return scope;
+    }
+    return EngineScope.common;
+  }
+
+  /// Whether [spot] belongs to the selected engine (or to both).
+  static bool inEngine(SettingSpot spot, {required bool codebuddy}) {
+    final scope = engineScope(spot);
+    return scope == EngineScope.common ||
+        (codebuddy ? scope == EngineScope.codebuddy : scope == EngineScope.dsh);
+  }
 
   /// Every link id the index answers.
   static Set<String> get linkIds => {for (final p in _pages) ...p.links, for (final s in _rows) ?s.link};
@@ -379,6 +410,7 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwModels,
     freq: Freq.medium,
     links: const ['models'],
+    engineScope: EngineScope.dsh,
   ),
   SettingsPageMeta(
     SettingsPageId.permission,
@@ -387,6 +419,7 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwPermission,
     freq: Freq.medium,
     links: const ['permission'],
+    engineScope: EngineScope.dsh,
   ),
   SettingsPageMeta(
     SettingsPageId.personalization,
@@ -394,6 +427,7 @@ final _pages = <SettingsPageMeta>[
     group: _ai,
     keywords: (l) => l.searchKwPersonalization,
     links: const ['personalization'],
+    engineScope: EngineScope.dsh,
   ),
   SettingsPageMeta(
     SettingsPageId.replyPrefs,
@@ -401,6 +435,7 @@ final _pages = <SettingsPageMeta>[
     parent: SettingsPageId.personalization,
     keywords: (l) => l.searchKwReplyPrefs,
     condition: SpotCondition.localHost,
+    engineScope: EngineScope.dsh,
   ),
   SettingsPageMeta(
     SettingsPageId.agentPresets,
@@ -408,6 +443,7 @@ final _pages = <SettingsPageMeta>[
     parent: SettingsPageId.personalization,
     keywords: (l) => l.searchKwAgentPresets,
     links: const ['agent-presets'],
+    engineScope: EngineScope.dsh,
   ),
   // 能力
   SettingsPageMeta(
@@ -419,6 +455,7 @@ final _pages = <SettingsPageMeta>[
     links: const ['phone'],
     androidOnly: true,
     iosToo: true,
+    engineScope: EngineScope.dsh,
   ),
   SettingsPageMeta(
     SettingsPageId.systemActions,
@@ -443,18 +480,21 @@ final _pages = <SettingsPageMeta>[
     title: (l) => l.phoneAppRulesTitle,
     parent: SettingsPageId.phone,
     keywords: (l) => l.searchKwAppRules,
+    engineScope: EngineScope.dsh,
   ),
   SettingsPageMeta(
     SettingsPageId.phoneAlwaysAllow,
     title: (l) => l.phoneAlwaysAllowTitle,
     parent: SettingsPageId.phone,
     keywords: (l) => l.phoneAlwaysAllowSwitchHint,
+    engineScope: EngineScope.dsh,
   ),
   SettingsPageMeta(
     SettingsPageId.phoneAndroidShell,
     title: (l) => l.androidShellTitle,
     parent: SettingsPageId.phone,
     keywords: (l) => l.androidShellEntryHint,
+    engineScope: EngineScope.dsh,
   ),
   SettingsPageMeta(
     SettingsPageId.phoneDnd,
@@ -462,6 +502,7 @@ final _pages = <SettingsPageMeta>[
     parent: SettingsPageId.phone,
     keywords: (l) => l.searchKwDnd,
     condition: SpotCondition.phoneControlOn,
+    engineScope: EngineScope.dsh,
   ),
   SettingsPageMeta(
     SettingsPageId.phoneSkills,
@@ -469,6 +510,7 @@ final _pages = <SettingsPageMeta>[
     parent: SettingsPageId.phone,
     keywords: (l) => l.searchKwPhoneSkills,
     condition: SpotCondition.phoneControlOn,
+    engineScope: EngineScope.dsh,
   ),
   SettingsPageMeta(
     SettingsPageId.phoneUnlocks,
@@ -477,6 +519,7 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwPhoneUnlock,
     // The overlay's 「已解除限制」 tag opens it through this link.
     links: const ['phone-unlocks'],
+    engineScope: EngineScope.dsh,
   ),
   SettingsPageMeta(
     SettingsPageId.webSearch,
@@ -485,6 +528,7 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwWebSearch,
     freq: Freq.medium,
     links: const ['web-search'],
+    engineScope: EngineScope.dsh,
   ),
   SettingsPageMeta(
     SettingsPageId.media,
@@ -493,6 +537,7 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwMediaGeneration,
     freq: Freq.medium,
     links: const ['media'],
+    engineScope: EngineScope.dsh,
   ),
   SettingsPageMeta(
     SettingsPageId.plugins,
@@ -501,6 +546,7 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwPlugins,
     freq: Freq.medium,
     links: const ['plugins'],
+    engineScope: EngineScope.dsh,
   ),
   // 外观
   SettingsPageMeta(
@@ -610,6 +656,7 @@ final _pages = <SettingsPageMeta>[
     group: _hosts,
     keywords: (l) => l.searchKwEngineParams,
     links: const ['engine-settings'],
+    engineScope: EngineScope.dsh,
   ),
   SettingsPageMeta(
     SettingsPageId.subagent,
@@ -617,6 +664,7 @@ final _pages = <SettingsPageMeta>[
     parent: SettingsPageId.engineParams,
     keywords: (l) => l.searchKwSubagent,
     links: const ['subagent-settings'],
+    engineScope: EngineScope.dsh,
   ),
   SettingsPageMeta(
     SettingsPageId.agentLoop,
@@ -624,6 +672,7 @@ final _pages = <SettingsPageMeta>[
     parent: SettingsPageId.engineParams,
     keywords: (l) => l.searchKwAgentLoop,
     links: const ['agent-loop'],
+    engineScope: EngineScope.dsh,
   ),
   SettingsPageMeta(
     SettingsPageId.shell,
@@ -631,6 +680,7 @@ final _pages = <SettingsPageMeta>[
     parent: SettingsPageId.engineParams,
     keywords: (l) => l.searchKwShell,
     links: const ['shell-settings'],
+    engineScope: EngineScope.dsh,
   ),
   SettingsPageMeta(
     SettingsPageId.pluginInventory,
@@ -638,6 +688,7 @@ final _pages = <SettingsPageMeta>[
     parent: SettingsPageId.engineParams,
     keywords: (l) => l.searchKwPluginInventory,
     links: const ['plugin-inventory'],
+    engineScope: EngineScope.dsh,
   ),
   SettingsPageMeta(
     SettingsPageId.allFeatures,
@@ -668,6 +719,7 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwAccount,
     freq: Freq.medium,
     links: const ['account'],
+    engineScope: EngineScope.dsh,
   ),
 ];
 
