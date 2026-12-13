@@ -7,7 +7,8 @@
 ## 0. 一句话现状（2026-12-13）
 
 S1 本机引擎和 R7 已完成并真机验收；简化线 2026-12-13 收口（`simplify16` 验收）；
-**双引擎设置框架 2026-12-13 已完成三片**（作用域、hub、全部功能），下一步是**端点枚举**，最后才是 S3。
+**双引擎设置框架 2026-12-13 已完成三片**（作用域、hub、全部功能）；**端点枚举已产出**
+（`docs/DSH-端点枚举.md`：Tier 0 八端点 + `$events`，及 S3 的缺口清单），下一段是 **S3 垫片**。
 
 ## 1. 已定顺序（不再反复）
 
@@ -161,11 +162,14 @@ if (!canDeliverFollowReply(liveSession, id)) return 409 SESSION_FOLLOW_NOT_LIVE
 - 会话入口：`apps/gui/app/src/main/java/io/github/modao7067/luma/gui/session/SessionController.kt`
 - 它把 ACP 的 `agent_message_chunk` 等事件折成 UI 行；审批用 `optionId` 回包；这与我们原生聊天页要的东西一一对应。
 
-### 5.5 端点枚举（下一步）与 S3
+### 5.5 端点枚举（已产出）与 S3
 
-- **端点枚举（下一步的产出）**：App 真调的 DSH 端点（`session/*` 十几条、`workspace/*` 十条），
-  按会话、消息与流、文件、审批分组；同时定 Tier 0 的八端点 + `$events` 流（文档从没写死是哪八个）。
-- 枚举完成后才展开 S3 的垫片映射：
+- **产出**：`docs/DSH-端点枚举.md`。109 个静态端点按前缀分组；聊天最小集定为
+  **Tier 0 八端点**（`session/list`、`create`、`page`、`follow`、`prompt`、`cancel`、
+  `modelCatalog`、`selectModel`）**+ `$events` / `$events/result`**；其余分 Tier 1（聊天周边）
+  与 Tier 2（设置/插件/终端等功能面）。
+- 缺口清单见该文档 §6：会话列表、seq、事件翻译、审批 optionId、configOptions、附件、标题。
+- S3 的垫片映射：
 - 垫片优先接 **5.2 的 `/api/v1/acp`**：`session/create` → `session/new`，`session/prompt` → `session/prompt`，
   `session/cancel` → `session/cancel`，`$events` → `session/update`。
 - 子进程放 guest（与 `--serve` 同一环境，路径和挂载一致）。
@@ -185,7 +189,7 @@ if (!canDeliverFollowReply(liveSession, id)) return 409 SESSION_FOLLOW_NOT_LIVE
 
 ## 7. 引用关系
 
-- 总索引：`/sdcard/DSHAE/docs/索引.md`（A 简化线 / B 防护线 / C 同步线）。
+- 总索引：`/sdcard/DSHAE/docs/索引.md`（A 简化线 / B 防护线 / C 同步线 / D CodeBuddy 线）。
 - 防护线交接：`docs/DSH-LSP-交接.md` §9（2026-12-04 23:02 修订块）。
 - 工作文档：`docs/工作文档.md` 线状态表。
 - 简化台账：`docs/removed-features.md`。
