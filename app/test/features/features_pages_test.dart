@@ -8,6 +8,7 @@ import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
+import 'package:dsh_app/state/local_engine_state.dart';
 import 'package:dsh_app/state/features_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
@@ -60,6 +61,14 @@ class _Current extends CurrentSessionController {
 
   @override
   String? build() => id;
+}
+
+class _Engine extends LocalEngineController {
+  _Engine(this.initial);
+  final LocalEngineState initial;
+
+  @override
+  LocalEngineState build() => initial;
 }
 
 class _Settings extends SettingsController {
@@ -364,6 +373,22 @@ void main() {
       await tester.tap(find.text('网页版'));
       await pumpFrames(tester);
       expect(opened.single, const DshWebTarget());
+    });
+
+    testWidgets('CodeBuddy: 目录里只剩设置，不支持的条目不出现', (tester) async {
+      await _pump(
+        tester,
+        const AllFeaturesPage(),
+        overrides: [
+          ..._fixed(),
+          localEngineProvider.overrideWith(() => _Engine(const LocalEngineState(engine: LocalEngine.codebuddy))),
+        ],
+      );
+      expect(find.text(appL10n.catalogAllSettings), findsOneWidget);
+      expect(find.text(appL10n.catalogCurrentChat), findsNothing);
+      expect(find.text(appL10n.catalogAutomationSection), findsNothing);
+      expect(find.text(appL10n.catalogPlugins), findsNothing);
+      expect(find.text(appL10n.catalogModels), findsNothing);
     });
   });
 

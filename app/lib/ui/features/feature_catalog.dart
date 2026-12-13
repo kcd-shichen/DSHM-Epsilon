@@ -14,6 +14,7 @@ import '../../plugins/native/native_icons.dart';
 import '../../plugins/native/native_state.dart';
 import '../../plugins/seams/seams.dart';
 import '../../state/android_features.dart';
+import '../../state/local_engine_state.dart';
 import '../../state/plugins_state.dart';
 import '../common/feature_tile.dart';
 import '../agents/team_page.dart';
@@ -423,6 +424,14 @@ String get pluginFeatureSection => appL10n.catalogPlugins;
 /// at the end of 插件. Exactly [featureSections] without one (on Android).
 final featureSectionsProvider = Provider.autoDispose<List<FeatureSection>>((ref) {
   final sections = ref.watch(androidSystemFeaturesProvider) ? featureSections : _sectionsWithoutAndroid;
+  // 全部功能 is the DSH Web surface (2026-12-04). CodeBuddy's own small catalog
+  // comes with S3; until then it keeps only 设置, which both engines have, and
+  // no entry that would open a DSH page.
+  if (ref.watch(localEngineProvider.select((s) => s.engine == LocalEngine.codebuddy))) {
+    return [
+      FeatureSection.localized((l10n) => l10n.commonSettings, const [], id: settingsFeatureSection),
+    ];
+  }
   final plan = ref.watch(seatPlanProvider(const SeatRequest(slot: Slots.main, placement: SeatPlacement.page)));
   final items = plan.visible;
   if (items.isEmpty) return sections;
