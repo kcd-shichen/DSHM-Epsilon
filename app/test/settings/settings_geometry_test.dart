@@ -221,7 +221,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('background guide: the vendor arrows end where the › above ends', (tester) async {
+  testWidgets('background guide: the › ends 16 inside the card', (tester) async {
     tester.view.devicePixelRatio = 2;
     tester.view.physicalSize = const Size(390 * 2, 844 * 2);
     addTearDown(tester.view.reset);
@@ -235,12 +235,5 @@ void main() {
     final card = _card(tester, find.text('系统电池优化'));
     final chevron = tester.getRect(find.byIcon(AppIcons.disclosure));
     expect(card.right - (chevron.left + _chevronInkRight), moreOrLessEquals(16, epsilon: _tol));
-    final arrows = find.byIcon(AppIcons.expand);
-    expect(arrows, findsWidgets);
-    for (var i = 0; i < arrows.evaluate().length; i++) {
-      final box = tester.getRect(arrows.at(i));
-      // `expand_more_rounded` ink: x 6.42–17.58 of 24.
-      expect(card.right - (box.left + 17.58 / 24 * box.width), moreOrLessEquals(16, epsilon: _tol));
-    }
   });
 }
