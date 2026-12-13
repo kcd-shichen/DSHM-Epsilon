@@ -147,7 +147,7 @@ if (!canDeliverFollowReply(liveSession, id)) return 409 SESSION_FOLLOW_NOT_LIVE
 >
 > **更正（同日，用户指出）**：429 只发生在 `deepseek-v4.1-flash` 这个免费模型上，**不是账号限流**。
 > `--model fast-model` 实测可用（`result success`、`total_cost_usd: 0`）；
-> `hy3` / `hy4-preview` 列在目录里但报 `400 model [...] service info not found`（该账号用不了）。
+> 目录里个别模型当前账号用不了，报 `400 model [...] service info not found`。
 
 - `GET /api/v1/auth/status` → `{"authEnabled":true,"authenticated":true}`
 - `POST /api/v1/acp/connect` → `{"connectionId":"…","sessionToken":"…"}`
