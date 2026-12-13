@@ -29,7 +29,7 @@ Reports may cover the app, Dart communication packages, bundled bridge, runtime 
 
 Reproduce issues only with your own devices, accounts and data, or in environments where you have authorization. Do not access other people's content, perform destructive actions or disrupt live services to validate a report. This policy does not authorize testing third-party services.
 
-The local engine can execute tools and load plugins. Running the engine on the phone does not mean model requests stay on the device. See the [user guide](docs/guide/README.md) for permissions, model data and usage statistics.
+The local engine can execute tools and load plugins. Running the engine on the phone does not mean model requests stay on the device. See the in-app settings and permission notes for permissions, model data and usage statistics.
 
 ## Handling and disclosure
 

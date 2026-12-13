@@ -17,7 +17,7 @@
 Riverpod provider 的 autoDispose 生命周期、mux generation、连接对象归属清晰；异步回调不复活已销毁状态；切主机/换连接时旧对象必须退休。
 
 ## 6. 双语文案同步｜⚠️
-`app/lib/l10n/parts/*.arb` 与 `.en.arb` 同步；README、CONTRIBUTING、SECURITY、docs/guide 中英两版同步；语义等价而非逐字翻译。
+`app/lib/l10n/parts/*.arb` 与 `.en.arb` 同步；README、CONTRIBUTING、SECURITY 中英两版同步；语义等价而非逐字翻译。
 
 ## 7. 凭据与隐私｜❌
 不记录/回显/持久化完整 API key、token、cookie、登录态；诊断包与日志外发前人工检查；自动打码不是保证。

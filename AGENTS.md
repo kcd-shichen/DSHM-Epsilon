@@ -18,7 +18,7 @@ runtime/patches/             引擎补丁及其 pins.json（补丁与版本钉�
 runtime/ohos/                鸿蒙本机引擎：Node 宿主、虚拟进程、生命周期、运行时组成
 sdk/plugin-kit/              插件 SDK
 tooling/                     APK 构建与构建号脚本；tooling/ohos/ 是鸿蒙构建、ArkTS 检查与门禁
-docs/                        架构、发布、路线图、用户指南（鸿蒙版在 docs/guide/harmony/，设计在 docs/design/harmonyos/）
+docs/                        架构、发布、路线图、设计与维护文档（鸿蒙设计在 docs/design/harmonyos/）
 ```
 
 ## 命令
@@ -61,7 +61,7 @@ CI（`.github/workflows/ci.yml`）在 PR 上跑通用检查和改动涉及的部
 - 客户端、桥接、插件协议的改动，同时检查另一端的调用方与向后兼容。
 - 危险操作（删除会话、权限、凭据）以主机/引擎的实际回答为准，不用本地推断代替；失败要有稳定错误码，不静默吞掉。
 - 界面文案中英两版同步（`app/lib/l10n/parts/*.arb` 与对应 `.en.arb`）。
-- 双语文档同步：README、CONTRIBUTING、SECURITY、docs/guide 中英两版同步。
+- 双语文档同步：README、CONTRIBUTING、SECURITY 中英两版同步。
 
 ### 鸿蒙
 

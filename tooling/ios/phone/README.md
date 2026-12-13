@@ -23,10 +23,9 @@ CoreDevice by default; XCTest is a separately enabled enhancement.
   a separate accepted continued-processing task remains independent. An enabled
   switch is not proof that iOS is executing the app.
 
-See the [native setup contract](../phone-control/UI-CONTRACT.md),
-[backend README](../phone-self-runner/README.md), and the bilingual user guide
-in `docs/guide/`. User-guide changes must be regenerated with
-`python3 app/tool/guide_sync.py` so the bundled `dsh-go-guide` skill agrees.
+See the [native setup contract](../phone-control/UI-CONTRACT.md) and
+[backend README](../phone-self-runner/README.md). The bilingual user guide and
+the bundled `dsh-go-guide` skill were removed on 2026-12-13.
 
 ## Shared schemas and iOS descriptions
 

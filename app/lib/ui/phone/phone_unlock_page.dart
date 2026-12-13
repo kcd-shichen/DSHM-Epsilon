@@ -1,5 +1,5 @@
 // 设置 › 手机操控 › 解除限制: the hard rules a person may lift, one by one, at
-// their own risk (docs/guide 手机操控 › 解除限制). All off by default.
+// their own risk (App 内 手机操控 › 解除限制). All off by default.
 // Turning one on goes through a full confirmation page — what AI may then do,
 // what can go wrong, the disclaimer — and a 1.5 s hold; turning it off is one
 // tap. Nothing can be turned on while a task runs: the agent driving the
