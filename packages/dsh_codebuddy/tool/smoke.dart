@@ -2,11 +2,10 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dsh_codebuddy/dsh_codebuddy.dart';
-import 'package:dsh_client/dsh_client.dart' show ChatTranscript, SessionLogEvent, UnknownEvent;
+import 'package:dsh_client/dsh_client.dart';
 
-/// Talks to a real `codebuddy --serve`: create → set model/mode → prompt (one
-/// approval) → cancel a second turn → load the session on a fresh connection
-/// (history replay) → replay and the session list.
+/// Drives a real `codebuddy --serve` through the app's own client:
+/// ready → list → create → watch → prompt (one approval) → history → catalog.
 ///
 /// ```sh
 /// codebuddy --serve --host 127.0.0.1 --port 4613 --auth none &
@@ -15,94 +14,73 @@ import 'package:dsh_client/dsh_client.dart' show ChatTranscript, SessionLogEvent
 Future<void> main(List<String> args) async {
   final port = args.isEmpty ? 4613 : int.parse(args.first);
   final base = Uri.parse('http://127.0.0.1:$port');
-  final gateway = CodeBuddyGateway(baseUrl: base);
-  final transport = AcpTransport(baseUrl: base);
-
-  final info = await gateway.info();
-  stdout.writeln('info: ${info['version']}');
-
-  final session = await CodeBuddySession.create(transport: transport, cwd: '/tmp/cbtest');
-  stdout.writeln('session: ${session.sessionId} models=${session.models.length}');
-
-  await session.setModel('fast-model');
-  await session.setMode('default');
-  stdout.writeln('model=${session.model} mode=${session.mode}');
-
-  final text = StringBuffer();
-  final first = await session.prompt(
-    text: '用 Bash 运行 echo hello，然后只回复输出',
-    onMessage: (message) {
-      if (message.isServerRequest && message.method == 'session/request_permission') {
-        final options = (message.params['options'] as List).cast<Map<String, Object?>>();
-        final allow = options.firstWhere((o) => o['optionId'] == 'allow', orElse: () => options.first);
-        stdout.writeln('permission: ${options.map((o) => o['optionId']).join(', ')}');
-        unawaited(session.selectPermissionOption(message.id, allow['optionId'] as String));
-      } else if (message.method == 'session/update') {
-        final update = message.params['update'];
-        if (update is Map && update['sessionUpdate'] == 'agent_message_chunk') {
-          final content = update['content'];
-          if (content is Map && content['text'] is String) text.write(content['text']);
-        }
-      }
-    },
+  final client = DshClient.withCarrier(
+    CodeBuddyCarrier(baseUrl: base),
+    muxOptions: const MuxOptions(autoReconnect: false),
   );
-  stdout.writeln('turn 1: stop=${first.value['stopReason']} text=${text.toString().trim()}');
 
-  final second = session.prompt(text: '用 Bash 运行 sleep 30，然后只回复 done');
-  await Future<void>.delayed(const Duration(seconds: 4));
-  await session.cancel();
-  final cancelled = await second;
-  stdout.writeln('turn 2: stop=${cancelled.value['stopReason']}');
+  try {
+    final generation = await client.mux.ready();
+    stdout.writeln('ready: ${generation.clientId} home=${generation.home}');
 
-  // A new connection, as after an app restart: session/load replays history.
-  final reopened = AcpTransport(baseUrl: base);
-  final chunks = <String>{};
-  var replayed = 0;
-  final loaded = await CodeBuddySession.load(
-    transport: reopened,
-    sessionId: session.sessionId,
-    cwd: '/tmp/cbtest',
-    onMessage: (message) {
-      if (message.method != 'session/update') return;
-      final update = message.params['update'];
-      if (update is! Map) return;
-      final kind = update['sessionUpdate'];
-      if (kind is String && kind.endsWith('_chunk')) {
-        replayed++;
-        chunks.add(kind);
+    final sessions = await client.listSessions();
+    stdout.writeln('sessions: ${sessions.length}');
+
+    final catalog = await client.listModels();
+    stdout.writeln('catalog: ${catalog.models.length} models, default=${catalog.defaultSelection?.model}');
+
+    final created = await client.createSession(cwd: '/tmp/cbtest');
+    stdout.writeln('created: ${created.sessionId}');
+    // `default-model` (Auto) can route to the rate-limited free model; the
+    // smoke pins the one that is known to answer.
+    await client.setModel(created.sessionId, provider: 'codebuddy', model: 'fast-model');
+
+    final events = <DshEvent>[];
+    final turnEnded = Completer<void>();
+    final approvals = <String>[];
+    final subscription = client.watch(created.sessionId).listen((event) {
+      if (event is SessionSnapshotEvent) {
+        events.addAll(event.events);
+      } else {
+        events.add(event);
       }
-    },
-  );
-  stdout.writeln('reloaded: models=${loaded.models.length} chunks=$replayed kinds=${chunks.join(',')}');
+      if (event is ApprovalRequestedEvent) {
+        approvals.add(event.request.toolName);
+        stdout.writeln('approval: ${event.request.toolName} — ${event.request.describe('zh')}');
+        unawaited(client.respondApproval(event.request, ApprovalDecision.allowOnce));
+      }
+      if (event is TurnEndedEvent && !turnEnded.isCompleted) turnEnded.complete();
+    });
 
-  final replay = await gateway.replay(session.sessionId);
-  stdout.writeln('replay events: ${(replay['events'] as List).length}');
+    await client.prompt(created.sessionId, '用 Bash 运行 echo hello，然后只回复输出');
+    await turnEnded.future.timeout(const Duration(seconds: 120));
 
-  // History and live share one translator; feed the app's own reducer.
-  final translator = SessionTranslator();
-  final translated = <Map<String, Object?>>[];
-  for (final raw in replay['events'] as List) {
-    final update = raw is Map ? raw['update'] : null;
-    if (update is Map) {
-      translated.addAll(translator.add({for (final entry in update.entries) '${entry.key}': entry.value}));
+    final log = events.whereType<SessionLogEvent>().toList();
+    final counts = <String, int>{};
+    for (final event in log) {
+      counts[event.type] = (counts[event.type] ?? 0) + 1;
     }
-  }
-  translated.addAll(translator.finish());
+    final ended = log.whereType<TurnEndedEvent>().lastOrNull;
+    stdout.writeln('turn: ${counts['turn/start']} start / ${counts['turn/end']} end '
+        '(${ended?.reason.kind}${ended?.reason.error == null ? '' : ': ${ended!.reason.error}'}), '
+        'approvals=${approvals.length}, assistant=${counts['assistant/message']}, '
+        'tools=${counts['tool/call']}/${counts['tool/result']}');
 
-  final transcript = ChatTranscript();
-  var unknown = 0;
-  final counts = <String, int>{};
-  for (final event in translated) {
-    final parsed = SessionLogEvent.fromJson(event);
-    if (parsed is UnknownEvent) unknown++;
-    counts[parsed.type] = (counts[parsed.type] ?? 0) + 1;
-    transcript.apply(parsed);
-  }
-  stdout.writeln('translated: ${translated.length} events, unknown=$unknown, counts=$counts');
-  stdout.writeln('chat items: ${transcript.items.length}');
-  stdout.writeln('sessions: ${(await gateway.sessions()).length}');
+    final transcript = ChatTranscript();
+    for (final event in log) {
+      transcript.apply(event);
+    }
+    final answer = transcript.items.whereType<AssistantChatItem>().map((item) => item.text).join();
+    stdout.writeln('transcript: ${transcript.items.length} items, answer=${answer.trim()}');
 
-  await reopened.close();
-  await transport.close();
-  gateway.close();
+    final page = await client.history(created.sessionId, throughSeq: 10000);
+    stdout.writeln('history: ${page.events.length} events, hasMore=${page.hasMore}');
+
+    final selection = await client.setModel(created.sessionId, provider: 'codebuddy', model: 'fast-model');
+    stdout.writeln('model: ${selection.provider}/${selection.model}');
+
+    await subscription.cancel();
+  } finally {
+    await client.close();
+  }
 }

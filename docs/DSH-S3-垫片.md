@@ -168,6 +168,8 @@ App 的 `pubspec.yaml` 加一行 path 依赖。
   已经在工具调用处 flush 掉的中间消息可能拿不到 usage（可接受）。
 - **回放里的 `user_message_chunk` 开新回合**：一条用户消息 = 一个 turn；同一条消息的后续 chunk
   按 `messageId` 续写。实时没有回显，由 App 自己用 `beginTurn(text:)` 补 `user/message`。
+- **只有工具调用的 step 不发空消息**：模型这一步没产正文时，不造 `assistant/message`，
+  也不发 `step/start`；`tool/call` 的 `step` 仍按调用次序编号。
 
 ## 7. 会话列表与 seq
 
@@ -189,6 +191,12 @@ App 的 `pubspec.yaml` 加一行 path 依赖。
    以后要上密码，只改启动脚本与 `status()` 的一个字段，Dart 侧读 `auth` 决定加不加 `Authorization`。
 
 CLI 方案需要的 `cbChat*` 进程管道**不再需要**。
+
+## 8.1 载体的端点面
+
+`allowsEndpoint` 只放行实现过的八个端点；其余在发请求前就以 `METHOD_NOT_ALLOWED` 拒掉，
+App 不会为不支持的功能建 UI。`session/modelCatalog` 在没有缓存时开一个空会话读 `models`
+（空会话不落盘，实测列表 38 → 38），读完即用，不留在列表里。
 
 ## 9. 测试
 
@@ -214,6 +222,18 @@ CLI 方案需要的 `cbChat*` 进程管道**不再需要**。
    25 条单测；真机把一段 11 个 `sessionUpdate` 的回放折成 17 个 DSH 事件
    （`turn/start` 2、`user/message` 2、`assistant/message` 2、`tool/call` 2、`tool/result` 2、`turn/end` 2），
    `SessionLogEvent.fromJson` 全部认得出（unknown=0），`ChatTranscript` 折出 6 条聊天项。
-4. `carrier` + `link`：`$events`、`session/follow`、Tier 0 一元调用、审批回包。
+4. **`carrier` + `link`：已完成（2026-12-13）**——`CodeBuddyCarrier` / `_CodeBuddyLink`：
+   `$events` 的 ready / waterfall / emit，`session/follow` 的 snapshot + 实时增量，
+   Tier 0 八个端点与 `$events/result`。31 条单测（含用真 `DshClient` 驱动的整轮）；
+   `tool/smoke.dart` 用 `DshClient.withCarrier` 对真实 `--serve` 跑通：
+   `ready → list(39) → catalog(26) → create → setModel(fast-model) → prompt（审批 Bash）→ completed`
+   → `ChatTranscript` 折出 3 项、回答 `hello`，`session/page` 11 个事件、`selectModel` 生效。
+
+   两条与 DSH 不同、必须由载体吸收的语义：
+   - **`session/prompt` 立即返回**：DSH 的 prompt 是「接受即返回、事件走 follow」；ACP 的 prompt
+     本身就是事件流、跑完整轮才返回。载体接单后立刻回，把 ACP 的更新转发给 follow 订阅者。
+   - **新会话权限模式**：`--serve` 给新会话的初值是 `bypassPermissions`，载体在 `session/create`
+     后显式设成 `default`（`CodeBuddyCarrier.permissionMode`），否则审批永远不出现。
+     已存在的会话保留它自己存的模式。
 5. App 接线：`activeConnectionProvider` 一条分支；CodeBuddy 模式下设置页启停已可用。
 6. 功能面（后续）：插件页/市场、统计、终端——先 REST，能复用 App 已有页面的复用，不能的再决定是否内嵌 Web UI。

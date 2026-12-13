@@ -3,6 +3,7 @@
 library;
 
 export 'src/acp_transport.dart';
+export 'src/carrier.dart';
 export 'src/gateway.dart';
 export 'src/session.dart';
 export 'src/translate.dart';
