@@ -35,7 +35,7 @@ A single enclosing folder also works: `my-cat.zip → my-cat/pack.json + my-cat/
 - Nothing is extracted by archive path. Only `pack.json` and the PNGs it names are kept; other files are dropped silently (not an error, but do not rely on them).
 - When `pack.json` is present it is authoritative; **a broken pack.json never falls back** to a Codex `pet.json` in the same zip.
 
-**Hard limits** (`app/tool/pet-pack.rules.json`, rule set revision 3; the app's generated constants are in `app/lib/pets/pet_pack_rules.g.dart`)
+**Hard limits** (`app/tool/pack.rules.json`, rule set revision 3; the app's generated constants are in `app/lib/packs/pack_rules.g.dart`)
 
 | Item | Limit |
 |---|---|
@@ -279,7 +279,7 @@ There is currently **no** standalone author-facing validator CLI; importing in t
 
 | Resource | Purpose |
 |---|---|
-| `app/tool/pet-pack.rules.json` | Rule set (revision 3): limits, required fields, defaults, and the local/market differences in authoritative prose |
+| `app/tool/pack.rules.json` | Rule set (revision 3): limits (required fields and defaults live in the validator and tests) |
 | `app/test/pets/fixtures/pet-pack-local-v1.json` | Valid/invalid pack test vectors, each tagged `parserValid` / `appImportValid` / `marketValid` |
 | `app/tool/make_pet_pack.py` | Build pipeline for the two bundled pets (Clawd theme / whale-girl strips → sheets + pack.json); needs Pillow + numpy; it is not a general validator |
 | `app/lib/pets/` | The actual validation, import, Codex conversion and rendering code |

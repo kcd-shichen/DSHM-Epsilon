@@ -35,7 +35,7 @@ my-cat.zip
 - 不按归档路径解压；只保留 `pack.json` 和它引用的 PNG，其它文件悄悄丢掉（不报错，但别依赖）。
 - 有 `pack.json` 时以它为准；**坏掉的 pack.json 不会回退**去读同时存在的 Codex `pet.json`。
 
-**硬限制**（`app/tool/pet-pack.rules.json`，rule set revision 3；App 生成常量在 `app/lib/pets/pet_pack_rules.g.dart`）
+**硬限制**（`app/tool/pack.rules.json`，rule set revision 3；App 生成常量在 `app/lib/packs/pack_rules.g.dart`）
 
 | 项 | 限制 |
 |---|---|
@@ -279,7 +279,7 @@ App **没有**给用户单独的「导出宠物包」按钮。投稿时客户端
 
 | 资料 | 用途 |
 |---|---|
-| `app/tool/pet-pack.rules.json` | 规则集（revision 3）：限制、必填、默认值、市场/本机差异的权威文字版 |
+| `app/tool/pack.rules.json` | 规则集（revision 3）：限制（必填/默认值由校验器与测试维护） |
 | `app/test/pets/fixtures/pet-pack-local-v1.json` | 合法/非法包测试向量，每条标了 `parserValid` / `appImportValid` / `marketValid` |
 | `app/tool/make_pet_pack.py` | 内置两只宠物的构建管线（Clawd 主题 / 鲸娘横条 → 图集 + pack.json），需要 Pillow + numpy；不是通用校验器 |
 | `app/lib/pets/` | 校验、导入、Codex 转换、渲染的实际实现 |

@@ -135,7 +135,7 @@ GET、HEAD、OPTIONS 可用；其他方法 405。索引和单指纹查询支持 
 
 ## 5. 当前 App 数据边界
 
-宠物构建使用与 C901 完全相同的 rules revision 3（SHA-256 `e14e27013d7a766293bdf385dcab966dea22afcb4f995b88d15ef07124922e04`）。底层 PetPack.parse 兼容与当前 App 导入门是两层：市场允许原稿的既有取整规范化，然后检查**输出**的 scale/cells ≤4096、canvas/frames 整数范围、深度 ≤60 和 Float32 几何。不得因为底层 parser 接受就宣布当前 App 可安装。
+宠物构建使用与 C901 完全相同的 rules revision 3（SHA-256 `a7054b5da185def0ab19c5d88638bfc2b6223a8f2f53f22beac10b1fc4eb24e1`）。底层 PetPack.parse 兼容与当前 App 导入门是两层：市场允许原稿的既有取整规范化，然后检查**输出**的 scale/cells ≤4096、canvas/frames 整数范围、深度 ≤60 和 Float32 几何。不得因为底层 parser 接受就宣布当前 App 可安装。
 
 适配表继续使用 market-v1 数据 `adapter:1,moc:<sha>`。当前主线消费的 18 参数名、10 情绪名、12 动作名、5 触摸区是固定词表；支持一个或多个完整 target id、pose、xFrom/xTo；拒绝旧提案里的任意语义名和未实现 toggles。scale 非零且绝对值 ≤1000；offset、face、pose 的市场预算为 ±1000；zoom 0.3–3，y ±1，xFrom/xTo ±1.5。目标名称可为非 ASCII。此保守发布语法不建立另一套 C720 运行时 schema。
 

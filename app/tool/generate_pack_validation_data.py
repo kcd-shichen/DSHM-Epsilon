@@ -15,7 +15,7 @@ import zlib
 
 APP = Path(__file__).resolve().parents[1]
 RULES = APP / 'tool/pack.rules.json'
-EXPECTED = 'e14e27013d7a766293bdf385dcab966dea22afcb4f995b88d15ef07124922e04'
+EXPECTED = 'a7054b5da185def0ab19c5d88638bfc2b6223a8f2f53f22beac10b1fc4eb24e1'
 raw = RULES.read_bytes()
 assert hashlib.sha256(raw).hexdigest() == EXPECTED, 'Rules changed: review the validator before updating the pin'
 assert u.unidata_version == '15.0.0', 'Use CPython 3.12 / Unicode 15.0.0'
