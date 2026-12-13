@@ -594,6 +594,13 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 | `app/tool/pack.rules.json` 瘦身 | 该文件是 `pet-pack.rules.json` 100% 改名（内容未变）；share-worker 用整文件 sha256 做 `PET_RULES_SHA256` / `WORKSHOP_VALIDATOR_PROFILE`。 | **建议不瘦身**，只修脚本路径。瘦成 `limits` 会改哈希/校验 profile，可能让旧 workshop 收据失效；要瘦需先确认 workshop 服务可退役。 |
 | `services/share-worker/src/workshop-png.ts` | 注释指向 `app/lib/pets/pet_png.dart`。 | 改注释到 `app/lib/packs/pack_png.dart`。 |
 
+**服务端创意工坊删除（用户 2026-12-13 决定）**
+
+- 范围：`services/share-worker/src/workshop*.ts`（17 文件，约 2.9k 行）、`test/workshop*.test.ts`（22 文件）、`scripts/workshop-e2e*.mjs`（3 个）、`services/share-worker/docs/workshop-*.md`、`docs/ops/workshop-deploy.md`、`src/generated/workshop-data.ts`、`scripts/build-workshop-data.mjs`、`src/index.ts` 的 workshop 路由、`scripts/build-site.mjs` 的 `writeWorkshopData` 调用、`docs/release.md` 的 `DSH_WORKSHOP_ORIGIN`。
+- 保留：插件市场、托管分享链接、宠物市场；不删整个 share-worker，不删 R2 桶（旧工坊对象可留档）。
+- 删除后：`pack.rules.json` 可只留 `limits` + 元数据；更新 `generate_pack_validation_data.py` 的 EXPECTED 与 `pack_rules.g.dart`。
+- 风险：旧客户端/外部调用 `/api/workshop/*` 会 404；部署需重新发布 Worker；宠物市场是否也退役另议。
+
 #### D. 分支与产物
 
 | 项 | 现状 | 处理 |
@@ -611,8 +618,9 @@ Dart 3 文件 430 行（`notify/live_activity.dart`、`notify/live_art.dart`、`
 
 #### 决策记录（2026-12-13）
 - DND 帮助：**先不动**（保留两个折叠与手动入口）。
-- cacheWidth：**待用户看完 codec 缩放解释后再定**；demo A/B 尚未跑。
-- `pack.rules.json`：**保留全文，不瘦身**；脚本路径修复待定（修脚本也会改 `WORKSHOP_VALIDATOR_PROFILE`）。
+- cacheWidth：**上游问题**（`themeAvatarDecodeWidth` 由上游提交 `ae7b197b8`（chimney，2026-11-23）引入，非简化改动）；倾向等上游，不再改；demo A/B 留作以后。
+- `pack.rules.json`：用户未决定保留全文；**改为删除服务端创意工坊后再评估瘦身**（工坊删除后仅 App 的 `limits` 仍被使用）。
+- 服务端创意工坊：**用户决定删除**（App 已无此功能）；范围与风险见上，实施前先盘点。
 - `test3501`：**已删本地+远端分支和 worktree**（2026-12-13）；`test3501-12070358.apk` 暂留。
 - `architecture.md`：按交接整篇重写。
 
