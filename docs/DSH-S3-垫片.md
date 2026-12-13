@@ -224,7 +224,8 @@ App 不会为不支持的功能建 UI。`session/modelCatalog` 在没有缓存�
    `SessionLogEvent.fromJson` 全部认得出（unknown=0），`ChatTranscript` 折出 6 条聊天项。
 4. **`carrier` + `link`：已完成（2026-12-13）**——`CodeBuddyCarrier` / `_CodeBuddyLink`：
    `$events` 的 ready / waterfall / emit，`session/follow` 的 snapshot + 实时增量，
-   Tier 0 八个端点与 `$events/result`。31 条单测（含用真 `DshClient` 驱动的整轮）；
+   Tier 0 八个端点与 `$events/result`。32 条单测（含用真 `DshClient` 驱动的整轮、
+   存储会话 follow 的按需加载）；
    `tool/smoke.dart` 用 `DshClient.withCarrier` 对真实 `--serve` 跑通：
    `ready → list(39) → catalog(26) → create → setModel(fast-model) → prompt（审批 Bash）→ completed`
    → `ChatTranscript` 折出 3 项、回答 `hello`，`session/page` 11 个事件、`selectModel` 生效。
