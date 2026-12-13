@@ -8,9 +8,10 @@
 
 S1 本机引擎和 R7 已完成并真机验收；简化线 2026-12-13 收口（`simplify16` 验收）；
 **双引擎设置框架 2026-12-13 已完成三片**（作用域、hub、全部功能）；**端点枚举已产出**
-（`docs/DSH-端点枚举.md`：Tier 0 八端点 + `$events`，及 S3 的缺口清单）；**S3 的设计已写**
-（`docs/DSH-S3-垫片.md`），协议已本机实测。下一段是 **S3 垫片的实现**；当前账号限流到
-2026-12-14 13:22（UTC+8），真实对话的端到端验证等解除后用假服务器先测。
+（`docs/DSH-端点枚举.md`：Tier 0 八端点 + `$events`，及 S3 的缺口清单）；**S3 的设计已写，
+并按 CLI 直连重做**（`docs/DSH-S3-垫片.md`）。下一段是 **S3 垫片的实现**。
+2026-12-13 用户定方向：**CLI 直接对话**（`--input-format stream-json`），不走 ACP；
+CLI 的多轮、审批、模型目录、取消、会话落盘已本机实测通过（§5.3）。
 
 ## 1. 已定顺序（不再反复）
 
@@ -59,7 +60,8 @@ S1 本机引擎和 R7 已完成并真机验收；简化线 2026-12-13 收口（`
   已随 `88e3ae2e4` 删除，测试还在找它。
 - `flutter analyze` 0 error / 14 info（基线）；settings 批次 95 条、features_pages 12 条非 golden 通过
   （golden 在本机是字体基线红，见 12-13 交接 §0）。
-- 框架到此完成。留给 S3 的两件事：CodeBuddy 自己的设置页（模型/权限读 ACP `configOptions`，见 5.2）
+- 框架到此完成。留给 S3 的两件事：CodeBuddy 自己的设置页（模型读 CLI 的 `get_available_models`，
+  权限读 `set_permission_mode`，见 5.3）
   与它的「全部功能」小目录——两者都要先有 ACP 客户端/原生会话，不属于框架的过滤层。
 
 ## 4. 现在代码到哪了（2026-12-13 核对）
@@ -101,9 +103,9 @@ if (!canDeliverFollowReply(liveSession, id)) return 409 SESSION_FOLLOW_NOT_LIVE
 它只给「当前正在网页里跑的那一个会话」补一句话。`/api/v1/tasks` 是定时任务模板。
 **这一层不能当对话协议用。**
 
-### 5.2 真正的入口：同一进程上的 ACP over HTTP（Luma 证实）
+### 5.2 ACP over HTTP（Luma 的做法；未采用）
 
-不用另起子进程，也不用 stream-json。`codebuddy --serve` 自己就带 ACP：
+`codebuddy --serve` 自带 ACP，Luma 走的就是这条。记在这里是为了对照，不是我们的形状：
 
 - 启动（Luma 的 `codebuddy_owner.py`）：
   ```
@@ -138,8 +140,11 @@ if (!canDeliverFollowReply(liveSession, id)) return 409 SESSION_FOLLOW_NOT_LIVE
 
 > 追加（同日，`--auth none`）：`auth/status` 返回 `authEnabled:false` 但 ACP 照常可用，
 > **不需要改启动参数、不需要密码**；`POST /api/v1/acp` 的响应是 SSE（`:ok` + `event: message`）；
-> `session/load` 有 `historyReplay` 回放；当前账号限流到 **2026-12-14 13:22（UTC+8）**。
-> 详见 `docs/DSH-S3-垫片.md` §2。
+> `session/load` 有 `historyReplay` 回放。
+>
+> **更正（同日，用户指出）**：429 只发生在 `deepseek-v4.1-flash` 这个免费模型上，**不是账号限流**。
+> `--model fast-model` 实测可用（`result success`、`total_cost_usd: 0`）；
+> `hy3` / `hy4-preview` 列在目录里但报 `400 model [...] service info not found`（该账号用不了）。
 
 - `GET /api/v1/auth/status` → `{"authEnabled":true,"authenticated":true}`
 - `POST /api/v1/acp/connect` → `{"connectionId":"…","sessionToken":"…"}`
@@ -150,11 +155,29 @@ if (!canDeliverFollowReply(liveSession, id)) return 409 SESSION_FOLLOW_NOT_LIVE
   `session_info_update`、`config_option_update`（`mode` 与 `model` 的完整目录）、`available_commands_update`
 - 也就是说：**不用另起进程、不用 stream-json，现有 `--serve` 就能跑完整对话**
 
-### 5.3 stream-json 是另一条路（不必用）
+### 5.3 CLI 直连（选定，2026-12-13）
 
-`codebuddy -p --input-format stream-json --output-format stream-json --session-id <uuid>` 也能跑，
-控制协议完整（`interrupt` / `steer` / `can_use_tool` / `elicitation_create` / `set_permission_mode` / `get_available_models`）。
-但它要自己管子进程和 stdin，**不如 5.2 直接**。留作备选。
+```
+codebuddy -p --input-format stream-json --output-format stream-json \
+  --model fast-model --permission-mode default [--session-id <uuid>]
+```
+
+用户偏好：DSH 和 CodeBuddy 都是「直接对话」，不要中间再套一层协议。本机实测（2.189.0）：
+
+| 观察 | 结果 |
+|---|---|
+| 同一进程两轮 | 第一轮「记住 41」→ 第二轮答 `41`；stdin 每行一条 `{"type":"user","message":{"role":"user","content":"…"}}`，每轮以 `result` 收尾，进程不退出 |
+| 事件族 | `system/init`（`session_id` / `cwd` / `tools` / `model` / `permissionMode` / `slash_commands`）、`system/status`、`system/usage_update`、`assistant`、`user`（tool_result）、`control_request`、`result` |
+| 审批 | 默认权限下 CLI 主动发 `control_request{subtype:"can_use_tool", tool_name, input, tool_use_id}`；回 `{"type":"control_response","response":{"subtype":"success","request_id":…,"response":{"allowed":true,"updatedInput":{…}}}}` 才执行；拒绝回 `{"allowed":false,"reason":…}` |
+| 踩过的坑 | 按 ACP 习惯回 `{"behavior":"allow"}` 会被当成拒绝（`Permission denied by SDK`）；字段是 `allowed` |
+| 模型目录 / 切换 | `control_request{get_available_models}` → `availableModels[{modelId,name}]`（23 个）；`control_request{set_model, session_id, model}` |
+| 取消 | `control_request{interrupt, session_id, reason}`；`control_response` 只是 ACK |
+| 历史 | CLI 不回放；`--resume` 只续上下文。读 `~/.codebuddy/projects/<cwd 转义>/<id>.jsonl`（`message` / `reasoning` / `function_call` / `function_call_result` / `ai-title`） |
+| 附件 | stdin content 支持 base64 image block |
+
+代价：要自己管子进程与 stdin（原生加一组 `cbChat*` 方法，复用 `dsh web` 的 proot 启动前缀）。
+好处：没有端口、没有 token、没有 SSE；审批就是一问一答；一会话一进程，退出即干净。
+设计见 `docs/DSH-S3-垫片.md`。
 
 ### 5.4 Luma 参照
 
@@ -176,11 +199,12 @@ if (!canDeliverFollowReply(liveSession, id)) return 409 SESSION_FOLLOW_NOT_LIVE
   `modelCatalog`、`selectModel`）**+ `$events` / `$events/result`**；其余分 Tier 1（聊天周边）
   与 Tier 2（设置/插件/终端等功能面）。
 - 缺口清单见该文档 §6：会话列表、seq、事件翻译、审批 optionId、configOptions、附件、标题。
-- **S3 的设计**：`docs/DSH-S3-垫片.md`（载体、两条流、事件翻译表、切片顺序）。
+- **S3 的设计**：`docs/DSH-S3-垫片.md`（载体、两条流、事件翻译表、切片顺序），按 **5.3 的 CLI 直连** 写。
 - S3 的垫片映射：
-- 垫片优先接 **5.2 的 `/api/v1/acp`**：`session/create` → `session/new`，`session/prompt` → `session/prompt`，
-  `session/cancel` → `session/cancel`，`$events` → `session/update`。
-- 子进程放 guest（与 `--serve` 同一环境，路径和挂载一致）。
+- `session/create` → 起 `codebuddy -p --input-format stream-json --session-id <uuid>`；
+  `session/prompt` → stdin 写 user 帧；`session/cancel` → `control_request{interrupt}`；
+  `$events` → `control_request{can_use_tool}`；`session/list` / `session/page` → 读 `~/.codebuddy/projects`。
+- 子进程放 guest（与 `dsh web` 同一启动前缀，路径和挂载一致）。
 
 ## 6. 原始材料在哪
 
