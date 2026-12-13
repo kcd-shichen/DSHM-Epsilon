@@ -8,8 +8,9 @@
 
 S1 本机引擎和 R7 已完成并真机验收；简化线 2026-12-13 收口（`simplify16` 验收）；
 **双引擎设置框架 2026-12-13 已完成三片**（作用域、hub、全部功能）；**端点枚举已产出**
-（`docs/DSH-端点枚举.md`：Tier 0 八端点 + `$events`，及 S3 的缺口清单）；**S3 四片已落地**
-（`packages/dsh_codebuddy`，`docs/DSH-S3-垫片.md` §10），**剩 App 接线**。
+（`docs/DSH-端点枚举.md`：Tier 0 八端点 + `$events`，及 S3 的缺口清单）；**S3 五片已落地**
+（`packages/dsh_codebuddy` 四片 + App 接线 `fbb92a855`，`docs/DSH-S3-垫片.md` §10），
+**待出包真机验收**。
 2026-12-13 用户定形态：**`--serve` 常驻 + ACP 聊天 + REST 功能面 + 自带 Web UI**（§5.2）。
 判据是功能面覆盖：CLI 直连没有插件/模组/终端/统计的结构化接口，见 §5.3 与 S3 文档 §0。
 交接：`/sdcard/DSHAE/docs/DSH-CodeBuddy-S3-交接-2026-12-13.md`。
