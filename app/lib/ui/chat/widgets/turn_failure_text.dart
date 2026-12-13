@@ -26,6 +26,10 @@ String turnFailureText(String? code, {String? message}) => switch (code) {
   'TIMEOUT' => appL10n.chatErrModelTimeout,
   'TRANSPORT' => appL10n.chatErrModelConnection,
   'EMPTY_RESPONSE' => appL10n.chatErrModelEmpty,
+  // ACP's generic internal error (-32603): the engine answered but the turn
+  // failed inside it, most often the model service. Sending the same prompt
+  // unchanged may fail again, so point at the two ways out.
+  '-32603' => appL10n.chatErrEngineInternal,
   // The engine is on the phone (updated with the app) or on the remote host.
   'CLIENT_UPGRADE_REQUIRED' => appL10n.chatErrEngineOutdated,
   'MODEL_UNSUPPORTED' => appL10n.chatErrModelUnsupported,

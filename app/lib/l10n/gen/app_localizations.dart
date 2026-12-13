@@ -5420,6 +5420,12 @@ abstract class L10n {
   /// **'给 DSH 发消息…'**
   String get chatComposerHint;
 
+  /// No description provided for @chatComposerHintEngine.
+  ///
+  /// In zh, this message translates to:
+  /// **'给 {name} 发消息…'**
+  String chatComposerHintEngine(String name);
+
   /// No description provided for @chatStopGenerating.
   ///
   /// In zh, this message translates to:
@@ -6871,6 +6877,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'本轮出错了'**
   String get chatErrTurn;
+
+  /// No description provided for @chatErrEngineInternal.
+  ///
+  /// In zh, this message translates to:
+  /// **'引擎内部错误，换个模型或稍后重试'**
+  String get chatErrEngineInternal;
 
   /// No description provided for @chatTurnSteps.
   ///

@@ -13,6 +13,7 @@ import '../runtime/runtime_state.dart';
 import 'account_state.dart';
 import 'connection_state.dart';
 import 'hosts_state.dart';
+import 'local_engine_state.dart';
 import 'read_list_epoch.dart';
 import 'settings_state.dart';
 
@@ -177,6 +178,9 @@ final readListIdentityProvider = Provider<ReadListIdentity?>((ref) {
       if (accountId == null || accountId.length > 256 || root.length > 4096 || version.length > 256) return null;
       return ReadListIdentity.of([
         'local',
+        // The two engines are two sources of one host: their lists, caches and
+        // titles must never mix (a CodeBuddy row is not a DSH row).
+        ref.watch(localEngineProvider.select((s) => s.engine.name)),
         root,
         version,
         mode.name,

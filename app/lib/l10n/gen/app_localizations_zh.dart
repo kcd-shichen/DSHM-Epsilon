@@ -2851,6 +2851,11 @@ class L10nZh extends L10n {
   String get chatComposerHint => '给 DSH 发消息…';
 
   @override
+  String chatComposerHintEngine(String name) {
+    return '给 $name 发消息…';
+  }
+
+  @override
   String get chatStopGenerating => '停止生成';
 
   @override
@@ -3661,6 +3666,9 @@ class L10nZh extends L10n {
 
   @override
   String get chatErrTurn => '本轮出错了';
+
+  @override
+  String get chatErrEngineInternal => '引擎内部错误，换个模型或稍后重试';
 
   @override
   String chatTurnSteps(int count) {

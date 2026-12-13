@@ -92,6 +92,14 @@
   "chatConnectToSend": "连接引擎后即可发送",
   "chatGeneratingSteerHint": "生成中 · 可直接插话",
   "chatComposerHint": "给 DSH 发消息…",
+  "chatComposerHintEngine": "给 {name} 发消息…",
+  "@chatComposerHintEngine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "chatStopGenerating": "停止生成",
   "chatVoiceInput": "语音输入",
   "chatStopVoiceInput": "停止语音输入",
@@ -679,6 +687,7 @@
   "chatErrModelUnsupported": "当前模型不可用",
   "chatSwitchModel": "换模型",
   "chatErrTurn": "本轮出错了",
+  "chatErrEngineInternal": "引擎内部错误，换个模型或稍后重试",
   "chatTurnSteps": "{count} 步",
   "@chatTurnSteps": {
     "placeholders": {

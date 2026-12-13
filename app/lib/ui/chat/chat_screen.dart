@@ -2273,7 +2273,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                         ? l10n.commonWaitingAnswer
                                         : null,
                                     placeholder: generate == null
-                                        ? null
+                                        ? codebuddy
+                                              ? l10n.chatComposerHintEngine(LocalEngine.codebuddy.label)
+                                              : null
                                         : _editing && !generate.isVideo
                                         ? l10n.mediaHintEdit
                                         : generate.isVideo

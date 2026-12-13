@@ -20,6 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/l10n.dart';
 import 'hosts_state.dart';
+import 'local_engine_state.dart';
 import 'read_list_cache.dart';
 import 'read_list_identity.dart';
 
@@ -294,9 +295,14 @@ class WorkspacePrefsController extends Notifier<WorkspacePrefs> {
 
   @override
   WorkspacePrefs build() {
-    final key = keyFor(ref.watch(activeHostProvider));
+    final host = ref.watch(activeHostProvider);
+    // CodeBuddy has no workspace registry yet, so its drawer is a flat list;
+    // it keeps its own view instead of inheriting DSH's selected workspace
+    // (whose id its registry could never contain).
+    final engine = ref.watch(localEngineProvider.select((s) => s.engine));
+    final key = host.isLocal && engine == LocalEngine.codebuddy ? '${keyFor(host)}.codebuddy' : keyFor(host);
     _key = key;
-    _loading = _load(key, ref.read(activeHostProvider).isLocal);
+    _loading = _load(key, host.isLocal);
     return const WorkspacePrefs();
   }
 

@@ -3035,6 +3035,11 @@ class L10nEn extends L10n {
   String get chatComposerHint => 'Message DSH…';
 
   @override
+  String chatComposerHintEngine(String name) {
+    return 'Message $name…';
+  }
+
+  @override
   String get chatStopGenerating => 'Stop generating';
 
   @override
@@ -3930,6 +3935,9 @@ class L10nEn extends L10n {
 
   @override
   String get chatErrTurn => 'Something went wrong this turn';
+
+  @override
+  String get chatErrEngineInternal => 'The engine hit an internal error. Try another model or again later.';
 
   @override
   String chatTurnSteps(int count) {
